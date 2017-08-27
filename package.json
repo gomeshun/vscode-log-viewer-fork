@@ -11,10 +11,43 @@
         "Other"
     ],
     "activationEvents": [
-        "*"
+        "onView:logExplorer"
     ],
     "main": "./out/src/extension",
-    "contributes": {},
+    "contributes": {
+        "views": {
+            "explorer": [
+                {
+                    "id": "logExplorer",
+                    "name": "Log Explorer"
+                }
+            ]
+        },
+        "commands": [
+            {
+                "command": "openLogResource",
+                "title": "Open Log"
+            }
+        ],
+        "languages": [
+            {
+                "id": "log",
+                "aliases": [
+                    "log"
+                ],
+                "extensions": [
+                    ".log"
+                ]
+            }
+        ],
+        "grammars": [
+            {
+                "language": "log",
+                "scopeName": "text.log",
+                "path": "./syntaxes/log.tmLanguage"
+            }
+        ]
+    },
     "scripts": {
         "vscode:prepublish": "tsc -p ./",
         "compile": "tsc -watch -p ./",
