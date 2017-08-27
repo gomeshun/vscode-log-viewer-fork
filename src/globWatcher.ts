@@ -1,0 +1,101 @@
+import * as vscode from "vscode";
+import * as glob from "glob";
+import * as fs from "fs";
+
+export const globPromise = (pattern: string) => {
+    return new Promise<string[]>((resolve, reject) => {
+        glob(pattern, (err, matches) => {
+            if (err) {
+                reject(err);
+            } else {
+                resolve(matches);
+            }
+        });
+    });
+}
+
+export type FsChangeType = "first" | "change" | "rename"
+
+export type GlobChange = {
+    type: FsChangeType,
+    pattern: string,
+    filename: string
+}
+
+export default class GlobWatcher implements vscode.Disposable {
+
+    private static readonly INTERVAL = 100;
+
+    private readonly Timer: NodeJS.Timer;
+
+    private readonly Watchers: Map<string, fs.FSWatcher> = new Map();
+
+    private readonly _onChange = new vscode.EventEmitter<GlobChange>();
+
+    public get onChange(): vscode.Event<GlobChange> {
+        return this._onChange.event;
+    }
+
+    constructor(private readonly Pattern: string) {
+        const self = this;
+        this.Timer = setInterval(() => {
+            self.tick();
+        }, GlobWatcher.INTERVAL);
+    }
+
+    private async tick() {
+        for (const file of this.Watchers.keys()) {
+            this.checkExists(file);
+        }
+        const files = await globPromise(this.Pattern);
+        for (const file of files) {
+            if (this.Watchers.has(file)) {
+                continue;
+            }
+
+            this._onChange.fire({
+                type: "first",
+                filename: file,
+                pattern: this.Pattern
+            });
+
+            const w = fs.watch(file, (ev, f) => {
+                this.onWatchChange(ev as FsChangeType, file);
+            });
+            this.Watchers.set(file, w);
+        }
+    }
+
+    private onWatchChange(changeType: FsChangeType, filename: string) {
+        this._onChange.fire({
+            type: changeType,
+            filename: filename,
+            pattern: this.Pattern
+        });
+
+        if (changeType === "rename") {
+            this.checkExists(filename);
+        }
+    }
+
+    private checkExists(filename: string) {
+        fs.access(filename, (err) => {
+            if (err && err.code === "ENOENT") {
+                //deleted
+                const w = this.Watchers.get(filename);
+                if (w) {
+                    w.close();
+                    this.Watchers.delete(filename);
+                }
+            }
+        });
+    }
+
+    dispose() {
+        clearTimeout(this.Timer);
+        for (const watcher of this.Watchers.values()) {
+            watcher.close();
+        }
+        this.Watchers.clear();
+    }
+}
