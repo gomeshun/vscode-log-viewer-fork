@@ -24,7 +24,7 @@ export type GlobChange = {
 
 export default class GlobWatcher implements vscode.Disposable {
 
-    private static readonly INTERVAL = 100;
+    private static readonly INTERVAL = 1000;
 
     private readonly Timer: NodeJS.Timer;
 
@@ -41,6 +41,8 @@ export default class GlobWatcher implements vscode.Disposable {
         this.Timer = setInterval(() => {
             self.tick();
         }, GlobWatcher.INTERVAL);
+        //first
+        //self.tick();
     }
 
     private async tick() {

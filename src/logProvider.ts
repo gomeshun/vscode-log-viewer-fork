@@ -4,17 +4,18 @@ import GlobWatcher, { globPromise } from "./globWatcher"
 export default class LogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
 
     private readonly _onDidChange = new vscode.EventEmitter<vscode.Uri>();
-    private readonly WatchedUris: Map<vscode.Uri, GlobWatcher> = new Map();
+    private readonly WatchedUris: Map<string, GlobWatcher> = new Map();
 
     private async watchUri(uri: vscode.Uri) {
-        if (this.WatchedUris.has(uri)) {
+        const uriStr = uri.toString();
+        if (this.WatchedUris.has(uriStr)) {
             return;
         }
         const globWatcher = new GlobWatcher(uri.fsPath);
         globWatcher.onChange(e => {
             this._onDidChange.fire(uri);
         });
-        this.WatchedUris.set(uri, globWatcher);
+        this.WatchedUris.set(uriStr, globWatcher);
     }
 
     get onDidChange(): vscode.Event<vscode.Uri> {
@@ -28,10 +29,11 @@ export default class LogProvider implements vscode.TextDocumentContentProvider, 
     }
 
     unWatch(uri: vscode.Uri) {
-        const w = this.WatchedUris.get(uri);
+        const uriStr = uri.toString();
+        const w = this.WatchedUris.get(uriStr);
         if (w) {
             w.dispose();
-            this.WatchedUris.delete(uri);
+            this.WatchedUris.delete(uriStr);
             this._onDidChange.fire(uri);
         }
     }
