@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import * as glob from "glob";
-import * as fs from "fs";
+import * as fs from "fs-extra";
 
 export const globPromise = (pattern: string) => {
     return new Promise<string[]>((resolve, reject) => {
@@ -32,8 +32,28 @@ export default class GlobWatcher implements vscode.Disposable {
 
     private readonly _onChange = new vscode.EventEmitter<GlobChange>();
 
+    private readonly files = new Array<string>();
+
     public get onChange(): vscode.Event<GlobChange> {
         return this._onChange.event;
+    }
+
+    public async LastFile() {
+        await this.updateFiles();
+
+        let maxAtime = 0;
+        let lastFile: string | null = null;
+
+        for (const file of this.files) {
+            const stat = await fs.stat(file);
+            const atime = stat.atime.getTime();
+            if (atime > maxAtime) {
+                maxAtime = atime;
+                lastFile = file;
+            }
+        }
+
+        return lastFile;
     }
 
     constructor(private readonly Pattern: string) {
@@ -41,20 +61,22 @@ export default class GlobWatcher implements vscode.Disposable {
         this.Timer = setInterval(() => {
             self.tick();
         }, GlobWatcher.INTERVAL);
-        //first
-        //self.tick();
+    }
+
+    private async updateFiles() {
+        const files = await globPromise(this.Pattern);
+        this.files.splice(0, this.files.length, ...files);
     }
 
     private async tick() {
         for (const file of this.Watchers.keys()) {
             this.checkExists(file);
         }
-        const files = await globPromise(this.Pattern);
-        for (const file of files) {
+        await this.updateFiles();
+        for (const file of this.files) {
             if (this.Watchers.has(file)) {
                 continue;
             }
-
             this._onChange.fire({
                 type: "first",
                 filename: file,
@@ -80,7 +102,7 @@ export default class GlobWatcher implements vscode.Disposable {
         }
     }
 
-    private checkExists(filename: string) {
+    private async checkExists(filename: string) {
         fs.access(filename, (err) => {
             if (err && err.code === "ENOENT") {
                 //deleted

@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import * as fs from "fs-extra";
 import GlobWatcher, { globPromise } from "./globWatcher"
 
 export default class LogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
@@ -6,16 +7,18 @@ export default class LogProvider implements vscode.TextDocumentContentProvider, 
     private readonly _onDidChange = new vscode.EventEmitter<vscode.Uri>();
     private readonly WatchedUris: Map<string, GlobWatcher> = new Map();
 
-    private async watchUri(uri: vscode.Uri) {
+    private watchUri(uri: vscode.Uri) {
         const uriStr = uri.toString();
-        if (this.WatchedUris.has(uriStr)) {
-            return;
+        let w = this.WatchedUris.get(uriStr);
+        if (w) {
+            return w;
         }
-        const globWatcher = new GlobWatcher(uri.fsPath);
-        globWatcher.onChange(e => {
+        w = new GlobWatcher(uri.fsPath);
+        w.onChange(e => {
             this._onDidChange.fire(uri);
         });
-        this.WatchedUris.set(uriStr, globWatcher);
+        this.WatchedUris.set(uriStr, w);
+        return w;
     }
 
     get onDidChange(): vscode.Event<vscode.Uri> {
@@ -23,9 +26,20 @@ export default class LogProvider implements vscode.TextDocumentContentProvider, 
     }
 
     async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken) {
-        this.watchUri(uri);
-        const files = await globPromise(uri.fsPath);
-        return new Date().toISOString() + "\n" + files.join("\n");
+        const w = this.watchUri(uri);
+        const file = await w.LastFile();
+        if (file) {
+            //HACK
+            const text = await fs.readFile(file, "utf8");
+            const lines = text.split(/\r?\n/);
+            if (lines.length < 1000) {
+                return text;
+            } else {
+                return lines.slice(lines.length - 1000, lines.length).join("\n");
+            }
+        } else {
+            return "no matching file found";
+        }
     }
 
     unWatch(uri: vscode.Uri) {
