@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
 import * as fs from "fs-extra";
-import GlobWatcher, { globPromise } from "./globWatcher"
+import { GlobWatcher, globPromise } from "./globWatcher"
 
-export default class LogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
+export class LogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
 
     private readonly _onDidChange = new vscode.EventEmitter<vscode.Uri>();
     private readonly WatchedUris: Map<string, GlobWatcher> = new Map();

@@ -22,7 +22,7 @@ export type GlobChange = {
     filename: string
 }
 
-export default class GlobWatcher implements vscode.Disposable {
+export class GlobWatcher implements vscode.Disposable {
 
     private static readonly INTERVAL = 1000;
 
