@@ -5,7 +5,7 @@ import { GlobWatcher, globPromise } from "./globWatcher"
 
 const decoder = new StringDecoder("utf8");
 
-const ChunkSize = 1024 //* 1024 * 1024;
+const ChunkSize = 512 * 1024 * 1024;
 
 async function lastChunk(file: string) {
     const fd = await fs.open(file, "r");

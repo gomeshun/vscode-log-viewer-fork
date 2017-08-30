@@ -33,6 +33,19 @@
                 "title": "Toggle Follow Tail"
             }
         ],
+        "configuration": {
+            "title": "Log Viewer Configuration",
+            "properties": {
+                "logViewer.watch": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "description": "glob patterns of file to watch"
+                }
+            }
+        },
         "languages": [
             {
                 "id": "log",

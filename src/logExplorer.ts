@@ -2,9 +2,13 @@ import * as vscode from "vscode";
 
 const openLogResourceCmd = "openLogResource";
 
-class LogExplorer implements vscode.TreeDataProvider<string>{
+class LogExplorer implements vscode.TreeDataProvider<string> {
 
     static readonly ViewId: string = "logExplorer"
+
+    get onDidChangeTreeData() {
+        return vscode.workspace.onDidChangeConfiguration as vscode.Event<undefined>
+    }
 
     getTreeItem(element: string) {
         const item = new vscode.TreeItem(element, vscode.TreeItemCollapsibleState.None);
@@ -19,9 +23,14 @@ class LogExplorer implements vscode.TreeDataProvider<string>{
 
     getChildren(element?: string) {
         if (element === undefined) {
-            return ["log:///home/berni/Documentos/src/test/sample-logs/*.log"];
+            const conf = vscode.workspace.getConfiguration("logViewer");
+            const watches = conf.get<string[]>("watch");
+            if (!watches || !watches.length || typeof watches[0] !== "string") {
+                return;
+            }
+            return watches.map(w => "log://" + w);
         } else {
-            return [];
+            return;
         }
     }
 }

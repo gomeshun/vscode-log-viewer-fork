@@ -8,7 +8,7 @@ const decoder = new StringDecoder("utf8");
 
 
 const src = "/home/berni/Documentos/src/log-viewer/sample-logs/**/*.log";
-const dest = "/home/berni/Documentos/src/test/sample-logs/";
+const dest = "/home/berni/Documentos/src/test/sample-logs/the-logs/";
 
 export async function start() {
     await fs.remove(dest);
