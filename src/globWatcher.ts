@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import * as glob from "glob";
 import * as fs from "fs-extra";
+import { log } from "./util";
 
 export const globPromise = (pattern: string) => {
     return new Promise<string[]>((resolve, reject) => {
@@ -24,7 +25,7 @@ export type GlobChange = {
 
 export class GlobWatcher implements vscode.Disposable {
 
-    private static readonly INTERVAL = 1000;
+    private static readonly INTERVAL = 2000;
 
     private readonly Timer: NodeJS.Timer;
 
@@ -57,10 +58,7 @@ export class GlobWatcher implements vscode.Disposable {
     }
 
     constructor(private readonly Pattern: string) {
-        const self = this;
-        this.Timer = setInterval(() => {
-            self.tick();
-        }, GlobWatcher.INTERVAL);
+        this.tick();
     }
 
     private async updateFiles() {
@@ -70,13 +68,14 @@ export class GlobWatcher implements vscode.Disposable {
 
     private async tick() {
         for (const file of this.Watchers.keys()) {
-            this.checkExists(file);
+            await this.checkExists(file);
         }
         await this.updateFiles();
         for (const file of this.files) {
             if (this.Watchers.has(file)) {
                 continue;
             }
+
             this._onChange.fire({
                 type: "first",
                 filename: file,
@@ -88,6 +87,9 @@ export class GlobWatcher implements vscode.Disposable {
             });
             this.Watchers.set(file, w);
         }
+        setTimeout(() => {
+            this.tick();
+        }, GlobWatcher.INTERVAL);
     }
 
     private onWatchChange(changeType: FsChangeType, filename: string) {
@@ -103,8 +105,10 @@ export class GlobWatcher implements vscode.Disposable {
     }
 
     private async checkExists(filename: string) {
-        fs.access(filename, (err) => {
-            if (err && err.code === "ENOENT") {
+        try {
+            await fs.access(filename)
+        } catch (err) {
+            if (err.code === "ENOENT") {
                 //deleted
                 const w = this.Watchers.get(filename);
                 if (w) {
@@ -112,7 +116,7 @@ export class GlobWatcher implements vscode.Disposable {
                     this.Watchers.delete(filename);
                 }
             }
-        });
+        }
     }
 
     dispose() {

@@ -20,3 +20,12 @@ export function keys<T>(x: T): Keys<T> {
     }
     return res as any as Keys<T>;
 }
+
+let outputChannel: vscode.OutputChannel;
+export function log(x: string) {
+    if (!outputChannel) {
+        outputChannel = vscode.window.createOutputChannel("Extension Output");
+        outputChannel.show();
+    }
+    outputChannel.appendLine(x);
+}
