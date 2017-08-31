@@ -19,32 +19,30 @@ export async function start() {
     fileIt(files, 0);
 }
 
-function fileIt(files: string[], i: number) {
-    (async () => {
-        const file = files[i];
-        if (file) {
-            const destFile = path.join(dest, path.basename(file));
-            const buff = await fs.readFile(file)
-            const text = decoder.write(buff);
-            if (/error/.test(text)) {
-                const lines = text.split(/\r?\n/);
-                linesIt(lines, destFile, 0);
-            }
-            setTimeout(() => {
-                fileIt(files, i + 1);
-            }, 5000);
+async function fileIt(files: string[], i: number) {
+    const file = files[i];
+    if (file) {
+        const destFile = path.join(dest, path.basename(file));
+        const buff = await fs.readFile(file)
+        const text = decoder.write(buff);
+        if (/error/.test(text)) {
+            const lines = text.split(/\r?\n/);
+            linesIt(lines, destFile, 0);
         }
-    })();
+        const offset = 5000 * Math.random();
+        setTimeout(() => {
+            fileIt(files, i + 1);
+        }, 5000 + offset);
+    }
 }
 
-function linesIt(lines: string[], destFile: string, i: number) {
-    (async () => {
-        const line = lines[i];
-        if (line) {
-            await fs.appendFile(destFile, line + "\n");
-            setTimeout(() => {
-                linesIt(lines, destFile, i + 1);
-            }, 500);
-        }
-    })();
+async function linesIt(lines: string[], destFile: string, i: number) {
+    const line = lines[i];
+    if (line) {
+        await fs.appendFile(destFile, line + "\n");
+        const offset = 500 * Math.random();
+        setTimeout(() => {
+            linesIt(lines, destFile, i + 1);
+        }, 500 + offset);
+    }
 }
