@@ -28,9 +28,18 @@ class LogExplorer implements vscode.TreeDataProvider<string> {
             if (!watches || !watches.length || typeof watches[0] !== "string") {
                 return;
             }
-            return watches.map(w => "log://" + w);
-        } else {
-            return;
+            return watches.map(w => {
+                //windows paths handling
+                if (/^[a-z]:\\/i.test(w)) {
+                    return "log:///" + w.replace(/\\/, "/");
+                } else if (/^[a-z]:\//i.test(w)) {
+                    return "log:///" + w;
+                } else if (/^\\\\/i.test(w)) {
+                    return "log://" + w.replace(/\\/, "/");
+                } else {
+                    return "log://" + w;
+                }
+            });
         }
     }
 }
