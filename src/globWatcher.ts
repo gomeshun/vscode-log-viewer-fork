@@ -15,38 +15,32 @@ export const globPromise = (pattern: string) => {
     });
 }
 
-export type FsChangeType = "first" | "change" | "rename"
-
 export type GlobChange = {
-    type: FsChangeType,
-    pattern: string,
+    pattern: string
     filename: string
 }
 
 export class GlobWatcher implements vscode.Disposable {
 
-    private static readonly INTERVAL = 2000;
+    private static readonly GLOB_CHECK_INTERVAL = 2000;
+    private static readonly FILE_CHECK_INTERVAL = 200;
 
-    private readonly Timer: NodeJS.Timer;
-
-    private readonly Watchers: Map<string, fs.FSWatcher> = new Map();
+    private GlobTimer: NodeJS.Timer | undefined;
+    private FilesTimer: NodeJS.Timer | undefined;
 
     private readonly _onChange = new vscode.EventEmitter<GlobChange>();
 
-    private readonly files = new Array<string>();
+    private readonly files = new Map<string, fs.Stats>();
 
     public get onChange(): vscode.Event<GlobChange> {
         return this._onChange.event;
     }
 
-    public async LastFile() {
-        await this.updateFiles();
-
+    public LastFile() {
         let maxAtime = 0;
         let lastFile: string | null = null;
 
-        for (const file of this.files) {
-            const stat = await fs.stat(file);
+        for (const [file, stat] of this.files.entries()) {
             const atime = stat.atime.getTime();
             if (atime > maxAtime) {
                 maxAtime = atime;
@@ -58,72 +52,73 @@ export class GlobWatcher implements vscode.Disposable {
     }
 
     constructor(private readonly Pattern: string) {
-        this.tick();
     }
 
-    private async updateFiles() {
+    async startTimer() {
+        await this.globTick();
+        this.filesTick();
+    }
+
+    private async globTick() {
         const files = await globPromise(this.Pattern);
-        this.files.splice(0, this.files.length, ...files);
+        for (const file of files) {
+            await this.checkFile(file);
+        }
+        for (const file of this.files.keys()) {
+            if (files.indexOf(file) < 0) {
+                //deleted
+                this.files.delete(file);
+                this._onChange.fire({
+                    filename: file,
+                    pattern: this.Pattern
+                })
+            }
+        }
+        this.GlobTimer = setTimeout(() => {
+            this.globTick();
+        }, GlobWatcher.GLOB_CHECK_INTERVAL);
     }
 
-    private async tick() {
-        for (const file of this.Watchers.keys()) {
-            await this.checkExists(file);
+    private filesTick() {
+        for (const file of this.files.keys()) {
+            this.checkFile(file);
         }
-        await this.updateFiles();
-        for (const file of this.files) {
-            if (this.Watchers.has(file)) {
-                continue;
-            }
+        this.FilesTimer = setTimeout(() => {
+            this.filesTick();
+        }, GlobWatcher.FILE_CHECK_INTERVAL);
+    }
 
+
+    private async checkFile(filename: string) {
+        const stat = await fs.stat(filename);
+        const prevStat = this.files.get(filename);
+        if (prevStat) {
+            if (stat.mtime.getTime() !== prevStat.mtime.getTime()
+                || stat.atime.getTime() !== prevStat.atime.getTime()
+                || stat.size !== prevStat.size) {
+                //changed file
+                this._onChange.fire({
+                    filename: filename,
+                    pattern: this.Pattern
+                });
+            }
+        } else {
+            //new file
+            this.files.set(filename, stat);
             this._onChange.fire({
-                type: "first",
-                filename: file,
+                filename: filename,
                 pattern: this.Pattern
             });
-
-            const w = fs.watch(file, (ev, f) => {
-                this.onWatchChange(ev as FsChangeType, file);
-            });
-            this.Watchers.set(file, w);
-        }
-        setTimeout(() => {
-            this.tick();
-        }, GlobWatcher.INTERVAL);
-    }
-
-    private onWatchChange(changeType: FsChangeType, filename: string) {
-        this._onChange.fire({
-            type: changeType,
-            filename: filename,
-            pattern: this.Pattern
-        });
-
-        if (changeType === "rename") {
-            this.checkExists(filename);
-        }
-    }
-
-    private async checkExists(filename: string) {
-        try {
-            await fs.access(filename)
-        } catch (err) {
-            if (err.code === "ENOENT") {
-                //deleted
-                const w = this.Watchers.get(filename);
-                if (w) {
-                    w.close();
-                    this.Watchers.delete(filename);
-                }
-            }
         }
     }
 
     dispose() {
-        clearTimeout(this.Timer);
-        for (const watcher of this.Watchers.values()) {
-            watcher.close();
+        if (this.GlobTimer) {
+            clearTimeout(this.GlobTimer);
         }
-        this.Watchers.clear();
+        if (this.FilesTimer) {
+            clearTimeout(this.FilesTimer);
+        }
+        this.files.clear();
     }
 }

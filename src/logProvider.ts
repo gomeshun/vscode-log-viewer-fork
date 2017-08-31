@@ -5,7 +5,7 @@ import { GlobWatcher, globPromise } from "./globWatcher"
 
 const decoder = new StringDecoder("utf8");
 
-const ChunkSize = 512 * 1024 * 1024;
+const ChunkSize = 128 * 1024;
 
 async function lastChunk(file: string) {
     const fd = await fs.open(file, "r");
@@ -32,7 +32,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     private readonly _onDidChange = new vscode.EventEmitter<vscode.Uri>();
     private readonly WatchedUris: Map<string, GlobWatcher> = new Map();
 
-    private watchUri(uri: vscode.Uri) {
+    private async watchUri(uri: vscode.Uri) {
         const uriStr = uri.toString();
         let w = this.WatchedUris.get(uriStr);
         if (w) {
@@ -43,6 +43,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
             this._onDidChange.fire(uri);
         });
         this.WatchedUris.set(uriStr, w);
+        await w.startTimer()
         return w;
     }
 
@@ -51,7 +52,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     }
 
     async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken) {
-        const w = this.watchUri(uri);
+        const w = await this.watchUri(uri);
         const file = await w.LastFile();
         if (file) {
             return await lastChunk(file);
