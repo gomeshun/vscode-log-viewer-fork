@@ -5,9 +5,14 @@ import { GlobWatcher, globPromise } from "./globWatcher"
 
 const decoder = new StringDecoder("utf8");
 
-const ChunkSize = 128 * 1024;
+const ChunkSize = 64 * 1024;
+
+let TheBuffer: Buffer | undefined
 
 async function lastChunk(file: string, offset?: number) {
+    if (!TheBuffer) {
+        TheBuffer = new Buffer(ChunkSize);
+    }
     if (!offset || offset < 0) {
         offset = 0;
     }
@@ -18,15 +23,15 @@ async function lastChunk(file: string, offset?: number) {
         if (partSize <= 0) {
             return "";
         }
-        let buff: Buffer;
+        let res: fs.ReadResult;
         if (partSize > ChunkSize) {
             const lastChunkSize = partSize % ChunkSize;
-            buff = new Buffer(ChunkSize + lastChunkSize);
-            const res = await fs.read(fd, buff, 0, buff.length, stat.size - lastChunkSize);
+            const readSize = ChunkSize + lastChunkSize;
+            res = await fs.read(fd, TheBuffer, 0, readSize, stat.size - lastChunkSize);
         } else {
-            buff = new Buffer(partSize);
-            const res = await fs.read(fd, buff, 0, buff.length, offset);
+            res = await fs.read(fd, TheBuffer, 0, partSize, offset);
         }
+        const buff = res.buffer.slice(0, res.bytesRead);
         const text = decoder.write(buff);
         return text;
     } finally {
@@ -49,6 +54,9 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         return this._watchedUris;
     }
 
+    public reload(uri: vscode.Uri) {
+        this._onDidChange.fire(uri);
+    }
 
     private async watchUri(uri: vscode.Uri) {
         const uriStr = uri.toString();

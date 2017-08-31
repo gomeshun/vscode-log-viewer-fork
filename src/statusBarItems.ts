@@ -34,7 +34,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
 
     //follow tail
 
-    const followTailItem = vscode.window.createStatusBarItem()
+    const followTailItem = vscode.window.createStatusBarItem(undefined, 0)
     subs.push(followTailItem);
     followTailItem.command = toggleFollowTailCmd;
     followTailItem.text = getFollowTailText();
@@ -62,7 +62,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
 
     //clear
 
-    const clearItem = vscode.window.createStatusBarItem()
+    const clearItem = vscode.window.createStatusBarItem(undefined, 2)
     subs.push(clearItem);
     clearItem.command = clearCmd;
     clearItem.text = "Clear";
@@ -70,11 +70,12 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     subs.push(
         vscode.commands.registerCommand(clearCmd, async () => {
             if (vscode.window.activeTextEditor) {
-                const uri = vscode.window.activeTextEditor.document.uri.toString();
-                const state = logProvider.watchedUris.get(uri);
+                const uri = vscode.window.activeTextEditor.document.uri;
+                const state = logProvider.watchedUris.get(uri.toString());
                 if (state && state.lastFileName) {
                     const stat = await fs.stat(state.lastFileName);
                     state.offset = stat.size;
+                    logProvider.reload(uri);
                 }
             }
         })
@@ -83,7 +84,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
 
     //reset
 
-    const resetItem = vscode.window.createStatusBarItem()
+    const resetItem = vscode.window.createStatusBarItem(undefined, 1)
     subs.push(resetItem);
     resetItem.command = resetCmd;
     resetItem.text = "Reset";
@@ -91,10 +92,11 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     subs.push(
         vscode.commands.registerCommand(resetCmd, async () => {
             if (vscode.window.activeTextEditor) {
-                const uri = vscode.window.activeTextEditor.document.uri.toString();
-                const state = logProvider.watchedUris.get(uri);
+                const uri = vscode.window.activeTextEditor.document.uri;
+                const state = logProvider.watchedUris.get(uri.toString());
                 if (state) {
                     state.offset = undefined;
+                    logProvider.reload(uri);
                 }
             }
         })
