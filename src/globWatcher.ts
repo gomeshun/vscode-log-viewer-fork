@@ -25,11 +25,11 @@ export interface GlobChange {
 
 export class GlobWatcher implements vscode.Disposable {
 
-    private static readonly GLOB_CHECK_INTERVAL = 2000;
+    private static readonly GLOB_CHECK_MULTIPLIER = 4;
     private static readonly FILE_CHECK_INTERVAL = 500;
 
-    private GlobTimer: NodeJS.Timer | undefined;
-    private FilesTimer: NodeJS.Timer | undefined;
+    private countDown = 0;
+    private timer: NodeJS.Timer | undefined;
 
     private readonly _onChange = new vscode.EventEmitter<GlobChange>();
 
@@ -57,38 +57,40 @@ export class GlobWatcher implements vscode.Disposable {
     constructor(private readonly Pattern: string) {
     }
 
-    async startTimers() {
-        await this.globTick();
-        this.filesTick();
+    async startWatch() {
+        this.countDown = 0;
+        await this.tick();
     }
 
-    private async globTick() {
-        const files = await globPromise(this.Pattern);
-        for (const file of files) {
-            await this.checkFile(file);
-        }
-        for (const file of this.files.keys()) {
-            if (files.indexOf(file) < 0) {
-                //deleted
-                this.files.delete(file);
-                this._onChange.fire({
-                    type: "deleted",
-                    filename: file,
-                    pattern: this.Pattern
-                });
+    private async tick() {
+        if (this.countDown <= 0) {
+            this.countDown = GlobWatcher.GLOB_CHECK_MULTIPLIER;
+
+            const newFiles = await globPromise(this.Pattern);
+
+            for (const file of newFiles) {
+                await this.checkFile(file);
+            }
+
+            for (const file of this.files.keys()) {
+                if (newFiles.indexOf(file) < 0) {
+                    //deleted
+                    this.files.delete(file);
+                    this._onChange.fire({
+                        type: "deleted",
+                        filename: file,
+                        pattern: this.Pattern
+                    });
+                }
+            }
+        } else {
+            for (const file of this.files.keys()) {
+                await this.checkFile(file);
             }
         }
-        this.GlobTimer = setTimeout(() => {
-            this.globTick();
-        }, GlobWatcher.GLOB_CHECK_INTERVAL);
-    }
-
-    private filesTick() {
-        for (const file of this.files.keys()) {
-            this.checkFile(file);
-        }
-        this.FilesTimer = setTimeout(() => {
-            this.filesTick();
+        this.countDown--;
+        this.timer = setTimeout(() => {
+            this.tick();
         }, GlobWatcher.FILE_CHECK_INTERVAL);
     }
 
@@ -130,11 +132,8 @@ export class GlobWatcher implements vscode.Disposable {
     }
 
     dispose() {
-        if (this.GlobTimer) {
-            clearTimeout(this.GlobTimer);
-        }
-        if (this.FilesTimer) {
-            clearTimeout(this.FilesTimer);
+        if (this.timer) {
+            clearTimeout(this.timer);
         }
         this.files.clear();
     }

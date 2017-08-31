@@ -71,7 +71,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
             this._onDidChange.fire(uri);
         });
         this._watchedUris.set(uriStr, state);
-        await state.watcher.startTimers()
+        await state.watcher.startWatch();
         return state;
     }
 
