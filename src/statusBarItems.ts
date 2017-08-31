@@ -1,0 +1,115 @@
+import * as vscode from "vscode";
+import * as fs from "fs-extra";
+import { LogProvider } from "./logProvider";
+
+const toggleFollowTailCmd = "toggleFollowTail";
+const clearCmd = "clearLogView";
+const resetCmd = "resetLogView";
+
+let followTail = false;
+
+function focusTail(editor: vscode.TextEditor) {
+    const lastLineRange = editor.document.lineAt(editor.document.lineCount - 1).range;
+    editor.revealRange(lastLineRange);
+}
+
+function getFollowTailText() {
+    return followTail ? "Don't Follow Tail" : "Follow Tail";
+}
+
+
+export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
+
+    function checkShow(editor: vscode.TextEditor | undefined) {
+        if (editor && editor.document.uri.scheme === "log") {
+            followTailItem.show();
+            clearItem.show();
+            resetItem.show();
+        } else {
+            followTailItem.hide();
+            clearItem.hide();
+            resetItem.hide();
+        }
+    }
+
+    //follow tail
+
+    const followTailItem = vscode.window.createStatusBarItem()
+    subs.push(followTailItem);
+    followTailItem.command = toggleFollowTailCmd;
+    followTailItem.text = getFollowTailText();
+
+    subs.push(
+        vscode.commands.registerCommand(toggleFollowTailCmd, () => {
+            followTail = !followTail;
+            followTailItem.text = getFollowTailText();
+            if (followTail && vscode.window.activeTextEditor) {
+                focusTail(vscode.window.activeTextEditor);
+            }
+        })
+    );
+
+    subs.push(
+        logProvider.onDidChange(uri => {
+            if (!followTail) return;
+            const editor = vscode.window.activeTextEditor;
+            if (editor && editor.document.uri.toString() === uri.toString()) {
+                focusTail(editor);
+            }
+        })
+    );
+
+
+    //clear
+
+    const clearItem = vscode.window.createStatusBarItem()
+    subs.push(clearItem);
+    clearItem.command = clearCmd;
+    clearItem.text = "Clear";
+
+    subs.push(
+        vscode.commands.registerCommand(clearCmd, async () => {
+            if (vscode.window.activeTextEditor) {
+                const uri = vscode.window.activeTextEditor.document.uri.toString();
+                const state = logProvider.watchedUris.get(uri);
+                if (state && state.lastFileName) {
+                    const stat = await fs.stat(state.lastFileName);
+                    state.offset = stat.size;
+                }
+            }
+        })
+    );
+
+
+    //reset
+
+    const resetItem = vscode.window.createStatusBarItem()
+    subs.push(resetItem);
+    resetItem.command = resetCmd;
+    resetItem.text = "Reset";
+
+    subs.push(
+        vscode.commands.registerCommand(resetCmd, async () => {
+            if (vscode.window.activeTextEditor) {
+                const uri = vscode.window.activeTextEditor.document.uri.toString();
+                const state = logProvider.watchedUris.get(uri);
+                if (state) {
+                    state.offset = undefined;
+                }
+            }
+        })
+    );
+
+
+    //common
+
+    checkShow(vscode.window.activeTextEditor);
+    subs.push(
+        vscode.window.onDidChangeActiveTextEditor(editor => {
+            checkShow(editor);
+        })
+    );
+}
+
+
+

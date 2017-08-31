@@ -15,15 +15,18 @@ export const globPromise = (pattern: string) => {
     });
 }
 
-export type GlobChange = {
-    pattern: string
-    filename: string
+export type GlobChangeType = "first" | "changed" | "deleted"
+
+export interface GlobChange {
+    readonly type: GlobChangeType
+    readonly pattern: string
+    readonly filename: string
 }
 
 export class GlobWatcher implements vscode.Disposable {
 
     private static readonly GLOB_CHECK_INTERVAL = 2000;
-    private static readonly FILE_CHECK_INTERVAL = 200;
+    private static readonly FILE_CHECK_INTERVAL = 500;
 
     private GlobTimer: NodeJS.Timer | undefined;
     private FilesTimer: NodeJS.Timer | undefined;
@@ -37,13 +40,13 @@ export class GlobWatcher implements vscode.Disposable {
     }
 
     public LastFile() {
-        let maxAtime = 0;
+        let maxMtime = 0;
         let lastFile: string | null = null;
 
         for (const [file, stat] of this.files.entries()) {
-            const atime = stat.atime.getTime();
-            if (atime > maxAtime) {
-                maxAtime = atime;
+            const mtime = stat.mtime.getTime();
+            if (mtime > maxMtime) {
+                maxMtime = mtime;
                 lastFile = file;
             }
         }
@@ -54,7 +57,7 @@ export class GlobWatcher implements vscode.Disposable {
     constructor(private readonly Pattern: string) {
     }
 
-    async startTimer() {
+    async startTimers() {
         await this.globTick();
         this.filesTick();
     }
@@ -69,9 +72,10 @@ export class GlobWatcher implements vscode.Disposable {
                 //deleted
                 this.files.delete(file);
                 this._onChange.fire({
+                    type: "deleted",
                     filename: file,
                     pattern: this.Pattern
-                })
+                });
             }
         }
         this.GlobTimer = setTimeout(() => {
@@ -90,25 +94,38 @@ export class GlobWatcher implements vscode.Disposable {
 
 
     private async checkFile(filename: string) {
-        const stat = await fs.stat(filename);
-        const prevStat = this.files.get(filename);
-        if (prevStat) {
-            if (stat.mtime.getTime() !== prevStat.mtime.getTime()
-                || stat.atime.getTime() !== prevStat.atime.getTime()
-                || stat.size !== prevStat.size) {
-                //changed file
+        try {
+            const stat = await fs.stat(filename);
+            const prevStat = this.files.get(filename);
+            if (prevStat) {
+                if (stat.mtime.getTime() !== prevStat.mtime.getTime()
+                    || stat.size !== prevStat.size) {
+                    //changed file
+                    this._onChange.fire({
+                        type: "changed",
+                        filename: filename,
+                        pattern: this.Pattern
+                    });
+                }
+            } else {
+                //new file
+                this.files.set(filename, stat);
                 this._onChange.fire({
+                    type: "first",
                     filename: filename,
                     pattern: this.Pattern
                 });
             }
-        } else {
-            //new file
-            this.files.set(filename, stat);
-            this._onChange.fire({
-                filename: filename,
-                pattern: this.Pattern
-            });
+        } catch (err) {
+            if (err && err.code === "ENOENT") {
+                //deleted
+                this.files.delete(filename);
+                this._onChange.fire({
+                    type: "deleted",
+                    filename: filename,
+                    pattern: this.Pattern
+                });
+            }
         }
     }
 

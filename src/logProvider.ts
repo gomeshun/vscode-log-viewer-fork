@@ -7,18 +7,25 @@ const decoder = new StringDecoder("utf8");
 
 const ChunkSize = 128 * 1024;
 
-async function lastChunk(file: string) {
+async function lastChunk(file: string, offset?: number) {
+    if (!offset || offset < 0) {
+        offset = 0;
+    }
     const fd = await fs.open(file, "r");
     try {
         const stat = await fs.stat(file);
+        let partSize = stat.size - offset;
+        if (partSize <= 0) {
+            return "";
+        }
         let buff: Buffer;
-        if (stat.size > ChunkSize) {
-            const lastChunkSize = stat.size % ChunkSize;
+        if (partSize > ChunkSize) {
+            const lastChunkSize = partSize % ChunkSize;
             buff = new Buffer(ChunkSize + lastChunkSize);
-            const res = await fs.read(fd, buff, 0, buff.length, stat.size - buff.length);
+            const res = await fs.read(fd, buff, 0, buff.length, stat.size - lastChunkSize);
         } else {
-            buff = new Buffer(stat.size);
-            const res = await fs.read(fd, buff, 0, buff.length, 0);
+            buff = new Buffer(partSize);
+            const res = await fs.read(fd, buff, 0, buff.length, offset);
         }
         const text = decoder.write(buff);
         return text;
@@ -27,24 +34,37 @@ async function lastChunk(file: string) {
     }
 }
 
+interface WatchState {
+    readonly watcher: GlobWatcher
+    lastFileName?: string
+    offset?: number
+}
+
 export class LogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
 
     private readonly _onDidChange = new vscode.EventEmitter<vscode.Uri>();
-    private readonly WatchedUris: Map<string, GlobWatcher> = new Map();
+    private readonly _watchedUris: Map<string, WatchState> = new Map();
+
+    public get watchedUris(): ReadonlyMap<string, WatchState> {
+        return this._watchedUris;
+    }
+
 
     private async watchUri(uri: vscode.Uri) {
         const uriStr = uri.toString();
-        let w = this.WatchedUris.get(uriStr);
-        if (w) {
-            return w;
+        let state = this._watchedUris.get(uriStr);
+        if (state) {
+            return state;
         }
-        w = new GlobWatcher(uri.fsPath);
-        w.onChange(e => {
+        state = {
+            watcher: new GlobWatcher(uri.fsPath)
+        };
+        state.watcher.onChange(e => {
             this._onDidChange.fire(uri);
         });
-        this.WatchedUris.set(uriStr, w);
-        await w.startTimer()
-        return w;
+        this._watchedUris.set(uriStr, state);
+        await state.watcher.startTimers()
+        return state;
     }
 
     get onDidChange(): vscode.Event<vscode.Uri> {
@@ -52,10 +72,14 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     }
 
     async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken) {
-        const w = await this.watchUri(uri);
-        const file = await w.LastFile();
+        const state = await this.watchUri(uri);
+        const file = await state.watcher.LastFile();
         if (file) {
-            return await lastChunk(file);
+            if (file !== state.lastFileName) {
+                state.lastFileName = file;
+                state.offset = undefined;
+            }
+            return await lastChunk(file, state.offset);
         } else {
             return "no matching file found";
         }
@@ -63,19 +87,19 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
 
     unWatch(uri: vscode.Uri) {
         const uriStr = uri.toString();
-        const w = this.WatchedUris.get(uriStr);
-        if (w) {
-            w.dispose();
-            this.WatchedUris.delete(uriStr);
+        const state = this._watchedUris.get(uriStr);
+        if (state) {
+            state.watcher.dispose();
+            this._watchedUris.delete(uriStr);
             this._onDidChange.fire(uri);
         }
     }
 
     dispose() {
-        for (const w of this.WatchedUris.values()) {
-            w.dispose();
+        for (const state of this._watchedUris.values()) {
+            state.watcher.dispose();
         }
-        this.WatchedUris.clear();
+        this._watchedUris.clear();
         this._onDidChange.dispose();
     }
 }

@@ -4,7 +4,7 @@ import * as vscode from "vscode";
 
 import { LogProvider } from "./logProvider";
 import * as logExplorer from "./logExplorer"
-import * as followTail from "./followTail";
+import * as statusBarItems from "./statusBarItems";
 import * as logMock from "./logMock";
 import { MaxRange } from "./util"
 
@@ -27,7 +27,7 @@ export function activate(context: vscode.ExtensionContext) {
         })
     );
 
-    followTail.register(logProvider, context.subscriptions);
+    statusBarItems.register(logProvider, context.subscriptions);
 
     logExplorer.register(context.subscriptions);
 
