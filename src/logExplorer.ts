@@ -6,7 +6,7 @@ const unwatchCmd = "unwatchLogResource";
 
 class LogExplorer implements vscode.TreeDataProvider<string>, vscode.Disposable {
 
-    private readonly disposables = new Array<vscode.Disposable>();
+    private readonly disposable: vscode.Disposable;
 
     public static readonly ViewId: string = "logExplorer";
 
@@ -14,14 +14,14 @@ class LogExplorer implements vscode.TreeDataProvider<string>, vscode.Disposable 
 
     constructor(private logProvider: LogProvider) {
         this._onDidChange = new vscode.EventEmitter();
-        this.disposables.push(this._onDidChange);
-        this.disposables.push(
-            vscode.workspace.onDidChangeConfiguration(() => this._onDidChange.fire())
+
+        this.disposable = vscode.Disposable.from(
+            this._onDidChange,
+            vscode.workspace.onDidChangeConfiguration(this._onDidChange.fire)
         );
     }
 
-    get onDidChangeTreeData() {
-        //return vscode.workspace.onDidChangeConfiguration as vscode.Event<undefined>;
+    public get onDidChangeTreeData() {
         return this._onDidChange.event;
     }
 
@@ -40,7 +40,7 @@ class LogExplorer implements vscode.TreeDataProvider<string>, vscode.Disposable 
             };
             return item;
         } else {
-            const collapsed = this.logProvider.watchedUris.has(vscode.Uri.parse(element).toString())
+            const collapsed = this.logProvider.has(vscode.Uri.parse(element))
                 ? vscode.TreeItemCollapsibleState.Expanded
                 : undefined;
             const item = new vscode.TreeItem(element, collapsed);
@@ -54,6 +54,23 @@ class LogExplorer implements vscode.TreeDataProvider<string>, vscode.Disposable 
         }
     }
 
+    private toLogUri(pathPattern: string): string {
+        //windows paths handling
+        if (/^[a-z]:\\/i.test(pathPattern)) {
+            //e.g.: C:\folder\*.log -> log:///C:/folder/*.log
+            return "log:///" + pathPattern.replace(/\\/, "/");
+        } else if (/^[a-z]:\//i.test(pathPattern)) {
+            //e.g.: C:/folder/*.log -> log:///C:/folder/*.log
+            return "log:///" + pathPattern;
+        } else if (/^\\\\/i.test(pathPattern)) {
+            //e.g.: \\shared_folder\*.log -> log:///shared_folder/*.log
+            return "log://" + pathPattern.replace(/\\/, "/");
+        } else {
+            //e.g.: /home/folder/*.log -> log:///home/folder/*.log
+            return "log://" + pathPattern;
+        }
+    }
+
     public getChildren(element?: string) {
         if (element === undefined) {
             const conf = vscode.workspace.getConfiguration("logViewer");
@@ -61,27 +78,16 @@ class LogExplorer implements vscode.TreeDataProvider<string>, vscode.Disposable 
             if (!watches || !watches.length || typeof watches[0] !== "string") {
                 return;
             }
-            return watches.map(w => {
-                //windows paths handling
-                if (/^[a-z]:\\/i.test(w)) {
-                    return "log:///" + w.replace(/\\/, "/");
-                } else if (/^[a-z]:\//i.test(w)) {
-                    return "log:///" + w;
-                } else if (/^\\\\/i.test(w)) {
-                    return "log://" + w.replace(/\\/, "/");
-                } else {
-                    return "log://" + w;
-                }
-            });
+            return watches.map(this.toLogUri);
         } else {
-            if (this.logProvider.watchedUris.has(vscode.Uri.parse(element).toString())) {
+            if (this.logProvider.has(vscode.Uri.parse(element))) {
                 return ["unwatch:" + element];
             }
         }
     }
 
     public dispose() {
-        this._onDidChange.dispose();
+        this.disposable.dispose();
     }
 }
 

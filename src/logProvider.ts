@@ -50,15 +50,19 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     private readonly _onDidChange = new vscode.EventEmitter<vscode.Uri>();
     private readonly _watchedUris: Map<string, WatchState> = new Map();
 
-    public get watchedUris(): ReadonlyMap<string, WatchState> {
-        return this._watchedUris;
+    public has(uri: vscode.Uri): boolean {
+        return this._watchedUris.has(uri.toString());
     }
 
-    public reload(uri: vscode.Uri) {
+    public get(uri: vscode.Uri): WatchState | undefined {
+        return this._watchedUris.get(uri.toString());
+    }
+
+    public reload(uri: vscode.Uri): void {
         this._onDidChange.fire(uri);
     }
 
-    private async watchUri(uri: vscode.Uri) {
+    private async watchUri(uri: vscode.Uri): Promise<WatchState> {
         const uriStr = uri.toString();
         let state = this._watchedUris.get(uriStr);
         if (state) {
@@ -79,7 +83,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         return this._onDidChange.event;
     }
 
-    public async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken) {
+    public async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken): Promise<string> {
         const state = await this.watchUri(uri);
         const file = await state.watcher.LastFile();
         if (file) {
@@ -93,7 +97,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         }
     }
 
-    public unWatch(uri: vscode.Uri) {
+    public unWatch(uri: vscode.Uri): void {
         const uriStr = uri.toString();
         const state = this._watchedUris.get(uriStr);
         if (state) {
@@ -102,7 +106,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         }
     }
 
-    public dispose() {
+    public dispose(): void {
         for (const state of this._watchedUris.values()) {
             state.watcher.dispose();
         }

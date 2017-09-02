@@ -49,7 +49,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
         vscode.commands.registerCommand(clearCmd, async () => {
             if (vscode.window.activeTextEditor) {
                 const uri = vscode.window.activeTextEditor.document.uri;
-                const state = logProvider.watchedUris.get(uri.toString());
+                const state = logProvider.get(uri);
                 if (state && state.lastFileName) {
                     const stat = await fs.stat(state.lastFileName);
                     state.offset = stat.size;
@@ -70,7 +70,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
         vscode.commands.registerCommand(resetCmd, async () => {
             if (vscode.window.activeTextEditor) {
                 const uri = vscode.window.activeTextEditor.document.uri;
-                const state = logProvider.watchedUris.get(uri.toString());
+                const state = logProvider.get(uri);
                 if (state) {
                     state.offset = undefined;
                     logProvider.reload(uri);
@@ -84,8 +84,8 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     const watchingInfoItem = vscode.window.createStatusBarItem();
     subs.push(watchingInfoItem);
 
-    function setWatchingInfo(curUriStr: string) {
-        const state = logProvider.watchedUris.get(curUriStr);
+    function setWatchingInfo(uri: vscode.Uri) {
+        const state = logProvider.get(uri);
         if (state && state.lastFileName) {
             watchingInfoItem.text = path.basename(state.lastFileName);
             watchingInfoItem.tooltip = state.lastFileName;
@@ -94,22 +94,6 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
             watchingInfoItem.tooltip = "";
         }
     }
-
-    //watchesItem.command = watchesCmd;
-
-    // subs.push(
-    //     vscode.commands.registerCommand(watchesCmd, async (...args) => {
-    //         const uris = [...logProvider.watchedUris.keys()];
-    //         const sel = await vscode.window.showQuickPick(uris);
-    //         if (sel) {
-    //             const state = logProvider.watchedUris.get(sel);
-    //             if (state) {
-    //                 const uri = vscode.Uri.parse(sel);
-    //                 logProvider.unWatch(uri);
-    //             }
-    //         }
-    //     })
-    // );
 
     //common
 
@@ -132,7 +116,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     subs.push(
         vscode.window.onDidChangeActiveTextEditor(editor => {
             checkShow(editor);
-            setWatchingInfo(editor.document.uri.toString());
+            setWatchingInfo(editor.document.uri);
         })
     );
 
@@ -142,15 +126,14 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
             if (!editor) {
                 return;
             }
-            const curUriStr = editor.document.uri.toString();
+
+            setWatchingInfo(uri);
 
             if (followTail) {
-                if (curUriStr === uri.toString()) {
+                if (editor.document.uri.toString() === uri.toString()) {
                     focusTail(editor);
                 }
             }
-
-            setWatchingInfo(curUriStr);
         })
     );
 }
