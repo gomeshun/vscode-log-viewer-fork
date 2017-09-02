@@ -6,7 +6,6 @@ import { StringDecoder } from "string_decoder";
 
 const decoder = new StringDecoder("utf8");
 
-
 const src = "/home/berni/Documentos/src/log-viewer/sample-logs/**/*.log";
 const dest = "/home/berni/Documentos/src/test/sample-logs/the-logs/";
 
@@ -23,7 +22,7 @@ async function fileIt(files: string[], i: number) {
     const file = files[i];
     if (file) {
         const destFile = path.join(dest, path.basename(file));
-        const buff = await fs.readFile(file)
+        const buff = await fs.readFile(file);
         const text = decoder.write(buff);
         if (/error/.test(text)) {
             const lines = text.split(/\r?\n/);

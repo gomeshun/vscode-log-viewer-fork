@@ -1,13 +1,13 @@
 import * as vscode from "vscode";
 import * as fs from "fs-extra";
 import { StringDecoder } from "string_decoder";
-import { GlobWatcher, globPromise } from "./globWatcher"
+import { GlobWatcher, globPromise } from "./globWatcher";
 
 const decoder = new StringDecoder("utf8");
 
 const ChunkSize = 64 * 1024;
 
-let TheBuffer: Buffer | undefined
+let TheBuffer: Buffer | undefined;
 
 async function lastChunk(file: string, offset?: number) {
     if (!TheBuffer) {
@@ -19,7 +19,7 @@ async function lastChunk(file: string, offset?: number) {
     const fd = await fs.open(file, "r");
     try {
         const stat = await fs.stat(file);
-        let partSize = stat.size - offset;
+        const partSize = stat.size - offset;
         if (partSize <= 0) {
             return "";
         }
@@ -40,9 +40,9 @@ async function lastChunk(file: string, offset?: number) {
 }
 
 interface WatchState {
-    readonly watcher: GlobWatcher
-    lastFileName?: string
-    offset?: number
+    readonly watcher: GlobWatcher;
+    lastFileName?: string;
+    offset?: number;
 }
 
 export class LogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
@@ -79,7 +79,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         return this._onDidChange.event;
     }
 
-    async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken) {
+    public async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken) {
         const state = await this.watchUri(uri);
         const file = await state.watcher.LastFile();
         if (file) {
@@ -93,7 +93,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         }
     }
 
-    unWatch(uri: vscode.Uri) {
+    public unWatch(uri: vscode.Uri) {
         const uriStr = uri.toString();
         const state = this._watchedUris.get(uriStr);
         if (state) {
@@ -103,7 +103,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         }
     }
 
-    dispose() {
+    public dispose() {
         for (const state of this._watchedUris.values()) {
             state.watcher.dispose();
         }

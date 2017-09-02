@@ -3,10 +3,10 @@
 import * as vscode from "vscode";
 
 import { LogProvider } from "./logProvider";
-import * as logExplorer from "./logExplorer"
+import * as logExplorer from "./logExplorer";
 import * as statusBarItems from "./statusBarItems";
 import * as logMock from "./logMock";
-import { MaxRange } from "./util"
+import { MaxRange } from "./util";
 
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed
@@ -31,9 +31,9 @@ export function activate(context: vscode.ExtensionContext) {
 
     logExplorer.register(context.subscriptions);
 
-    //logMock.start();
+    logMock.start();
 }
 
 // this method is called when your extension is deactivated
-export function deactivate() {
-}
+// tslint:disable-next-line:no-empty
+export function deactivate() { }

@@ -4,13 +4,13 @@ const openLogResourceCmd = "openLogResource";
 
 class LogExplorer implements vscode.TreeDataProvider<string> {
 
-    static readonly ViewId: string = "logExplorer"
+    public static readonly ViewId: string = "logExplorer";
 
     get onDidChangeTreeData() {
-        return vscode.workspace.onDidChangeConfiguration as vscode.Event<undefined>
+        return vscode.workspace.onDidChangeConfiguration as vscode.Event<undefined>;
     }
 
-    getTreeItem(element: string) {
+    public getTreeItem(element: string) {
         const item = new vscode.TreeItem(element, vscode.TreeItemCollapsibleState.None);
         item.command = {
             command: openLogResourceCmd,
@@ -21,7 +21,7 @@ class LogExplorer implements vscode.TreeDataProvider<string> {
         return item;
     }
 
-    getChildren(element?: string) {
+    public getChildren(element?: string) {
         if (element === undefined) {
             const conf = vscode.workspace.getConfiguration("logViewer");
             const watches = conf.get<string[]>("watch");

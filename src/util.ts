@@ -6,12 +6,12 @@ export const MaxRange = new vscode.Range(
 );
 
 export function assertNever(x: never) {
-    throw new Error(`${x} is not never`)
+    throw new Error(`${x} is not never`);
 }
 
 type Keys<T> = {
     [P in keyof T]: P
-}
+};
 
 export function keys<T>(x: T): Keys<T> {
     const res: { [x: string]: string } = {};

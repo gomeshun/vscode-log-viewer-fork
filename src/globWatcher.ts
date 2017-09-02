@@ -13,14 +13,14 @@ export const globPromise = (pattern: string) => {
             }
         });
     });
-}
+};
 
-export type GlobChangeType = "first" | "changed" | "deleted"
+export type GlobChangeType = "first" | "changed" | "deleted";
 
 export interface GlobChange {
-    readonly type: GlobChangeType
-    readonly pattern: string
-    readonly filename: string
+    readonly type: GlobChangeType;
+    readonly pattern: string;
+    readonly filename: string;
 }
 
 export class GlobWatcher implements vscode.Disposable {
@@ -57,7 +57,7 @@ export class GlobWatcher implements vscode.Disposable {
     constructor(private readonly Pattern: string) {
     }
 
-    async startWatch() {
+    public async startWatch() {
         this.countDown = 0;
         await this.tick();
     }
@@ -93,7 +93,6 @@ export class GlobWatcher implements vscode.Disposable {
             this.tick();
         }, GlobWatcher.FILE_CHECK_INTERVAL);
     }
-
 
     private async checkFile(filename: string) {
         try {
@@ -131,7 +130,7 @@ export class GlobWatcher implements vscode.Disposable {
         }
     }
 
-    dispose() {
+    public dispose() {
         if (this.timer) {
             clearTimeout(this.timer);
         }
