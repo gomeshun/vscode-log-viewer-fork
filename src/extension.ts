@@ -29,9 +29,9 @@ export function activate(context: vscode.ExtensionContext) {
 
     statusBarItems.register(logProvider, context.subscriptions);
 
-    logExplorer.register(context.subscriptions);
+    logExplorer.register(logProvider, context.subscriptions);
 
-    logMock.start();
+    //logMock.start();
 }
 
 // this method is called when your extension is deactivated

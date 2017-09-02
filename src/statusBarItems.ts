@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import * as fs from "fs-extra";
 import { LogProvider } from "./logProvider";
+import { log } from "./util";
 
 const toggleFollowTailCmd = "toggleFollowTail";
 const clearCmd = "clearLogView";
@@ -85,9 +86,16 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     watchesItem.command = watchesCmd;
 
     subs.push(
-        vscode.commands.registerCommand(watchesCmd, async () => {
+        vscode.commands.registerCommand(watchesCmd, async (...args) => {
             const uris = [...logProvider.watchedUris.keys()];
             const sel = await vscode.window.showQuickPick(uris);
+            if (sel) {
+                const state = logProvider.watchedUris.get(sel);
+                if (state) {
+                    const uri = vscode.Uri.parse(sel);
+                    logProvider.unWatch(uri);
+                }
+            }
         })
     );
 

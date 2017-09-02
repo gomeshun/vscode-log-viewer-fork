@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { LogProvider } from "./logProvider";
 
 const openLogResourceCmd = "openLogResource";
 
@@ -44,7 +45,7 @@ class LogExplorer implements vscode.TreeDataProvider<string> {
     }
 }
 
-export function register(subs: vscode.Disposable[]) {
+export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
 
     subs.push(
         vscode.window.registerTreeDataProvider(LogExplorer.ViewId, new LogExplorer())
@@ -52,7 +53,9 @@ export function register(subs: vscode.Disposable[]) {
 
     subs.push(
         vscode.commands.registerCommand(openLogResourceCmd, async (logUri) => {
-            const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(logUri));
+            const uri = vscode.Uri.parse(logUri);
+            logProvider.reload(uri);
+            const doc = await vscode.workspace.openTextDocument(uri);
             vscode.window.showTextDocument(doc);
         })
     );

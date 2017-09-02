@@ -99,7 +99,6 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         if (state) {
             state.watcher.dispose();
             this._watchedUris.delete(uriStr);
-            this._onDidChange.fire(uri);
         }
     }
 
