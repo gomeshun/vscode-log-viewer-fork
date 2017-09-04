@@ -11,7 +11,7 @@ let TheBuffer: Buffer | undefined;
 
 async function lastChunk(file: string, offset?: number) {
     if (!TheBuffer) {
-        TheBuffer = new Buffer(ChunkSize);
+        TheBuffer = new Buffer(2 * ChunkSize);
     }
     if (!offset || offset < 0) {
         offset = 0;
