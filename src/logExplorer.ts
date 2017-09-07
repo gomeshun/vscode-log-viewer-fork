@@ -76,7 +76,8 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     private toLogUri(pattern: string, title?: string): string {
         if (title) {
-            return "log:///" + encodeURIComponent(title) + "#" + encodeURIComponent(pattern);
+            return "log:///" + encodeURIComponent(title.replace(/(\.log)?$/, ".log")) +
+                "#" + encodeURIComponent(pattern);
         } else {
             const fileUri = vscode.Uri.file(pattern).toString();
             return fileUri.replace(/^file:\/\//, "log://");

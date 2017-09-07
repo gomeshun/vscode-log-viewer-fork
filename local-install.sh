@@ -6,3 +6,4 @@ dest="$HOME/.vscode/extensions/$dest"
 rm -rf "$dest"
 mkdir -p "$dest"
 cp -r ./!(src|test|.*) "$dest"
+#npm install --prod

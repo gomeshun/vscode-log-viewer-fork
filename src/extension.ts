@@ -31,7 +31,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     logExplorer.register(logProvider, context.subscriptions);
 
-    logMock.start();
+    //logMock.start();
 }
 
 // this method is called when your extension is deactivated
