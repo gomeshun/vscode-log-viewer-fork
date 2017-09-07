@@ -38,7 +38,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     function setWatchingInfo(uri: vscode.Uri) {
         const state = logProvider.get(uri);
         if (state && state.lastFileName) {
-            watchingInfoItem.text = "$(file) " + path.basename(state.lastFileName);
+            watchingInfoItem.text = "$(file-text) " + path.basename(state.lastFileName);
             watchingInfoItem.tooltip = state.lastFileName;
         } else {
             watchingInfoItem.text = "";
