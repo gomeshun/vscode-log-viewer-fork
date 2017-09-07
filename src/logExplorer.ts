@@ -4,7 +4,26 @@ import { LogProvider } from "./logProvider";
 const openLogResourceCmd = "openLogResource";
 const unwatchCmd = "unwatchLogResource";
 
-class LogExplorer implements vscode.TreeDataProvider<string>, vscode.Disposable {
+type WatchConfig = string | {
+    title?: string;
+    pattern: string;
+};
+
+interface WatchItem {
+    type: "w";
+    title?: string;
+    pattern: string;
+    uri: vscode.Uri;
+}
+
+interface UnWatchItem {
+    type: "uw";
+    watchItem: WatchItem;
+}
+
+type Item = WatchItem | UnWatchItem;
+
+class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     private readonly disposable: vscode.Disposable;
 
@@ -29,59 +48,82 @@ class LogExplorer implements vscode.TreeDataProvider<string>, vscode.Disposable 
         this._onDidChange.fire();
     }
 
-    public getTreeItem(element: string) {
-        if (element.startsWith("unwatch:")) {
+    public getTreeItem(element: Item) {
+        if (element.type === "uw") {
             const item = new vscode.TreeItem("unwatch");
             item.command = {
                 command: unwatchCmd,
-                arguments: [element.replace(/^unwatch:/, "")],
+                arguments: [element.watchItem.uri.toString()],
                 title: "unwatch",
                 tooltip: "unwatch"
             };
             return item;
         } else {
-            const collapsed = this.logProvider.has(vscode.Uri.parse(element))
+            const collapsed = this.logProvider.has(element.uri)
                 ? vscode.TreeItemCollapsibleState.Expanded
                 : undefined;
-            const item = new vscode.TreeItem(element, collapsed);
+            const name = element.title || element.pattern;
+            const item = new vscode.TreeItem(name, collapsed);
             item.command = {
                 command: openLogResourceCmd,
-                arguments: [element],
-                title: element,
-                tooltip: element
+                arguments: [element.uri.toString()],
+                title: name,
+                tooltip: name
             };
             return item;
         }
     }
 
-    private toLogUri(pathPattern: string): string {
-        //windows paths handling
-        if (/^[a-z]:\\/i.test(pathPattern)) {
-            //e.g.: C:\folder\*.log -> log:///C:/folder/*.log
-            return "log:///" + pathPattern.replace(/\\/, "/");
-        } else if (/^[a-z]:\//i.test(pathPattern)) {
-            //e.g.: C:/folder/*.log -> log:///C:/folder/*.log
-            return "log:///" + pathPattern;
-        } else if (/^\\\\/i.test(pathPattern)) {
-            //e.g.: \\shared_folder\*.log -> log:///shared_folder/*.log
-            return "log://" + pathPattern.replace(/\\/, "/");
+    private toLogUri(pattern: string, title?: string): string {
+        if (title) {
+            return "log:///" + encodeURIComponent(title) + "#" + encodeURIComponent(pattern);
         } else {
-            //e.g.: /home/folder/*.log -> log:///home/folder/*.log
-            return "log://" + pathPattern;
+            const fileUri = vscode.Uri.file(pattern).toString();
+            return fileUri.replace(/^file:\/\//, "log://");
         }
     }
 
-    public getChildren(element?: string) {
+    private toWatchItem(wc: WatchConfig): WatchItem | undefined {
+        let title;
+        let pattern;
+        if (typeof wc === "string") {
+            pattern = wc;
+        } else {
+            pattern = wc.pattern;
+            title = wc.title;
+        }
+        if (!pattern) {
+            return;
+        }
+        return {
+            type: "w",
+            title: title,
+            pattern: pattern,
+            uri: vscode.Uri.parse(this.toLogUri(pattern, title))
+        };
+    }
+
+    public getChildren(element?: Item): Item[] | undefined {
         if (element === undefined) {
             const conf = vscode.workspace.getConfiguration("logViewer");
-            const watches = conf.get<string[]>("watch");
-            if (!watches || !watches.length || typeof watches[0] !== "string") {
+            const watches = conf.get<WatchConfig[]>("watch");
+            if (!watches || !watches.length) {
                 return;
             }
-            return watches.map(this.toLogUri);
-        } else {
-            if (this.logProvider.has(vscode.Uri.parse(element))) {
-                return ["unwatch:" + element];
+            const children = [];
+            for (const w of watches) {
+                const uri = this.toWatchItem(w);
+                if (uri) {
+                    children.push(uri);
+                }
+            }
+            return children;
+        } else if (element.type === "w") {
+            if (this.logProvider.has(element.uri)) {
+                return [{
+                    type: "uw",
+                    watchItem: element
+                }];
             }
         }
     }

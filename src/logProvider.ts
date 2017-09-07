@@ -68,8 +68,14 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         if (state) {
             return state;
         }
+        let pattern;
+        if (uri.fragment) {
+            pattern = uri.fragment;
+        } else {
+            pattern = uri.fsPath;
+        }
         state = {
-            watcher: new GlobWatcher(uri.fsPath)
+            watcher: new GlobWatcher(pattern)
         };
         state.watcher.onChange(e => {
             this._onDidChange.fire(uri);

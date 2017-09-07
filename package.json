@@ -39,10 +39,28 @@
                 "logViewer.watch": {
                     "type": "array",
                     "items": {
-                        "type": "string"
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "title": {
+                                        "type": "string"
+                                    },
+                                    "pattern": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "pattern"
+                                ]
+                            }
+                        ]
                     },
                     "default": [],
-                    "description": "glob patterns of file to watch"
+                    "description": "glob patterns of files to watch"
                 }
             }
         },

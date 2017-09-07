@@ -16,7 +16,7 @@ function focusTail(editor: vscode.TextEditor) {
 }
 
 function getFollowTailText() {
-    return followTail ? "Don't Follow Tail" : "Follow Tail";
+    return followTail ? "$(flame) Don't Follow Tail" : "$(pulse) Follow Tail";
 }
 
 let statusBarItemPriority = 0;
@@ -68,7 +68,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     const resetItem = createStatusBarItem();
     subs.push(resetItem);
     resetItem.command = resetCmd;
-    resetItem.text = "Reset";
+    resetItem.text = "$(history) Reset";
 
     subs.push(
         vscode.commands.registerCommand(resetCmd, async () => {
@@ -88,7 +88,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     const clearItem = createStatusBarItem();
     subs.push(clearItem);
     clearItem.command = clearCmd;
-    clearItem.text = "Clear";
+    clearItem.text = "$(x) Clear";
 
     subs.push(
         vscode.commands.registerCommand(clearCmd, async () => {
