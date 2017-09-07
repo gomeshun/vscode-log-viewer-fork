@@ -19,11 +19,36 @@ function getFollowTailText() {
     return followTail ? "Don't Follow Tail" : "Follow Tail";
 }
 
+let statusBarItemPriority = 0;
+function createStatusBarItem() {
+    const item = vscode.window.createStatusBarItem(undefined, statusBarItemPriority);
+    statusBarItemPriority++;
+    return item;
+}
+
+//TODO find relevant https://octicons.github.com/
+
 export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
+
+    //watchings
+
+    const watchingInfoItem = createStatusBarItem();
+    subs.push(watchingInfoItem);
+
+    function setWatchingInfo(uri: vscode.Uri) {
+        const state = logProvider.get(uri);
+        if (state && state.lastFileName) {
+            watchingInfoItem.text = "$(file) " + path.basename(state.lastFileName);
+            watchingInfoItem.tooltip = state.lastFileName;
+        } else {
+            watchingInfoItem.text = "";
+            watchingInfoItem.tooltip = "";
+        }
+    }
 
     //follow tail
 
-    const followTailItem = vscode.window.createStatusBarItem(undefined, 0);
+    const followTailItem = createStatusBarItem();
     subs.push(followTailItem);
     followTailItem.command = toggleFollowTailCmd;
     followTailItem.text = getFollowTailText();
@@ -38,30 +63,9 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
         })
     );
 
-    //clear
-
-    const clearItem = vscode.window.createStatusBarItem(undefined, 2);
-    subs.push(clearItem);
-    clearItem.command = clearCmd;
-    clearItem.text = "Clear";
-
-    subs.push(
-        vscode.commands.registerCommand(clearCmd, async () => {
-            if (vscode.window.activeTextEditor) {
-                const uri = vscode.window.activeTextEditor.document.uri;
-                const state = logProvider.get(uri);
-                if (state && state.lastFileName) {
-                    const stat = await fs.stat(state.lastFileName);
-                    state.offset = stat.size;
-                    logProvider.reload(uri);
-                }
-            }
-        })
-    );
-
     //reset
 
-    const resetItem = vscode.window.createStatusBarItem(undefined, 1);
+    const resetItem = createStatusBarItem();
     subs.push(resetItem);
     resetItem.command = resetCmd;
     resetItem.text = "Reset";
@@ -79,21 +83,26 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
         })
     );
 
-    //watches
+    //clear
 
-    const watchingInfoItem = vscode.window.createStatusBarItem();
-    subs.push(watchingInfoItem);
+    const clearItem = createStatusBarItem();
+    subs.push(clearItem);
+    clearItem.command = clearCmd;
+    clearItem.text = "Clear";
 
-    function setWatchingInfo(uri: vscode.Uri) {
-        const state = logProvider.get(uri);
-        if (state && state.lastFileName) {
-            watchingInfoItem.text = path.basename(state.lastFileName);
-            watchingInfoItem.tooltip = state.lastFileName;
-        } else {
-            watchingInfoItem.text = "";
-            watchingInfoItem.tooltip = "";
-        }
-    }
+    subs.push(
+        vscode.commands.registerCommand(clearCmd, async () => {
+            if (vscode.window.activeTextEditor) {
+                const uri = vscode.window.activeTextEditor.document.uri;
+                const state = logProvider.get(uri);
+                if (state && state.lastFileName) {
+                    const stat = await fs.stat(state.lastFileName);
+                    state.offset = stat.size;
+                    logProvider.reload(uri);
+                }
+            }
+        })
+    );
 
     //common
 
