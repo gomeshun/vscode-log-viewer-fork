@@ -7,3 +7,8 @@ src/**
 .gitignore
 tsconfig.json
 vsc-extension-quickstart.md
+
+sample-logs/**
+tslint.json
+local-install.sh
+*.vsix
