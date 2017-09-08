@@ -25,12 +25,20 @@
         },
         "commands": [
             {
-                "command": "openLogResource",
-                "title": "Open Log"
-            },
-            {
                 "command": "toggleFollowTail",
                 "title": "Toggle Follow Tail"
+            },
+            {
+                "command": "clearLogView",
+                "title": "Clear log view"
+            },
+            {
+                "command": "resetLogView",
+                "title": "Reset log view"
+            },
+            {
+                "command": "unwatchAll",
+                "title": "Unwatch all"
             }
         ],
         "configuration": {

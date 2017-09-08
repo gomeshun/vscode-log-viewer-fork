@@ -3,6 +3,7 @@ import { LogProvider } from "./logProvider";
 
 const openLogResourceCmd = "openLogResource";
 const unwatchCmd = "unwatchLogResource";
+const unwatchAllCmd = "unwatchAll";
 
 type WatchConfig = string | {
     title?: string;
@@ -36,7 +37,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
         this.disposable = vscode.Disposable.from(
             this._onDidChange,
-            vscode.workspace.onDidChangeConfiguration(this._onDidChange.fire)
+            vscode.workspace.onDidChangeConfiguration(() => this._onDidChange.fire())
         );
     }
 
@@ -153,9 +154,16 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     );
 
     subs.push(
-        vscode.commands.registerCommand(unwatchCmd, async (logUri) => {
+        vscode.commands.registerCommand(unwatchCmd, (logUri) => {
             const uri = vscode.Uri.parse(logUri);
             logProvider.unWatch(uri);
+            logExplorer.reload();
+        })
+    );
+
+    subs.push(
+        vscode.commands.registerCommand(unwatchAllCmd, () => {
+            logProvider.unWatchAll();
             logExplorer.reload();
         })
     );
