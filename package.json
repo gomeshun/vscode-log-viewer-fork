@@ -98,7 +98,8 @@
     },
     "dependencies": {
         "fs-extra": "^4.0.1",
-        "glob": "^7.1.2"
+        "glob": "^7.1.2",
+        "vscode": "^1.1.5"
     },
     "devDependencies": {
         "@types/fs-extra": "^4.0.0",
@@ -106,7 +107,6 @@
         "@types/mocha": "^2.2.42",
         "@types/node": "^8.0.25",
         "mocha": "^3.5.0",
-        "typescript": "^2.4.2",
-        "vscode": "^1.1.5"
+        "typescript": "^2.4.2"
     }
 }
