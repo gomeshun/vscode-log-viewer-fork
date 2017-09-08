@@ -1,6 +1,6 @@
 # vscode-log-viewer README
 
-This is the README for your extension "vscode-log-viewer". After writing up a brief description, we recommend including the following sections.
+Log file viewer.
 
 ## Features
 
