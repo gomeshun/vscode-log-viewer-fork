@@ -39,7 +39,7 @@
 			<!-- WARN -->
 			<dict>
 				<key>match</key>
-				<string>(?i)\b(warning)\:</string>
+				<string>(?i)\b(warn|warning)\:</string>
 				<key>name</key>
 				<string>invalid.deprecated</string>
 			</dict>

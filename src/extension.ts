@@ -31,9 +31,10 @@ export function activate(context: vscode.ExtensionContext) {
 
     logExplorer.register(logProvider, context.subscriptions);
 
-    //logMock.start();
+    if (context.extensionPath === "/home/berni/Documentos/src/log-viewer") {
+        logMock.start();
+    }
 }
 
 // this method is called when your extension is deactivated
-// tslint:disable-next-line:no-empty
 export function deactivate() { }
