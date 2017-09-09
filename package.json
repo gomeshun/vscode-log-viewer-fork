@@ -76,7 +76,7 @@
             {
                 "id": "log",
                 "aliases": [
-                    "log"
+                    "Log file"
                 ],
                 "extensions": [
                     ".log"
@@ -94,7 +94,7 @@
             {
                 "language": "log",
                 "scopeName": "text.log",
-                "path": "./syntaxes/log.tmLanguage"
+                "path": "./syntaxes/log-syntax.json"
             }
         ]
     },
