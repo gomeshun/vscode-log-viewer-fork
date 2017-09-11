@@ -35,11 +35,26 @@ export class GlobWatcher implements vscode.Disposable {
 
     private readonly files = new Map<string, fs.Stats>();
 
+    private lastFile: string | null = null;
+
     public get onChange(): vscode.Event<GlobChange> {
         return this._onChange.event;
     }
 
     public LastFile() {
+
+        //TODO review
+
+        if (this.lastFile) {
+            if (this.files.has(this.lastFile)) {
+                return this.lastFile;
+            } else {
+                this.lastFile = null;
+            }
+        }
+
+        //fallback to last modified
+
         let maxMtime = 0;
         let lastFile: string | null = null;
 
@@ -50,6 +65,8 @@ export class GlobWatcher implements vscode.Disposable {
                 lastFile = file;
             }
         }
+
+        this.lastFile = lastFile;
 
         return lastFile;
     }
@@ -102,6 +119,7 @@ export class GlobWatcher implements vscode.Disposable {
                 if (stat.mtime.getTime() !== prevStat.mtime.getTime()
                     || stat.size !== prevStat.size) {
                     //changed file
+                    this.lastFile = filename;
                     this._onChange.fire({
                         type: "changed",
                         filename: filename,
