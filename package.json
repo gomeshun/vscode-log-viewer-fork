@@ -49,15 +49,18 @@
                     "items": {
                         "anyOf": [
                             {
+                                "description": "glob pattern",
                                 "type": "string"
                             },
                             {
                                 "type": "object",
                                 "properties": {
                                     "title": {
+                                        "description": "text to use in the explorer view and for the tab name",
                                         "type": "string"
                                     },
                                     "pattern": {
+                                        "description": "glob pattern",
                                         "type": "string"
                                     }
                                 },
