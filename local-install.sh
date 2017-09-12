@@ -11,4 +11,5 @@
 rm *.vsix
 npm install
 vsce package
-code --install-extension vscode-log-viewer-0.0.1.vsix
+code --uninstall-extension bernardo.vscode-log-viewer
+code --install-extension vscode-log-viewer-*.vsix

@@ -8,9 +8,14 @@
             "request": "launch",
             "runtimeExecutable": "${execPath}",
             "args": [
-                "/home/berni/Documentos/src/test/sample-logs/",
                 "--extensionDevelopmentPath=${workspaceRoot}"
             ],
+            "windows": {
+                "args": [
+                    "C:\\Users\\Bernardo\\Documents\\src\\misc\\egestiona-logs",
+                    "--extensionDevelopmentPath=${workspaceRoot}"
+                ]
+            },
             "stopOnEntry": false,
             "sourceMaps": true,
             "outFiles": [
