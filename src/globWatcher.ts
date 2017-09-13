@@ -30,6 +30,7 @@ export class GlobWatcher implements vscode.Disposable {
 
     private countDown = 0;
     private timer: NodeJS.Timer | undefined;
+    private firstTick = true;
 
     private readonly _onChange = new vscode.EventEmitter<GlobChange>();
 
@@ -89,6 +90,8 @@ export class GlobWatcher implements vscode.Disposable {
                 await this.checkFile(file);
             }
 
+            this.firstTick = false;
+
             for (const file of this.files.keys()) {
                 if (newFiles.indexOf(file) < 0) {
                     //deleted
@@ -129,7 +132,11 @@ export class GlobWatcher implements vscode.Disposable {
             } else {
                 //new file
                 this.files.set(filename, stat);
-                this.lastFile = filename;
+                //this way we know if the file was there
+                //or was just created
+                if (!this.firstTick) {
+                    this.lastFile = filename;
+                }
                 this._onChange.fire({
                     type: "first",
                     filename: filename,
