@@ -118,6 +118,7 @@ export class GlobWatcher implements vscode.Disposable {
         try {
             const stat = await fs.stat(filename);
             const prevStat = this.files.get(filename);
+            this.files.set(filename, stat);
             if (prevStat) {
                 if (stat.mtime.getTime() !== prevStat.mtime.getTime()
                     || stat.size !== prevStat.size) {
@@ -131,7 +132,6 @@ export class GlobWatcher implements vscode.Disposable {
                 }
             } else {
                 //new file
-                this.files.set(filename, stat);
                 //this way we know if the file was there
                 //or was just created
                 if (!this.firstTick) {
