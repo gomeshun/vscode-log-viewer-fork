@@ -129,6 +129,7 @@ export class GlobWatcher implements vscode.Disposable {
             } else {
                 //new file
                 this.files.set(filename, stat);
+                this.lastFile = filename;
                 this._onChange.fire({
                     type: "first",
                     filename: filename,
