@@ -13,9 +13,7 @@
             false
         ],
         "arrow-parens": false,
-        "variable-name": [
-            "allow-leading-underscore"
-        ],
+        "variable-name": false,
         "interface-name": [
             false
         ],
@@ -27,7 +25,8 @@
         ],
         "object-literal-shorthand": false,
         "no-empty": false,
-        "eofline": false
+        "eofline": false,
+        "max-classes-per-file": false
     },
     "rulesDirectory": []
 }

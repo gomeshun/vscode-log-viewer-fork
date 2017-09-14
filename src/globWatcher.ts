@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import * as glob from "glob";
 import * as fs from "fs-extra";
 import { log } from "./util";
+import * as chokidar from "chokidar";
 
 export const globPromise = (pattern: string) => {
     return new Promise<string[]>((resolve, reject) => {
@@ -23,7 +24,17 @@ export interface GlobChange {
     readonly filename: string;
 }
 
-export class GlobWatcher implements vscode.Disposable {
+export interface IGlobWatcherConstructor {
+    new(pattern: string): IGlobWatcher;
+}
+
+export interface IGlobWatcher extends vscode.Disposable {
+    readonly onChange: vscode.Event<GlobChange>;
+    LastFile(): string | null;
+    startWatch(): Promise<void>;
+}
+
+class GlobWatcher implements IGlobWatcher {
 
     private static readonly GLOB_CHECK_MULTIPLIER = 4;
     private static readonly FILE_CHECK_INTERVAL = 500;
@@ -163,3 +174,58 @@ export class GlobWatcher implements vscode.Disposable {
         this.files.clear();
     }
 }
+
+export const GlobWatcherConstructable: IGlobWatcherConstructor = GlobWatcher;
+
+class ChokidarGlobWatcher implements IGlobWatcher {
+
+    private readonly _onChange = new vscode.EventEmitter<GlobChange>();
+    private readonly watcher: chokidar.FSWatcher;
+
+    private lastFile: string | null = null;
+
+    constructor(private readonly Pattern: string) {
+        this.watcher = chokidar.watch(Pattern)
+            .on("add", (path: string, stat: fs.Stats) => {
+                this.lastFile = path;
+                this._onChange.fire({
+                    type: "first",
+                    filename: path,
+                    pattern: this.Pattern
+                });
+            })
+            .on("change", (path: string, stat: fs.Stats) => {
+                this.lastFile = path;
+                this._onChange.fire({
+                    type: "changed",
+                    filename: path,
+                    pattern: this.Pattern
+                });
+            })
+            .on("unlink", (path) => {
+                if (this.lastFile === path) {
+                    this.lastFile = null;
+                }
+                this._onChange.fire({
+                    type: "deleted",
+                    filename: path,
+                    pattern: this.Pattern
+                });
+            });
+    }
+    public get onChange(): vscode.Event<GlobChange> {
+        return this._onChange.event;
+    }
+    public LastFile(): string | null {
+        return this.lastFile;
+    }
+    public startWatch(): Promise<void> {
+        return Promise.resolve();
+    }
+    public dispose() {
+        this.watcher.close();
+    }
+
+}
+
+export const ChokidarGlobWatcherConstructable: IGlobWatcherConstructor = ChokidarGlobWatcher;

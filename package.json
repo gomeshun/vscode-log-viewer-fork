@@ -109,11 +109,13 @@
     },
     "dependencies": {
         "fs-extra": "^4.0.1",
-        "glob": "^7.1.2"
+        "glob": "^7.1.2",
+        "chokidar": "^1.7.0"
     },
     "devDependencies": {
         "vscode": "^1.1.5",
         "@types/fs-extra": "^4.0.0",
+        "@types/chokidar": "^1.7.2",
         "@types/glob": "^5.0.32",
         "@types/mocha": "^2.2.42",
         "@types/node": "^8.0.25",

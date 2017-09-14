@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import * as fs from "fs-extra";
 import { StringDecoder } from "string_decoder";
-import { GlobWatcher, globPromise } from "./globWatcher";
+import { IGlobWatcher, ChokidarGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 
 const decoder = new StringDecoder("utf8");
 
@@ -40,7 +40,7 @@ async function lastChunk(file: string, offset?: number) {
 }
 
 interface WatchState {
-    readonly watcher: GlobWatcher;
+    readonly watcher: IGlobWatcher;
     lastFileName?: string;
     offset?: number;
 }
