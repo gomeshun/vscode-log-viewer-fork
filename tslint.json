@@ -26,7 +26,8 @@
             false
         ],
         "object-literal-shorthand": false,
-        "no-empty": false
+        "no-empty": false,
+        "eofline": false
     },
     "rulesDirectory": []
 }
