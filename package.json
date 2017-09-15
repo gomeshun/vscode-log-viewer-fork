@@ -2,7 +2,7 @@
     "name": "vscode-log-viewer",
     "displayName": "vscode-log-viewer",
     "description": "",
-    "version": "0.0.2",
+    "version": "0.1.0",
     "publisher": "bernardo",
     "engines": {
         "vscode": "^1.15.0"

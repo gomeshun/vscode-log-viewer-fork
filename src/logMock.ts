@@ -2,6 +2,7 @@
 import * as fs from "fs-extra";
 import * as path from "path";
 import { globPromise } from "./globWatcher";
+import { delay } from "./util";
 
 import { StringDecoder } from "string_decoder";
 
@@ -17,12 +18,6 @@ export async function start() {
     const files = await globPromise(src);
 
     fileIt(files);
-}
-
-async function delay(ms: number): Promise<void> {
-    return new Promise<void>((res) => {
-        setTimeout(() => res(), ms);
-    });
 }
 
 async function fileIt(files: string[]) {

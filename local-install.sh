@@ -9,7 +9,7 @@
 # cp -r ./!(src|test|.*) "$dest"
 
 rm *.vsix
-npm install
+#npm install
 vsce package
 code --uninstall-extension bernardo.vscode-log-viewer
 code --install-extension vscode-log-viewer-*.vsix

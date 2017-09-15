@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import * as glob from "glob";
 import * as fs from "fs-extra";
-import { log } from "./util";
+import { log, delay } from "./util";
 import * as chokidar from "chokidar";
 
 export const globPromise = (pattern: string) => {
@@ -179,13 +179,21 @@ export const GlobWatcherConstructable: IGlobWatcherConstructor = GlobWatcher;
 
 class ChokidarGlobWatcher implements IGlobWatcher {
 
+    private static readonly Interval: number = 500;
+
     private readonly _onChange = new vscode.EventEmitter<GlobChange>();
     private readonly watcher: chokidar.FSWatcher;
 
     private lastFile: string | null = null;
 
+    private onFirst: (() => void) | null = null;
+
     constructor(private readonly Pattern: string) {
-        this.watcher = chokidar.watch(Pattern)
+        //TODO find best options, make configurable
+        this.watcher = chokidar.watch(Pattern, {
+            usePolling: true,
+            interval: ChokidarGlobWatcher.Interval,
+        })
             .on("add", (path: string, stat: fs.Stats) => {
                 this.lastFile = path;
                 this._onChange.fire({
@@ -219,8 +227,10 @@ class ChokidarGlobWatcher implements IGlobWatcher {
     public LastFile(): string | null {
         return this.lastFile;
     }
-    public startWatch(): Promise<void> {
-        return Promise.resolve();
+    public async startWatch(): Promise<void> {
+        //this is needed because the firs event comes after ChokidarGlobWatcher.Interval ms
+        //TODO is there a better fix?
+        return delay(ChokidarGlobWatcher.Interval);
     }
     public dispose() {
         this.watcher.close();
