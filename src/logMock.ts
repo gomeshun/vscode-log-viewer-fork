@@ -20,17 +20,22 @@ export async function start() {
 }
 
 async function listRecursive(path: string): Promise<string[]> {
-    const stat = await fs.stat(path);
-    if (!stat.isDirectory()) {
-        return [path];
+
+    async function step(p: string, acc: string[]): Promise<void> {
+        const stat = await fs.stat(p);
+        if (stat.isDirectory()) {
+            const entries = await fs.readdir(p);
+            for (const entry of entries) {
+                await step(pth.join(p, entry), acc);
+            }
+        } else {
+            acc.push(p);
+        }
     }
-    const files = await fs.readdir(path);
-    const acc: string[] = [];
-    for (const file of files) {
-        const subFiles = await listRecursive(pth.join(path, file));
-        acc.push(...subFiles);
-    }
-    return acc;
+
+    const files = new Array<string>();
+    await step(path, files);
+    return files;
 }
 
 async function fileIt(files: string[]) {
