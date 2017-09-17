@@ -6,7 +6,6 @@ import { LogProvider } from "./logProvider";
 import * as logExplorer from "./logExplorer";
 import * as statusBarItems from "./statusBarItems";
 import * as logMock from "./logMock";
-import { MaxRange } from "./util";
 
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed

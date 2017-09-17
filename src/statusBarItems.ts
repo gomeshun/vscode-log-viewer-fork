@@ -26,7 +26,7 @@ function createStatusBarItem() {
     return item;
 }
 
-//TODO find relevant https://octicons.github.com/
+//icons in https://octicons.github.com/
 
 export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
 

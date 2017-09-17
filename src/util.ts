@@ -22,16 +22,42 @@ export function keys<T>(x: T): Keys<T> {
 }
 
 let outputChannel: vscode.OutputChannel;
-export function log(x: string) {
+export function log(x: any) {
     if (!outputChannel) {
         outputChannel = vscode.window.createOutputChannel("Extension Output");
         outputChannel.show();
     }
-    outputChannel.appendLine(x);
+    if (typeof x === "string") {
+        outputChannel.appendLine(x);
+    } else {
+        const str = JSON.stringify(x, undefined, "\t");
+        outputChannel.appendLine(str);
+    }
 }
 
 export async function delay(ms: number): Promise<void> {
     return new Promise<void>((res) => {
         setTimeout(() => res(), ms);
     });
+}
+
+export class Deferred<T> {
+    public readonly promise: Promise<T>;
+    private _resolve: (x: T) => void;
+    private _reject: (reason?: any) => void;
+
+    public get resolve() {
+        return this._resolve;
+    }
+
+    public get reject() {
+        return this._reject;
+    }
+
+    constructor() {
+        this.promise = new Promise((resolve, reject) => {
+            this._reject = reject;
+            this._resolve = resolve;
+        });
+    }
 }

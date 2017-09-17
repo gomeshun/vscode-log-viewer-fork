@@ -1,7 +1,6 @@
-// tslint:disable:no-console
 import * as fs from "fs-extra";
 import * as pth from "path";
-import { delay } from "./util";
+import { log, delay } from "./util";
 
 import { StringDecoder } from "string_decoder";
 
@@ -14,12 +13,12 @@ export async function start() {
     await fs.remove(dest);
     await fs.mkdirp(dest);
 
-    const files = await listRecursive(src);
+    const files = await listFilesRecursive(src);
 
     fileIt(files);
 }
 
-async function listRecursive(path: string): Promise<string[]> {
+async function listFilesRecursive(path: string): Promise<string[]> {
 
     async function step(p: string, acc: string[]): Promise<void> {
         const stat = await fs.stat(p);
@@ -61,7 +60,7 @@ async function chunksIt(srcFd: number, srcSize: number, destFd: number) {
             await delay(500 + 500 * Math.random());
         }
     } catch (error) {
-        console.log(error);
+        log(error);
     } finally {
         await fs.close(srcFd);
         await fs.close(destFd);

@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import * as fs from "fs-extra";
 import * as pth from "path";
 import * as chokidar from "chokidar";
+import { log, Deferred } from "./util";
 
 export type GlobChangeType = "first" | "changed" | "deleted";
 
@@ -112,24 +113,3 @@ class ChokidarGlobWatcher implements IGlobWatcher {
 }
 
 export const ChokidarGlobWatcherConstructable: IGlobWatcherConstructor = ChokidarGlobWatcher;
-
-class Deferred<T> {
-    public readonly promise: Promise<T>;
-    private _resolve: (x: T) => void;
-    private _reject: (reason?: any) => void;
-
-    public get resolve() {
-        return this._resolve;
-    }
-
-    public get reject() {
-        return this._reject;
-    }
-
-    constructor() {
-        this.promise = new Promise((resolve, reject) => {
-            this._reject = reject;
-            this._resolve = resolve;
-        });
-    }
-}
