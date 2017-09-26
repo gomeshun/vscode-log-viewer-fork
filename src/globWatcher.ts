@@ -33,15 +33,18 @@ class ChokidarGlobWatcher implements IGlobWatcher {
 
     private readonly firstFileDeferred = new Deferred<void>();
 
+    private static Ignored = ["**/node_modules", "**/.git"];
+
     constructor(private readonly Pattern: string) {
         //TODO find best options, make configurable
         this.watcher = chokidar.watch(Pattern, {
             usePolling: true,
             interval: ChokidarGlobWatcher.Interval,
             binaryInterval: ChokidarGlobWatcher.Interval * 3,
-            depth: 4
+            depth: 4,
+            ignored: ChokidarGlobWatcher.Ignored
         })
-            .on("ready", async (...args) => {
+            .on("ready", async () => {
                 await this.setLastFile();
                 this.firstFileDeferred.resolve(undefined);
             })
