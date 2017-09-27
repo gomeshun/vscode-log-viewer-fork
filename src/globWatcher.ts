@@ -84,15 +84,17 @@ class ChokidarGlobWatcher implements IGlobWatcher {
         for (const dir of Object.getOwnPropertyNames(watched)) {
             for (const name of watched[dir]) {
                 const file = pth.join(dir, name);
-                const stat = await fs.stat(file);
-                if (stat.isDirectory()) {
-                    continue;
-                }
-                const mtime = stat.mtime.getTime();
-                if (mtime > lastMTime) {
-                    lastFile = file;
-                    lastMTime = mtime;
-                }
+                try {
+                    const stat = await fs.stat(file);
+                    if (stat.isDirectory()) {
+                        continue;
+                    }
+                    const mtime = stat.mtime.getTime();
+                    if (mtime > lastMTime) {
+                        lastFile = file;
+                        lastMTime = mtime;
+                    }
+                } catch (err) { }
             }
         }
         this.lastFile = lastFile;
