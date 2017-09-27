@@ -1,14 +1,10 @@
 import * as vscode from "vscode";
 import { LogProvider } from "./logProvider";
+import * as config from "./config";
 
 const openLogResourceCmd = "openLogResource";
 const unwatchCmd = "unwatchLogResource";
 const unwatchAllCmd = "unwatchAll";
-
-type WatchConfig = string | {
-    title?: string;
-    pattern: string;
-};
 
 interface WatchItem {
     type: "w";
@@ -85,7 +81,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         }
     }
 
-    private toWatchItem(wc: WatchConfig): WatchItem | undefined {
+    private toWatchItem(wc: config.WatchConfig): WatchItem | undefined {
         let title;
         let pattern;
         if (typeof wc === "string") {
@@ -107,8 +103,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     public getChildren(element?: Item): Item[] | undefined {
         if (element === undefined) {
-            const conf = vscode.workspace.getConfiguration("logViewer");
-            const watches = conf.get<WatchConfig[]>("watch");
+            const watches = config.get("watch");
             if (!watches || !watches.length) {
                 return;
             }
