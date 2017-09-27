@@ -3,6 +3,7 @@ import * as fs from "fs-extra";
 import * as pth from "path";
 import * as chokidar from "chokidar";
 import { log, Deferred } from "./util";
+import * as config from "./config";
 
 export type GlobChangeType = "first" | "changed" | "deleted";
 
@@ -24,7 +25,13 @@ export interface IGlobWatcher extends vscode.Disposable {
 
 class ChokidarGlobWatcher implements IGlobWatcher {
 
-    private static readonly Interval: number = 500;
+    private static DefaultConfig: chokidar.WatchOptions = {
+        usePolling: true,
+        ignored: ["**/node_modules", "**/.git"],
+        interval: 500,
+        binaryInterval: 1500,
+        depth: 4
+    };
 
     private readonly _onChange = new vscode.EventEmitter<GlobChange>();
     private readonly watcher: chokidar.FSWatcher;
@@ -33,17 +40,13 @@ class ChokidarGlobWatcher implements IGlobWatcher {
 
     private readonly firstFileDeferred = new Deferred<void>();
 
-    private static Ignored = ["**/node_modules", "**/.git"];
-
     constructor(private readonly Pattern: string) {
-        //TODO find best options, make configurable
-        this.watcher = chokidar.watch(Pattern, {
-            usePolling: true,
-            interval: ChokidarGlobWatcher.Interval,
-            binaryInterval: ChokidarGlobWatcher.Interval * 3,
-            depth: 4,
-            ignored: ChokidarGlobWatcher.Ignored
-        })
+        const cfg = ChokidarGlobWatcher.DefaultConfig;
+        const userCfg = config.get("chokidarWatchOptions");
+        if (userCfg) {
+            Object.assign(cfg, userCfg);
+        }
+        this.watcher = chokidar.watch(Pattern, cfg)
             .on("ready", async () => {
                 await this.setLastFile();
                 this.firstFileDeferred.resolve(undefined);

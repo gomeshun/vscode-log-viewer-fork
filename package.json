@@ -72,6 +72,28 @@
                     },
                     "default": [],
                     "description": "glob patterns of files to watch"
+                },
+                "logViewer.chokidarWatchOptions": {
+                    "type": "object",
+                    "properties": {
+                        "ignored": {
+                            "description": "([anymatch](https://github.com/es128/anymatch)-compatible definition) Defines files/paths to be ignored. The whole relative or absolute path is tested, not just filename. If a function with two arguments is provided, it gets called twice per path - once with a single argument (the path), second time with two arguments (the path and the [`fs.Stats`](http://nodejs.org/api/fs.html#fs_class_fs_stats) object of that path).",
+                            "default": [
+                                "**/node_modules",
+                                "**/.git"
+                            ]
+                        },
+                        "depth": {
+                            "type": "number",
+                            "description": "Limits how many levels of subdirectories will be traversed.",
+                            "default": 4
+                        },
+                        "interval": {
+                            "type": "number",
+                            "description": "Interval of file system polling.",
+                            "default": 500
+                        }
+                    }
                 }
             }
         },
