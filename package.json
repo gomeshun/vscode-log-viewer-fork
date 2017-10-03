@@ -137,7 +137,7 @@
         "@types/chokidar": "^1.7.3",
         "@types/fs-extra": "^4.0.0",
         "@types/mocha": "^2.2.43",
-        "@types/node": "^8.0.31",
+        "@types/node": "^8.0.32",
         "mocha": "^3.5.3",
         "typescript": "^2.5.3",
         "vscode": "^1.1.5"
