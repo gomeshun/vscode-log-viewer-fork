@@ -1,9 +1,9 @@
 {
     "name": "vscode-log-viewer",
-    "displayName": "vscode-log-viewer",
+    "displayName": "Log Viewer",
     "description": "Monitors text log files",
     "version": "0.1.2",
-    "publisher": "bernardo",
+    "publisher": "berublan",
     "engines": {
         "vscode": "^1.15.0"
     },
