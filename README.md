@@ -19,5 +19,6 @@ When you open a log watch some options appear on the left in the status bar
 * `logViewer.watch`: array of watches, one of
     * glob pattern `string`
     * object `{ "title": string, "pattern": string }`
+* `logViewer.chokidarWatchOptions`: options to pass to chokidar
 
 Suggestion: save the settings as workspace settings in an empty folder
