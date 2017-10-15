@@ -4,6 +4,10 @@
     "description": "Monitors text log files",
     "version": "0.1.2",
     "publisher": "berublan",
+    "repository": {
+        "type": "git",
+        "url": "https://gitlab.com/berublan/vscode-log-viewer"
+    },
     "engines": {
         "vscode": "^1.15.0"
     },
