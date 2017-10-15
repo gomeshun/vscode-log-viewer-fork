@@ -1,7 +1,7 @@
 {
     "name": "vscode-log-viewer",
     "displayName": "vscode-log-viewer",
-    "description": "",
+    "description": "Monitors text log files",
     "version": "0.1.2",
     "publisher": "bernardo",
     "engines": {
