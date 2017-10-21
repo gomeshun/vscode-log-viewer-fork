@@ -64,9 +64,9 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
 
     private async watchUri(uri: vscode.Uri): Promise<WatchState> {
         const uriStr = uri.toString();
-        let state = this._watchedUris.get(uriStr);
-        if (state) {
-            return state;
+        const foundState = this._watchedUris.get(uriStr);
+        if (foundState) {
+            return foundState;
         }
         let pattern;
         if (uri.fragment) {
@@ -74,29 +74,35 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         } else {
             pattern = uri.fsPath;
         }
-        state = {
+        const newState = {
             watcher: new GlobWatcher(pattern)
         };
-        state.watcher.onChange(e => {
+        newState.watcher.onChange(e => {
+            //check lastfile before triggering event
+            //so that listeners don't read old filename from the state
+            this.checkLastFileChanged(newState, e.filename);
             this._onDidChange.fire(uri);
         });
-        this._watchedUris.set(uriStr, state);
-        await state.watcher.startWatch();
-        return state;
+        this._watchedUris.set(uriStr, newState);
+        await newState.watcher.startWatch();
+        return newState;
     }
 
     get onDidChange(): vscode.Event<vscode.Uri> {
         return this._onDidChange.event;
     }
 
+    private checkLastFileChanged(state: WatchState, file: string) {
+        if (file !== state.lastFileName) {
+            state.lastFileName = file;
+            state.offset = undefined;
+        }
+    }
+
     public async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken): Promise<string> {
         const state = await this.watchUri(uri);
         const file = await state.watcher.LastFile();
         if (file) {
-            if (file !== state.lastFileName) {
-                state.lastFileName = file;
-                state.offset = undefined;
-            }
             return await lastChunk(file, state.offset);
         } else {
             return "no matching file found";
