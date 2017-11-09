@@ -65,8 +65,7 @@ function lsRec(dirpath: string, errorsHandler?: (err: Error) => void): Promise<F
     });
 }
 
-function lsPattern(pattern: string, errorsHandler?: (err: Error) => void): Promise<FileInfo[]> {
-    const pathGlob = toPathGlob(pattern);
+function lsPattern(pathGlob: PathGlob, errorsHandler?: (err: Error) => void): Promise<FileInfo[]> {
     const onErr = errorsHandler || (() => { });
     return new Promise<FileInfo[]>((resolve, reject) => {
         let pending = 1;
@@ -100,8 +99,9 @@ function lsPattern(pattern: string, errorsHandler?: (err: Error) => void): Promi
                                     })
                                     .map(n => path.join(f, n));
                                 pending += xs.length;
+                                const nextPattern = restPatterns.pop();
                                 for (const x of xs) {
-                                    step(x, restPatterns.pop(), restPatterns);
+                                    step(x, nextPattern, restPatterns);
                                 }
                             }
                             decPending();
@@ -123,7 +123,8 @@ function lsPattern(pattern: string, errorsHandler?: (err: Error) => void): Promi
         }
 
         const revPatterns = pathGlob.patterns.reverse();
-        step(pathGlob.basePath, revPatterns.pop(), revPatterns);
+        const firstPattern = revPatterns.pop();
+        step(pathGlob.basePath, firstPattern, revPatterns);
     });
 }
 
