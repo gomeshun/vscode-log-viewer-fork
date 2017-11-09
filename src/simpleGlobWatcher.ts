@@ -77,31 +77,31 @@ function lsPattern(pathGlob: PathGlob, errorsHandler?: (err: Error) => void): Pr
                 resolve(matches);
             }
         }
-        function step(f: string, curPattern: string | undefined, restPatterns: string[]) {
+        function step(f: string, patternParts: PatternParts) {
             fs.stat(f, (err, stats) => {
                 if (err) {
                     onErr(err);
                     return;
                 }
                 if (stats.isDirectory()) {
-                    if (curPattern || pathGlob.hasGlobstar) {
+                    if (patternParts || pathGlob.hasGlobstar) {
                         fs.readdir(f, (errDir, ns) => {
                             if (errDir) {
                                 onErr(errDir);
                             } else {
                                 const xs = ns
                                     .filter(n => {
-                                        if (curPattern) {
-                                            return myIsMatch(n, curPattern);
+                                        if (patternParts) {
+                                            return myIsMatch(n, patternParts.head);
                                         } else {
                                             return true;
                                         }
                                     })
                                     .map(n => path.join(f, n));
                                 pending += xs.length;
-                                const nextPattern = restPatterns.pop();
+                                const restParts = patternParts && patternParts.tail;
                                 for (const x of xs) {
-                                    step(x, nextPattern, restPatterns);
+                                    step(x, restParts);
                                 }
                             }
                             decPending();
@@ -110,7 +110,7 @@ function lsPattern(pathGlob: PathGlob, errorsHandler?: (err: Error) => void): Pr
                         decPending();
                     }
                 } else {
-                    if (!curPattern) {
+                    if (!patternParts) {
                         acc.push({
                             fullPath: f,
                             stats: stats,
@@ -123,15 +123,19 @@ function lsPattern(pathGlob: PathGlob, errorsHandler?: (err: Error) => void): Pr
         }
 
         // make a copy and reverse to take the first one by poping
-        const revPatterns = pathGlob.patterns.slice(0).reverse();
-        const firstPattern = revPatterns.pop();
-        step(pathGlob.basePath, firstPattern, revPatterns);
+        step(pathGlob.basePath, pathGlob.patterns);
     });
 }
 
+interface PatternPart {
+    readonly head: string;
+    readonly tail: PatternParts;
+}
+type PatternParts = PatternPart | undefined;
+
 interface PathGlob {
     readonly basePath: string;
-    readonly patterns: ReadonlyArray<string>;
+    readonly patterns: PatternParts;
     readonly hasGlobstar: boolean;
     readonly fullPattern: string;
 }
@@ -141,7 +145,7 @@ function toPathGlob(pattern: string): PathGlob {
     const parts = pattern.split(pathSep);
     let inBasePath = true;
     const baseParts: string[] = [];
-    const patternParts: string[] = [];
+    let patternParts: PatternParts;
     const basePathOkNodes = ["bos", "eos", "text", "escape"];
     let hasGlobstar = false;
     for (const part of parts) {
@@ -154,10 +158,16 @@ function toPathGlob(pattern: string): PathGlob {
                 baseParts.push(part);
             } else {
                 inBasePath = false;
-                patternParts.push(part);
+                patternParts = {
+                    head: part,
+                    tail: patternParts,
+                };
             }
         } else {
-            patternParts.push(part);
+            patternParts = {
+                head: part,
+                tail: patternParts,
+            };
         }
     }
     return {
