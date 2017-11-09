@@ -122,17 +122,18 @@ function lsPattern(pathGlob: PathGlob, errorsHandler?: (err: Error) => void): Pr
 
         }
 
-        const revPatterns = pathGlob.patterns.reverse();
+        // make a copy and reverse to take the first one by poping
+        const revPatterns = pathGlob.patterns.slice(0).reverse();
         const firstPattern = revPatterns.pop();
         step(pathGlob.basePath, firstPattern, revPatterns);
     });
 }
 
 interface PathGlob {
-    basePath: string;
-    patterns: string[];
-    hasGlobstar: boolean;
-    fullPattern: string;
+    readonly basePath: string;
+    readonly patterns: ReadonlyArray<string>;
+    readonly hasGlobstar: boolean;
+    readonly fullPattern: string;
 }
 
 function toPathGlob(pattern: string): PathGlob {
