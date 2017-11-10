@@ -8,7 +8,7 @@ const toggleFollowTailCmd = "toggleFollowTail";
 const clearCmd = "clearLogView";
 const resetCmd = "resetLogView";
 
-let followTail = false;
+let followTail = true;
 
 function focusTail(editor: vscode.TextEditor) {
     const lastLineRange = editor.document.lineAt(editor.document.lineCount - 1).range;
@@ -112,6 +112,9 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
         if (editor && editor.document.uri.scheme === "log") {
             for (const item of statusBarItems) {
                 item.show();
+            }
+            if (followTail) {
+                focusTail(editor);
             }
         } else {
             for (const item of statusBarItems) {

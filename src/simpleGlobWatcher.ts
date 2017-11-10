@@ -1,8 +1,23 @@
 import * as vscode from "vscode";
 import * as fs from "fs";
+import * as util from "util";
 import * as path from "path";
 import * as mm from "micromatch";
 import { IGlobWatcher, IGlobWatcherConstructor, GlobChange } from "./globWatcher";
+import { stat } from "fs";
+import { resolve } from "path";
+
+async function statAsync(file: string): Promise<fs.Stats> {
+    return new Promise<fs.Stats>((resolve, reject) => {
+        fs.stat(file, (err, stats) => {
+            if (err) {
+                reject(err);
+            } else {
+                resolve(stats);
+            }
+        });
+    });
+}
 
 interface FileInfo {
     readonly fullPath: string;
@@ -179,15 +194,120 @@ function toPathGlob(pattern: string): PathGlob {
 }
 
 class SimpleGlobWatcher implements IGlobWatcher {
-    public onChange: vscode.Event<GlobChange>;
-    public LastFile(): string {
-        throw new Error("Method not implemented.");
+
+    private static readonly GLOB_CHECK_INTERVAL = 2000;
+    private static readonly FILE_CHECK_INTERVAL = 500;
+
+    private fileTimer: NodeJS.Timer | undefined;
+    private globTimer: NodeJS.Timer | undefined;
+
+    private readonly _onChange = new vscode.EventEmitter<GlobChange>();
+
+    private lastFile: FileInfo | null = null;
+    private readonly pathGlob: PathGlob;
+
+    public get onChange(): vscode.Event<GlobChange> {
+        return this._onChange.event;
     }
-    public startWatch(): Promise<void> {
-        throw new Error("Method not implemented.");
+
+    public LastFile() {
+        if (this.lastFile) {
+            return this.lastFile.fullPath;
+        } else {
+            return null;
+        }
     }
+
+    constructor(private readonly pattern: string) {
+        this.pathGlob = toPathGlob(pattern);
+    }
+
+    public async startWatch() {
+        this.fileTick();
+        await this.globTick();
+    }
+
+    private async fileTick() {
+        if (this.lastFile) {
+            try {
+                const newStat = await statAsync(this.lastFile.fullPath);
+                const mtime = newStat.mtime.getTime();
+                if (mtime !== this.lastFile.stats.mtime.getTime()) {
+                    this._onChange.fire({
+                        type: "changed",
+                        filename: this.lastFile.fullPath,
+                        pattern: this.pattern
+                    });
+                }
+            } catch (err) {
+                console.log(err);
+                const file = this.lastFile.fullPath;
+                this.lastFile = null;
+                this._onChange.fire({
+                    type: "deleted",
+                    filename: file,
+                    pattern: this.pattern
+                });
+            }
+        }
+
+        this.fileTimer = setTimeout(() => this.fileTick(), SimpleGlobWatcher.FILE_CHECK_INTERVAL);
+    }
+
+    private async globTick() {
+
+        const fis = await lsPattern(this.pathGlob);
+
+        let maxMTime = 0;
+        let maxFI: FileInfo | undefined;
+
+        for (const fi of fis) {
+            const mt = fi.stats.mtime.getTime();
+            if (mt > maxMTime) {
+                maxMTime = mt;
+                maxFI = fi;
+            }
+        }
+
+        if (maxFI) {
+            let newLastFile = false;
+            if (this.lastFile) {
+                if (maxFI.fullPath !== this.lastFile.fullPath) {
+                    newLastFile = true;
+                }
+            } else {
+                newLastFile = true;
+            }
+            if (newLastFile) {
+                this.lastFile = maxFI;
+                this._onChange.fire({
+                    type: "deleted",
+                    filename: maxFI.fullPath,
+                    pattern: this.pattern
+                });
+            }
+        } else {
+            if (this.lastFile) {
+                const file = this.lastFile.fullPath;
+                this.lastFile = null;
+                this._onChange.fire({
+                    type: "deleted",
+                    filename: file,
+                    pattern: this.pattern
+                });
+            }
+        }
+
+        this.globTimer = setTimeout(() => this.globTick(), SimpleGlobWatcher.GLOB_CHECK_INTERVAL);
+    }
+
     public dispose() {
-        throw new Error("Method not implemented.");
+        if (this.fileTimer) {
+            clearTimeout(this.fileTimer);
+        }
+        if (this.globTimer) {
+            clearTimeout(this.globTimer);
+        }
     }
 }
 
