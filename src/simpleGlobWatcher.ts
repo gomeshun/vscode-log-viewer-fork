@@ -1,24 +1,11 @@
 import * as vscode from "vscode";
 import * as fs from "fs";
+import * as fse from "fs-extra";
 import * as util from "util";
 import * as path from "path";
 import * as mm from "micromatch";
 import { IGlobWatcher, IGlobWatcherConstructor, GlobChange } from "./globWatcher";
-import { stat } from "fs";
 import * as config from "./config";
-
-async function statAsync(file: string): Promise<fs.Stats> {
-
-    return new Promise<fs.Stats>((resolve, reject) => {
-        fs.stat(file, (err, stats) => {
-            if (err) {
-                reject(err);
-            } else {
-                resolve(stats);
-            }
-        });
-    });
-}
 
 interface FileInfo {
     readonly fullPath: string;
@@ -273,7 +260,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
     private async fileTick() {
         if (this.lastFile) {
             try {
-                const newStat = await statAsync(this.lastFile.fullPath);
+                const newStat = await fse.stat(this.lastFile.fullPath);
                 const mtime = newStat.mtime.getTime();
                 if (mtime !== this.lastFile.stats.mtime.getTime()) {
                     this._onChange.fire({
