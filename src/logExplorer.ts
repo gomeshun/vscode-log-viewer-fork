@@ -81,7 +81,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         }
     }
 
-    private toWatchItem(wc: config.WatchConfig): WatchItem | undefined {
+    private toWatchItem(wc: config.WatchEntry): WatchItem | undefined {
         let title;
         let pattern;
         if (typeof wc === "string") {

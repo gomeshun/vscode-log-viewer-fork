@@ -5,9 +5,10 @@ import * as path from "path";
 import * as mm from "micromatch";
 import { IGlobWatcher, IGlobWatcherConstructor, GlobChange } from "./globWatcher";
 import { stat } from "fs";
-import { resolve } from "path";
+import * as config from "./config";
 
 async function statAsync(file: string): Promise<fs.Stats> {
+
     return new Promise<fs.Stats>((resolve, reject) => {
         fs.stat(file, (err, stats) => {
             if (err) {
@@ -193,10 +194,51 @@ function toPathGlob(pattern: string): PathGlob {
     };
 }
 
+const defaulOptions: Readonly<config.WatchOptions> = Object.freeze({
+    fileCheckInterval: 500,
+    fileListInterval: 2000,
+});
+
+function copyProps<T>(dest: T, source: Partial<T>): T {
+    for (const p of Object.getOwnPropertyNames(source)) {
+        const x = (source as any)[p];
+        if (x) {
+            (dest as any)[p] = x;
+        }
+    }
+    return dest;
+}
+
+function getWatchOptionsByPattern(pattern: string): config.WatchOptions {
+    // copy
+    const opts = Object.assign({}, defaulOptions);
+
+    const ws = config.get("watch");
+    const gopts = config.get("options");
+
+    if (gopts) {
+        copyProps(opts, gopts);
+    }
+
+    if (ws) {
+        for (const w of ws) {
+            if (typeof w !== "string") {
+                if (w.pattern === pattern) {
+                    if (w.options) {
+                        copyProps(opts, w.options);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    return opts;
+}
+
 class SimpleGlobWatcher implements IGlobWatcher {
 
-    private static readonly GLOB_CHECK_INTERVAL = 2000;
-    private static readonly FILE_CHECK_INTERVAL = 500;
+    private readonly options: config.WatchOptions;
 
     private fileTimer: NodeJS.Timer | undefined;
     private globTimer: NodeJS.Timer | undefined;
@@ -219,6 +261,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
     }
 
     constructor(private readonly pattern: string) {
+        this.options = getWatchOptionsByPattern(pattern);
         this.pathGlob = toPathGlob(pattern);
     }
 
@@ -240,7 +283,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
                     });
                 }
             } catch (err) {
-                console.log(err);
+                console.error(err);
                 const file = this.lastFile.fullPath;
                 this.lastFile = null;
                 this._onChange.fire({
@@ -251,7 +294,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
             }
         }
 
-        this.fileTimer = setTimeout(() => this.fileTick(), SimpleGlobWatcher.FILE_CHECK_INTERVAL);
+        this.fileTimer = setTimeout(() => this.fileTick(), this.options.fileCheckInterval);
     }
 
     private async globTick() {
@@ -298,7 +341,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
             }
         }
 
-        this.globTimer = setTimeout(() => this.globTick(), SimpleGlobWatcher.GLOB_CHECK_INTERVAL);
+        this.globTimer = setTimeout(() => this.globTick(), this.options.fileListInterval);
     }
 
     public dispose() {

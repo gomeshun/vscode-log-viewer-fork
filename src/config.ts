@@ -1,14 +1,21 @@
 import * as vscode from "vscode";
-import { WatchOptions } from "chokidar";
+import { WatchOptions as ChokidarWatchOptions } from "chokidar";
 
-export type WatchConfig = string | {
+export type WatchEntry = string | {
     title?: string;
     pattern: string;
+    options?: Partial<WatchOptions>;
 };
 
+export interface WatchOptions {
+    fileCheckInterval: number;
+    fileListInterval: number;
+}
+
 export interface ConfigTypeMap {
-    "watch": WatchConfig[];
-    "chokidarWatchOptions": WatchOptions;
+    "watch": WatchEntry[];
+    "chokidarWatchOptions": ChokidarWatchOptions;
+    "options": Partial<WatchOptions>;
 }
 
 export function get<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap[K] | undefined {
