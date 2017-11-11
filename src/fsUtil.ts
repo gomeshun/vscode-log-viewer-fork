@@ -21,6 +21,7 @@ export function lsRec(dirpath: string, errorsHandler?: (err: Error) => void): Pr
             fs.stat(p, (err, stats) => {
                 if (err) {
                     onErr(err);
+                    decPending();
                 } else if (stats.isDirectory()) {
                     fs.readdir(p, (errDir, ns) => {
                         if (errDir) {
@@ -53,7 +54,7 @@ export function lsRec(dirpath: string, errorsHandler?: (err: Error) => void): Pr
 
 export function lsPattern(
     pathGlob: PathGlob,
-    ignorePattern: string,
+    ignorePattern: string | undefined,
     onFile: (fi: FileInfo) => void,
     onError?: (err: NodeJS.ErrnoException) => void)
     : Promise<void> {
@@ -71,8 +72,10 @@ export function lsPattern(
             fs.stat(f, (err, stats) => {
                 if (err) {
                     onErr(err);
+                    decPending();
                     return;
                 }
+
                 if (stats.isDirectory()) {
                     if (patternParts || pathGlob.hasGlobstar) {
                         fs.readdir(f, (errDir, ns) => {

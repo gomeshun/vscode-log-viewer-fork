@@ -1,4 +1,5 @@
-out
-node_modules
-sample-logs
+out/**
+node_modules/**
+sample-logs/**
 *.vsix
+.vscode-test/**

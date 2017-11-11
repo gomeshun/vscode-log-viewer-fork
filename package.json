@@ -149,9 +149,9 @@
         "micromatch": "^3.1.4"
     },
     "devDependencies": {
-        "@types/fs-extra": "^4.0.3",
+        "@types/fs-extra": "^4.0.4",
         "@types/mocha": "^2.2.44",
-        "@types/node": "^8.0.49",
+        "@types/node": "^8.0.51",
         "mocha": "^3.5.3",
         "typescript": "^2.6.1",
         "vscode": "^1.1.6"

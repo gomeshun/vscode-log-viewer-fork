@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import * as fs from "fs-extra";
 import { StringDecoder } from "string_decoder";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
+import { fromLogUri } from "./logUri";
 
 const decoder = new StringDecoder("utf8");
 
@@ -68,14 +69,9 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         if (foundState) {
             return foundState;
         }
-        let pattern;
-        if (uri.fragment) {
-            pattern = uri.fragment;
-        } else {
-            pattern = uri.fsPath;
-        }
+        const w = fromLogUri(uri);
         const newState = {
-            watcher: new GlobWatcher(pattern)
+            watcher: new GlobWatcher(w.pattern)
         };
         newState.watcher.onChange(e => {
             //check lastfile before triggering event

@@ -123,7 +123,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
                 maxMTime = mt;
                 maxFI = fi;
             }
-        });
+        }, console.error);
 
         if (maxFI) {
             let newLastFile = false;

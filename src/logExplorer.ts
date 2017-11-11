@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { LogProvider } from "./logProvider";
 import * as config from "./config";
+import { toLogUri } from "./logUri";
 
 const openLogResourceCmd = "openLogResource";
 const unwatchCmd = "unwatchLogResource";
@@ -19,6 +20,7 @@ interface UnWatchItem {
 }
 
 type Item = WatchItem | UnWatchItem;
+
 
 class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
@@ -71,16 +73,6 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         }
     }
 
-    private toLogUri(pattern: string, title?: string): string {
-        if (title) {
-            return "log:///" + encodeURIComponent(title.replace(/(\.log)?$/, ".log")) +
-                "#" + encodeURIComponent(pattern);
-        } else {
-            const fileUri = vscode.Uri.file(pattern).toString();
-            return fileUri.replace(/^file:\/\//, "log://");
-        }
-    }
-
     private toWatchItem(wc: config.WatchEntry): WatchItem | undefined {
         let title;
         let pattern;
@@ -97,7 +89,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
             type: "w",
             title: title,
             pattern: pattern,
-            uri: vscode.Uri.parse(this.toLogUri(pattern, title))
+            uri: toLogUri({ title, pattern }),
         };
     }
 
