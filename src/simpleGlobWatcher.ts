@@ -1,83 +1,36 @@
 import * as vscode from "vscode";
 import * as fs from "fs";
 import * as fse from "fs-extra";
-import * as util from "util";
 import * as path from "path";
 import * as mm from "micromatch";
 import { IGlobWatcher, IGlobWatcherConstructor, GlobChange } from "./globWatcher";
 import * as config from "./config";
+import { FileInfo } from "./fsUtil";
+import { type } from "os";
 
-interface FileInfo {
-    readonly fullPath: string;
-    readonly stats: fs.Stats;
-}
-
-function toMMCompat(x: string): string {
+function myIsMatch(str: string, pattern: string): boolean {
     if (path.sep === "\\") {
-        return x.replace(/\\/g, "/");
-    } else {
-        return x;
+        //micromatch doesn't work properly with "\" as directory separator
+        //replace with "/" for matching
+        str = str.replace(/\\/g, "/");
     }
-}
-function myIsMatch(s: string, p: string): boolean {
-    return mm.isMatch(toMMCompat(s), p);
+    return mm.isMatch(str, pattern);
 }
 
-function lsRec(dirpath: string, errorsHandler?: (err: Error) => void): Promise<FileInfo[]> {
-    const onErr = errorsHandler || (() => { });
-    return new Promise<FileInfo[]>((resolve, reject) => {
+function lsPattern(
+    pathGlob: PathGlob,
+    ignorePattern: string,
+    onFile: (fi: FileInfo) => void,
+    onError?: (err: NodeJS.ErrnoException) => void)
+    : Promise<void> {
+
+    const onErr = onError || (() => { });
+    return new Promise<void>((resolve, reject) => {
         let pending = 1;
-        const acc: FileInfo[] = [];
         function decPending(): void {
             pending--;
             if (pending === 0) {
-                resolve(acc);
-            }
-        }
-        function step(p: string) {
-            fs.stat(p, (err, stats) => {
-                if (err) {
-                    onErr(err);
-                } else if (stats.isDirectory()) {
-                    fs.readdir(p, (errDir, ns) => {
-                        if (errDir) {
-                            onErr(errDir);
-                        } else {
-                            const xs = ns.map(n => path.join(p, n));
-                            pending += xs.length;
-                            for (const x of xs) {
-                                step(x);
-                            }
-                        }
-
-                        decPending();
-                    });
-                } else {
-                    acc.push({
-                        fullPath: p,
-                        stats: stats,
-                    });
-
-                    decPending();
-                }
-            });
-
-        }
-
-        step(dirpath);
-    });
-}
-
-function lsPattern(pathGlob: PathGlob, errorsHandler?: (err: Error) => void): Promise<FileInfo[]> {
-    const onErr = errorsHandler || (() => { });
-    return new Promise<FileInfo[]>((resolve, reject) => {
-        let pending = 1;
-        const acc: FileInfo[] = [];
-        function decPending(): void {
-            pending--;
-            if (pending === 0) {
-                const matches = acc.filter(x => myIsMatch(x.fullPath, pathGlob.fullPattern));
-                resolve(matches);
+                resolve();
             }
         }
         function step(f: string, patternParts: PatternParts) {
@@ -94,7 +47,9 @@ function lsPattern(pathGlob: PathGlob, errorsHandler?: (err: Error) => void): Pr
                             } else {
                                 const xs = ns
                                     .filter(n => {
-                                        if (patternParts) {
+                                        if (ignorePattern && myIsMatch(n, ignorePattern)) {
+                                            return false;
+                                        } else if (patternParts) {
                                             return myIsMatch(n, patternParts.head);
                                         } else {
                                             return true;
@@ -113,8 +68,8 @@ function lsPattern(pathGlob: PathGlob, errorsHandler?: (err: Error) => void): Pr
                         decPending();
                     }
                 } else {
-                    if (!patternParts) {
-                        acc.push({
+                    if (!patternParts && myIsMatch(f, pathGlob.fullPattern)) {
+                        onFile({
                             fullPath: f,
                             stats: stats,
                         });
@@ -125,7 +80,6 @@ function lsPattern(pathGlob: PathGlob, errorsHandler?: (err: Error) => void): Pr
 
         }
 
-        // make a copy and reverse to take the first one by poping
         step(pathGlob.basePath, pathGlob.patterns);
     });
 }
@@ -177,6 +131,8 @@ function toPathGlob(pattern: string): PathGlob {
         basePath: baseParts.join(pathSep),
         patterns: patternParts,
         hasGlobstar: hasGlobstar,
+        //use "/" as dir separator for pattern
+        //because "\" won't work properly with micromatch
         fullPattern: parts.join("/"),
     };
 }
@@ -184,17 +140,8 @@ function toPathGlob(pattern: string): PathGlob {
 const defaulOptions: Readonly<config.WatchOptions> = Object.freeze({
     fileCheckInterval: 500,
     fileListInterval: 2000,
+    ignorePattern: "(node_modules|.git)",
 });
-
-function copyProps<T>(dest: T, source: Partial<T>): T {
-    for (const p of Object.getOwnPropertyNames(source)) {
-        const x = (source as any)[p];
-        if (x) {
-            (dest as any)[p] = x;
-        }
-    }
-    return dest;
-}
 
 function getWatchOptionsByPattern(pattern: string): config.WatchOptions {
     // copy
@@ -203,17 +150,13 @@ function getWatchOptionsByPattern(pattern: string): config.WatchOptions {
     const ws = config.get("watch");
     const gopts = config.get("options");
 
-    if (gopts) {
-        copyProps(opts, gopts);
-    }
+    Object.assign(opts, gopts);
 
     if (ws) {
         for (const w of ws) {
             if (typeof w !== "string") {
                 if (w.pattern === pattern) {
-                    if (w.options) {
-                        copyProps(opts, w.options);
-                    }
+                    Object.assign(opts, w.options);
                     break;
                 }
             }
@@ -286,18 +229,16 @@ class SimpleGlobWatcher implements IGlobWatcher {
 
     private async globTick() {
 
-        const fis = await lsPattern(this.pathGlob);
-
         let maxMTime = 0;
         let maxFI: FileInfo | undefined;
 
-        for (const fi of fis) {
+        await lsPattern(this.pathGlob, this.options.ignorePattern, (fi) => {
             const mt = fi.stats.mtime.getTime();
             if (mt > maxMTime) {
                 maxMTime = mt;
                 maxFI = fi;
             }
-        }
+        });
 
         if (maxFI) {
             let newLastFile = false;

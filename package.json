@@ -69,12 +69,16 @@
                                     },
                                     "options": {
                                         "type": "object",
+                                        "description": "logViewer.options for this watch",
                                         "properties": {
                                             "fileCheckInterval": {
                                                 "type": "number"
                                             },
                                             "fileListInterval": {
                                                 "type": "number"
+                                            },
+                                            "ignorePattern": {
+                                                "type": "string"
                                             }
                                         }
                                     }
@@ -120,6 +124,11 @@
                         "fileListInterval": {
                             "type": "number",
                             "default": 2000
+                        },
+                        "ignorePattern": {
+                            "type": "string",
+                            "description": "This pattern is matched against each segment in the path. Each directory and the file",
+                            "default": "(node_modules|.git)"
                         }
                     }
                 }

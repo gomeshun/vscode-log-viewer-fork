@@ -10,6 +10,7 @@ export type WatchEntry = string | {
 export interface WatchOptions {
     fileCheckInterval: number;
     fileListInterval: number;
+    ignorePattern: string;
 }
 
 export interface ConfigTypeMap {

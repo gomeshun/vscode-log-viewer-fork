@@ -1,6 +1,7 @@
 import * as fs from "fs-extra";
 import * as pth from "path";
 import { log, delay } from "./util";
+import { lsRec, FileInfo } from "./fsUtil";
 
 import { StringDecoder } from "string_decoder";
 
@@ -13,36 +14,17 @@ export async function start() {
     await fs.remove(dest);
     await fs.mkdirp(dest);
 
-    const files = await listFilesRecursive(src);
+    const files = await lsRec(src);
 
     fileIt(files);
 }
 
-async function listFilesRecursive(path: string): Promise<string[]> {
-
-    async function step(p: string, acc: string[]): Promise<void> {
-        const stat = await fs.stat(p);
-        if (stat.isDirectory()) {
-            const entries = await fs.readdir(p);
-            for (const entry of entries) {
-                await step(pth.join(p, entry), acc);
-            }
-        } else {
-            acc.push(p);
-        }
-    }
-
-    const files = new Array<string>();
-    await step(path, files);
-    return files;
-}
-
-async function fileIt(files: string[]) {
-    for (const file of files) {
-        const destFile = pth.join(dest, pth.basename(file));
+async function fileIt(fis: FileInfo[]) {
+    for (const fi of fis) {
+        const destFile = pth.join(dest, pth.basename(fi.fullPath));
         const dstFd = await fs.open(destFile, "w");
-        const srcFd = await fs.open(file, "r");
-        const srcSize = (await fs.stat(file)).size;
+        const srcFd = await fs.open(fi.fullPath, "r");
+        const srcSize = fi.stats.size;
         chunksIt(srcFd, srcSize, dstFd);
         await delay(5000 + 5000 * Math.random());
     }
