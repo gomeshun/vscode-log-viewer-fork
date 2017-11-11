@@ -1,11 +1,7 @@
 import * as vscode from "vscode";
 import * as fs from "fs-extra";
 import { StringDecoder } from "string_decoder";
-import {
-    IGlobWatcher,
-    // ChokidarGlobWatcherConstructable as GlobWatcher
-} from "./globWatcher";
-import { SimpleGlobWatcherConstructable as GlobWatcher } from "./simpleGlobWatcher";
+import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 
 const decoder = new StringDecoder("utf8");
 

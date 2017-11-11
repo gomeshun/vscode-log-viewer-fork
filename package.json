@@ -92,28 +92,6 @@
                     "default": [],
                     "description": "glob patterns of files to watch"
                 },
-                "logViewer.chokidarWatchOptions": {
-                    "type": "object",
-                    "properties": {
-                        "ignored": {
-                            "description": "([anymatch](https://github.com/es128/anymatch)-compatible definition) Defines files/paths to be ignored. The whole relative or absolute path is tested, not just filename. If a function with two arguments is provided, it gets called twice per path - once with a single argument (the path), second time with two arguments (the path and the [`fs.Stats`](http://nodejs.org/api/fs.html#fs_class_fs_stats) object of that path).",
-                            "default": [
-                                "**/node_modules",
-                                "**/.git"
-                            ]
-                        },
-                        "depth": {
-                            "type": "number",
-                            "description": "Limits how many levels of subdirectories will be traversed.",
-                            "default": 4
-                        },
-                        "interval": {
-                            "type": "number",
-                            "description": "Interval of file system polling.",
-                            "default": 500
-                        }
-                    }
-                },
                 "logViewer.options": {
                     "type": "object",
                     "properties": {
@@ -167,12 +145,10 @@
         "test": "node ./node_modules/vscode/bin/test"
     },
     "dependencies": {
-        "chokidar": "^1.7.0",
         "fs-extra": "^4.0.2",
         "micromatch": "^3.1.4"
     },
     "devDependencies": {
-        "@types/chokidar": "^1.7.3",
         "@types/fs-extra": "^4.0.3",
         "@types/mocha": "^2.2.44",
         "@types/node": "^8.0.49",

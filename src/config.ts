@@ -1,5 +1,4 @@
 import * as vscode from "vscode";
-import { WatchOptions as ChokidarWatchOptions } from "chokidar";
 
 export type WatchEntry = string | {
     title?: string;
@@ -15,7 +14,6 @@ export interface WatchOptions {
 
 export interface ConfigTypeMap {
     "watch": WatchEntry[];
-    "chokidarWatchOptions": ChokidarWatchOptions;
     "options": Partial<WatchOptions>;
 }
 

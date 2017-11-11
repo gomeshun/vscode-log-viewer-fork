@@ -1,9 +1,8 @@
 import * as vscode from "vscode";
-import * as fs from "fs-extra";
-import * as pth from "path";
-import * as chokidar from "chokidar";
-import { log, Deferred } from "./util";
+import * as fse from "fs-extra";
 import * as config from "./config";
+import { FileInfo, lsPattern } from "./fsUtil";
+import { PathGlob, toPathGlob } from "./mmUtil";
 
 export type GlobChangeType = "first" | "changed" | "deleted";
 
@@ -23,101 +22,149 @@ export interface IGlobWatcher extends vscode.Disposable {
     startWatch(): Promise<void>;
 }
 
-class ChokidarGlobWatcher implements IGlobWatcher {
+const defaulOptions: Readonly<config.WatchOptions> = Object.freeze({
+    fileCheckInterval: 500,
+    fileListInterval: 2000,
+    ignorePattern: "(node_modules|.git)",
+});
 
-    private static DefaultConfig: chokidar.WatchOptions = {
-        usePolling: true,
-        ignored: ["**/node_modules", "**/.git"],
-        interval: 500,
-        binaryInterval: 1500,
-        depth: 4
-    };
+function getWatchOptionsByPattern(pattern: string): config.WatchOptions {
+    // copy
+    const opts = Object.assign({}, defaulOptions);
+
+    const ws = config.get("watch");
+    const gopts = config.get("options");
+
+    Object.assign(opts, gopts);
+
+    if (ws) {
+        for (const w of ws) {
+            if (typeof w !== "string") {
+                if (w.pattern === pattern) {
+                    Object.assign(opts, w.options);
+                    break;
+                }
+            }
+        }
+    }
+
+    return opts;
+}
+
+class SimpleGlobWatcher implements IGlobWatcher {
+
+    private readonly options: config.WatchOptions;
+
+    private fileTimer: NodeJS.Timer | undefined;
+    private globTimer: NodeJS.Timer | undefined;
 
     private readonly _onChange = new vscode.EventEmitter<GlobChange>();
-    private readonly watcher: chokidar.FSWatcher;
 
-    private lastFile: string | null = null;
-
-    private readonly firstFileDeferred = new Deferred<void>();
-
-    constructor(private readonly Pattern: string) {
-        const cfg = ChokidarGlobWatcher.DefaultConfig;
-        const userCfg = config.get("chokidarWatchOptions");
-        if (userCfg) {
-            Object.assign(cfg, userCfg);
-        }
-        this.watcher = chokidar.watch(Pattern, cfg)
-            .on("ready", async () => {
-                await this.setLastFile();
-                this.firstFileDeferred.resolve(undefined);
-            })
-            .on("add", (path: string, stat: fs.Stats) => {
-                this.lastFile = path;
-                this._onChange.fire({
-                    type: "first",
-                    filename: path,
-                    pattern: this.Pattern
-                });
-            })
-            .on("change", (path: string, stat: fs.Stats) => {
-                this.lastFile = path;
-                this._onChange.fire({
-                    type: "changed",
-                    filename: path,
-                    pattern: this.Pattern
-                });
-            })
-            .on("unlink", (path) => {
-                if (this.lastFile === path) {
-                    this.lastFile = null;
-                }
-                this._onChange.fire({
-                    type: "deleted",
-                    filename: path,
-                    pattern: this.Pattern
-                });
-            });
-    }
+    private lastFile: FileInfo | null = null;
+    private readonly pathGlob: PathGlob;
 
     public get onChange(): vscode.Event<GlobChange> {
         return this._onChange.event;
     }
 
-    private async setLastFile() {
-        const watched = this.watcher.getWatched();
-        let lastFile: string | null = null;
-        let lastMTime = 0;
-        for (const dir of Object.getOwnPropertyNames(watched)) {
-            for (const name of watched[dir]) {
-                const file = pth.join(dir, name);
-                try {
-                    const stat = await fs.stat(file);
-                    if (stat.isDirectory()) {
-                        continue;
-                    }
-                    const mtime = stat.mtime.getTime();
-                    if (mtime > lastMTime) {
-                        lastFile = file;
-                        lastMTime = mtime;
-                    }
-                } catch (err) { }
+    public LastFile() {
+        if (this.lastFile) {
+            return this.lastFile.fullPath;
+        } else {
+            return null;
+        }
+    }
+
+    constructor(private readonly pattern: string) {
+        this.options = getWatchOptionsByPattern(pattern);
+        this.pathGlob = toPathGlob(pattern);
+    }
+
+    public async startWatch() {
+        this.fileTick();
+        await this.globTick();
+    }
+
+    private async fileTick() {
+        if (this.lastFile) {
+            try {
+                const newStat = await fse.stat(this.lastFile.fullPath);
+                const mtime = newStat.mtime.getTime();
+                if (mtime !== this.lastFile.stats.mtime.getTime()) {
+                    this._onChange.fire({
+                        type: "changed",
+                        filename: this.lastFile.fullPath,
+                        pattern: this.pattern
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+                const file = this.lastFile.fullPath;
+                this.lastFile = null;
+                this._onChange.fire({
+                    type: "deleted",
+                    filename: file,
+                    pattern: this.pattern
+                });
             }
         }
-        this.lastFile = lastFile;
+
+        this.fileTimer = setTimeout(() => this.fileTick(), this.options.fileCheckInterval);
     }
 
-    public LastFile(): string | null {
-        return this.lastFile;
-    }
+    private async globTick() {
 
-    public async startWatch(): Promise<void> {
-        return this.firstFileDeferred.promise;
+        let maxMTime = 0;
+        let maxFI: FileInfo | undefined;
+
+        await lsPattern(this.pathGlob, this.options.ignorePattern, (fi) => {
+            const mt = fi.stats.mtime.getTime();
+            if (mt > maxMTime) {
+                maxMTime = mt;
+                maxFI = fi;
+            }
+        });
+
+        if (maxFI) {
+            let newLastFile = false;
+            if (this.lastFile) {
+                if (maxFI.fullPath !== this.lastFile.fullPath) {
+                    newLastFile = true;
+                }
+            } else {
+                newLastFile = true;
+            }
+            if (newLastFile) {
+                this.lastFile = maxFI;
+                this._onChange.fire({
+                    type: "deleted",
+                    filename: maxFI.fullPath,
+                    pattern: this.pattern
+                });
+            }
+        } else {
+            if (this.lastFile) {
+                const file = this.lastFile.fullPath;
+                this.lastFile = null;
+                this._onChange.fire({
+                    type: "deleted",
+                    filename: file,
+                    pattern: this.pattern
+                });
+            }
+        }
+
+        this.globTimer = setTimeout(() => this.globTick(), this.options.fileListInterval);
     }
 
     public dispose() {
-        this.watcher.close();
+        if (this.fileTimer) {
+            clearTimeout(this.fileTimer);
+        }
+        if (this.globTimer) {
+            clearTimeout(this.globTimer);
+        }
     }
-
 }
 
-export const ChokidarGlobWatcherConstructable: IGlobWatcherConstructor = ChokidarGlobWatcher;
+export const SimpleGlobWatcherConstructable: IGlobWatcherConstructor = SimpleGlobWatcher;
