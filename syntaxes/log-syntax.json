@@ -69,12 +69,6 @@
             "comment": "Urls",
             "match": "\\b(http|https|ftp|file)://\\S+\\b",
             "name": "storage"
-        },
-        {
-            "comment": "Match character and . sequences (such as namespaces)",
-            "disabled": 1,
-            "match": "\\b([\\w]+\\.)+(\\w)+\\b",
-            "name": "constant.language"
         }
     ]
 }

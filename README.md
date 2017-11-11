@@ -10,15 +10,18 @@ Log file viewer.
 * Support for large log files (only loads last 64KB)
 * Log highlighting (log4net)
 
-Provides a view for watches you define.
+## Example
+```
+"logViewer.watch": [
+    {
+        "title": "var logs",
+        "pattern": "/var/log/**/*log"
+    },
+    {
+        "title": "npm logs",
+        "pattern": "/home/berni/.npm/_logs/*.log"
+    }
+]
+```
 
-When you open a log watch some options appear on the left in the status bar
-
-## Extension Settings
-
-* `logViewer.watch`: array of watches, any of
-    * glob pattern `string`
-    * object `{ "title": string, "pattern": string }`
-* `logViewer.chokidarWatchOptions`: options to pass to chokidar
-
-Suggestion: save the settings as workspace settings in an empty folder
+![Screenshot](images/screenshot1.png)

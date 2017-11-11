@@ -139,10 +139,9 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
                 return;
             }
 
-            setWatchingInfo(uri);
-
-            if (followTail) {
-                if (editor.document.uri.toString() === uri.toString()) {
+            if (editor.document.uri.toString() === uri.toString()) {
+                setWatchingInfo(uri);
+                if (followTail) {
                     focusTail(editor);
                 }
             }
