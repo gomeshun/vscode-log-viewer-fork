@@ -4,11 +4,13 @@ import { lsPattern, lsRec } from "../src/fsUtil";
 import { toPathGlob } from "../src/mmUtil";
 import { delay } from "../src/util";
 import * as assert from "assert";
+import * as path from "path";
 
 suite("toLogUri", () => {
     const titleTestCases = [
         "/foo/bar",
-        "α😀😂😉ω"
+        "α😀😂😉ω",
+        "C:\\ñ"
     ];
     const patternTestCases = [
         "/foo/bar/**/*.log",
@@ -19,6 +21,7 @@ suite("toLogUri", () => {
             for (const pattern of patternTestCases) {
                 const uri = toLogUri({ pattern: pattern, title: title });
                 const w = fromLogUri(uri);
+
                 //title may not be equal
                 assert.equal(w.pattern, pattern);
             }
@@ -27,28 +30,43 @@ suite("toLogUri", () => {
 
 });
 
+async function assertTerminates<T>(promise: Promise<T>, timeout?: number, message?: string): Promise<void> {
+    let completed = false;
+    promise.then(() => completed = true);
+    await Promise.race([promise, delay(timeout || 10)]);
+    assert(completed, message);
+}
+
 suite("lsPattern", () => {
     test("terminates on invalid path", async () => {
         const pg = toPathGlob("/notexisting/path");
-        let completed = false;
-        const lsPatternPromise = lsPattern(pg, undefined, (fi) => { }, (err) => { })
-            .then(() => {
-                completed = true;
+        await assertTerminates(lsPattern(pg, undefined, (fi) => { }, (err) => { }));
+    });
+
+    test("node_modules/**/*.d.ts", async () => {
+        const nodeModulesDir = path.resolve(__dirname, "..", "..", "node_modules");
+        const pattern = path.join(nodeModulesDir, "**", "*.d.ts");
+        const pg = toPathGlob(pattern);
+
+        let nFound = 0;
+
+        const lsPatternPromise = lsPattern(pg, undefined,
+            (fi) => {
+                nFound++;
+                assert(fi.fullPath.indexOf(nodeModulesDir) === 0);
+                assert(/\.d\.ts$/.test(fi.fullPath));
+            },
+            (err) => {
+                assert.fail(err.toString());
             });
-        await delay(10);
-        assert(completed, "lsPattern didn't return");
+
+        await assertTerminates(lsPatternPromise, 100);
+        assert(nFound > 0);
     });
 });
 
 suite("lsRec", () => {
     test("terminates on invalid path", async () => {
-        const pg = toPathGlob("/notexisting/path");
-        let completed = false;
-        const lsRecPromise = lsRec("/notexisting/path", (err) => { })
-            .then(() => {
-                completed = true;
-            });
-        await delay(10);
-        assert(completed, "lsRec didn't return");
+        await assertTerminates(lsRec("/notexisting/path", (err) => { }));
     });
 });
