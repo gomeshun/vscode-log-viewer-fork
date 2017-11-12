@@ -1,6 +1,7 @@
 import * as fs from "fs-extra";
 import * as pth from "path";
-import { log, delay } from "./util";
+import { delay } from "./util";
+import { log } from "./vscodeUtil";
 import { lsRec, FileInfo } from "./fsUtil";
 
 import { StringDecoder } from "string_decoder";
