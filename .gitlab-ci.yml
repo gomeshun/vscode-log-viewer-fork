@@ -1,0 +1,13 @@
+# ref https://gitlab.com/gitlab-org/gitlab-ci-yml/blob/master/Nodejs.gitlab-ci.yml
+
+image: node:latest
+
+cache:
+  paths:
+  - node_modules/
+
+test:
+  script:
+   - npm install --unsafe-perm
+   - npm run vscode:prepublish
+   - npm run test:vscodefree
