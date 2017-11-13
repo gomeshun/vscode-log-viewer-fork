@@ -6,7 +6,7 @@
     "publisher": "berublan",
     "repository": {
         "type": "git",
-        "url": "https://gitlab.com/berublan/vscode-log-viewer"        
+        "url": "https://gitlab.com/berublan/vscode-log-viewer"
     },
     "engines": {
         "vscode": "^1.15.0"
@@ -97,11 +97,13 @@
                     "properties": {
                         "fileCheckInterval": {
                             "type": "number",
-                            "default": 500
+                            "default": 500,
+                            "description": "Interval in ms to check for changes in current file."
                         },
                         "fileListInterval": {
                             "type": "number",
-                            "default": 2000
+                            "default": 2000,
+                            "description": "Interval in ms to search for new files file."
                         },
                         "ignorePattern": {
                             "type": "string",

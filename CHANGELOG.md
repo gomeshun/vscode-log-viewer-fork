@@ -1,5 +1,12 @@
 # Change Log
 
+## [0.2.0]
+- Replace chokidar with custom implementation better suited for this use case. Improved perfomance with:
+    - Patterns that match a lot of files
+    - Files over the network
+- Ability to set options per watch
+
+
 ## [0.1.3]
 - Fix oudated file info in status bar
 
