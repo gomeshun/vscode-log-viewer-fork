@@ -24,4 +24,4 @@ Log file viewer.
 ]
 ```
 
-![Screenshot](images/screenshot1.png)
+![Screenshot](https://gitlab.com/berublan/vscode-log-viewer/raw/master/images/screenshot1.png)

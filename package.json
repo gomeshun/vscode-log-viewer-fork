@@ -2,11 +2,11 @@
     "name": "vscode-log-viewer",
     "displayName": "Log Viewer",
     "description": "Monitors text log files",
-    "version": "0.1.3",
+    "version": "0.2.0",
     "publisher": "berublan",
     "repository": {
         "type": "git",
-        "url": "https://gitlab.com/berublan/vscode-log-viewer"
+        "url": "https://gitlab.com/berublan/vscode-log-viewer"        
     },
     "engines": {
         "vscode": "^1.15.0"

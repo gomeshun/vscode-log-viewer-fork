@@ -20,7 +20,7 @@ export function toLogUri(w: Watch): vscode.Uri {
         const ext = path.extname(w.pattern);
         if (ext) {
             const idx = w.title.indexOf(ext);
-            if (idx === w.title.length - ext.length) {
+            if (idx > -1 && idx === (w.title.length - ext.length)) {
                 //already has extension
             } else {
                 tabTitle = w.title + ext;
