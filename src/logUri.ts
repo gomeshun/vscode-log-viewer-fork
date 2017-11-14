@@ -6,49 +6,35 @@ interface Watch {
     title?: string;
 }
 
-
-
 export function toLogUri(w: Watch): vscode.Uri {
-    let uriStr;
-    if (w.title) {
-        //the only way I found to control the title of the tab is with the path of the uri
-        //so if we have a title use it as the path of the uri
+    //the only way I found to control the title of the tab is with the path of the uri
+    //so if we have a title use it as the path of the uri
+    let tabTitle = w.title || w.pattern;
 
-        let tabTitle = w.title;
-
-        //add extension so that is asociated with appropiate syntax highlighting
-        const ext = path.extname(w.pattern);
-        if (ext) {
-            const idx = w.title.indexOf(ext);
-            if (idx > -1 && idx === (w.title.length - ext.length)) {
-                //already has extension
-            } else {
-                tabTitle = w.title + ext;
-            }
-        } else {
-            tabTitle = w.title + ".log";
+    //add extension so that is asociated with appropiate syntax highlighting
+    const ext = path.extname(w.pattern);
+    if (ext && ext !== "." && ext.indexOf("*") === -1) {
+        if (!tabTitle.endsWith(ext)) {
+            tabTitle = tabTitle + ext;
         }
-
-        //"_" will become the authority
-        uriStr = "log://_/" + encodeURIComponent(tabTitle)
-            + "?" + encodeURIComponent(w.pattern)
-            //also add title as fragment to be able to retrive original title
-            + "#" + encodeURIComponent(w.title);
     } else {
-        const fileUri = vscode.Uri.file(w.pattern).toString();
-        uriStr = fileUri.replace(/^file:/, "log:");
+        tabTitle = tabTitle + ".log";
+    }
+
+    //"_" will become the authority
+    let uriStr = "log://logviewer/" + encodeURIComponent(tabTitle) + "?" + encodeURIComponent(w.pattern);
+    if (w.title) {
+        //also add original title as fragment
+        uriStr = uriStr + "#" + encodeURIComponent(w.title);
     }
     return vscode.Uri.parse(uriStr);
 }
 
 export function fromLogUri(logUri: vscode.Uri): Watch {
-    let pattern;
+    const pattern = logUri.query;
     let title;
-    if (logUri.query) {
-        pattern = logUri.query;
+    if (logUri.fragment) {
         title = logUri.fragment;
-    } else {
-        pattern = logUri.fsPath;
     }
     return {
         pattern: pattern,
