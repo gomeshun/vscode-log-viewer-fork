@@ -35,7 +35,7 @@ suite("lsPattern", () => {
                 assert.fail(err.toString());
             });
 
-        await assertTerminates(lsPatternPromise, 200);
+        await assertTerminates(lsPatternPromise, 500);
         assert(nFound > 0);
     });
 });
