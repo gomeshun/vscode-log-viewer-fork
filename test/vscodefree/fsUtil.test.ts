@@ -8,7 +8,7 @@ async function assertTerminates<T>(promise: Promise<T>, timeout?: number, messag
     let completed = false;
     promise.then(() => completed = true);
     await Promise.race([promise, delay(timeout || 10)]);
-    assert(completed, message);
+    assert(completed, message || "didn't complete in time");
 }
 
 suite("lsPattern", () => {
@@ -27,8 +27,9 @@ suite("lsPattern", () => {
         const lsPatternPromise = lsPattern(pg, undefined,
             (fi) => {
                 nFound++;
-                assert(fi.fullPath.indexOf(nodeModulesDir) === 0);
-                assert(/\.d\.ts$/.test(fi.fullPath));
+                assert(fi.fullPath.indexOf(nodeModulesDir) === 0,
+                    `"${fi.fullPath}" doesn't start with "${nodeModulesDir}"`);
+                assert(/\.d\.ts$/.test(fi.fullPath), `"${fi.fullPath}" doesn't end with ".d.ts"`);
             },
             (err) => {
                 assert.fail(err.toString());

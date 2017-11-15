@@ -4,9 +4,10 @@ import { LogProvider } from "./logProvider";
 import { log } from "./vscodeUtil";
 import * as path from "path";
 
-const toggleFollowTailCmd = "toggleFollowTail";
-const clearCmd = "clearLogView";
-const resetCmd = "resetLogView";
+const toggleFollowTailCmd = "logviewer.toggleFollowTail";
+const clearCmd = "logviewer.clearLogView";
+const resetCmd = "logviewer.resetLogView";
+const openCurrentFileCmd = "logviewer.openCurrentFile";
 
 let followTail = true;
 
@@ -33,6 +34,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     //watchings
 
     const watchingInfoItem = createStatusBarItem();
+    watchingInfoItem.command = openCurrentFileCmd;
     subs.push(watchingInfoItem);
 
     function setWatchingInfo(uri: vscode.Uri) {
@@ -45,6 +47,20 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
             watchingInfoItem.tooltip = "";
         }
     }
+
+    subs.push(
+        vscode.commands.registerCommand(openCurrentFileCmd, async () => {
+            const activeEditor = vscode.window.activeTextEditor;
+            if (!activeEditor) { return; }
+            const logUri = activeEditor.document.uri;
+            if (logUri.scheme !== "log") { return; }
+            const state = logProvider.get(logUri);
+            if (state && state.lastFileName) {
+                const doc = await vscode.workspace.openTextDocument(state.lastFileName);
+                const _ = await vscode.window.showTextDocument(doc);
+            }
+        })
+    );
 
     //follow tail
 

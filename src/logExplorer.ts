@@ -21,7 +21,6 @@ interface UnWatchItem {
 
 type Item = WatchItem | UnWatchItem;
 
-
 class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     private readonly disposable: vscode.Disposable;
@@ -136,7 +135,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
             logProvider.reload(uri);
             const doc = await vscode.workspace.openTextDocument(uri);
             logExplorer.reload();
-            vscode.window.showTextDocument(doc);
+            const _ = await vscode.window.showTextDocument(doc, { preview: false });
         })
     );
 

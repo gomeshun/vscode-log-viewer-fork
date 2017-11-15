@@ -4,6 +4,7 @@
     "description": "Monitors text log files",
     "version": "0.2.0",
     "publisher": "berublan",
+    "license": "MIT",
     "repository": {
         "type": "git",
         "url": "https://gitlab.com/berublan/vscode-log-viewer"
@@ -29,20 +30,24 @@
         },
         "commands": [
             {
-                "command": "toggleFollowTail",
-                "title": "Toggle Follow Tail"
+                "command": "logviewer.toggleFollowTail",
+                "title": "Toggle follow tail"
             },
             {
-                "command": "clearLogView",
+                "command": "logviewer.clearLogView",
                 "title": "Clear log view"
             },
             {
-                "command": "resetLogView",
+                "command": "logviewer.resetLogView",
                 "title": "Reset log view"
             },
             {
-                "command": "unwatchAll",
+                "command": "logviewer.unwatchAll",
                 "title": "Unwatch all"
+            },
+            {
+                "command": "logviewer.openCurrentFile",
+                "title": "Open current log file"
             }
         ],
         "configuration": {
