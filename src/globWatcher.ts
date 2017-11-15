@@ -89,8 +89,8 @@ class SimpleGlobWatcher implements IGlobWatcher {
         if (this.lastFile) {
             try {
                 const newStat = await fse.stat(this.lastFile.fullPath);
-                const mtime = newStat.mtime.getTime();
-                if (mtime !== this.lastFile.stats.mtime.getTime()) {
+                if (newStat.mtime.getTime() !== this.lastFile.stats.mtime.getTime()
+                    || newStat.size !== this.lastFile.stats.size) {
                     this._onChange.fire({
                         type: "changed",
                         filename: this.lastFile.fullPath,
