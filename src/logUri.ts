@@ -21,7 +21,7 @@ export function toLogUri(w: Watch): vscode.Uri {
         tabTitle = tabTitle + ".log";
     }
 
-    //"_" will become the authority
+    //"logviewer" will become the authority part
     let uriStr = "log://logviewer/" + encodeURIComponent(tabTitle) + "?" + encodeURIComponent(w.pattern);
     if (w.title) {
         //also add original title as fragment

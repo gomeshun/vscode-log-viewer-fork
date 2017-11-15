@@ -10,7 +10,8 @@
             "args": [
                 "-rf",
                 "${workspaceFolder}/out"
-            ]
+            ],
+            "problemMatcher": []
         },
         {
             "label": "build",
