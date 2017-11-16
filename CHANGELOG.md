@@ -1,4 +1,7 @@
 # Change Log
+## [0.2.1]
+- Open current file from status bar    
+- Bugfixes
 
 ## [0.2.0]
 - Replace chokidar with custom implementation better suited for this use case. Improved perfomance with:
