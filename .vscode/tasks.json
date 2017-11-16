@@ -20,6 +20,13 @@
             "problemMatcher": [
                 "$tsc-watch"
             ]
+        },
+        {
+            "type": "npm",
+            "script": "vscode:prepublish",
+            "problemMatcher": [
+                "$tsc"
+            ]
         }
     ]
 }

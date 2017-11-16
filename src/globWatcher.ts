@@ -4,10 +4,7 @@ import * as config from "./config";
 import { FileInfo, lsPattern } from "./fsUtil";
 import { PathGlob, toPathGlob } from "./mmUtil";
 
-export type GlobChangeType = "first" | "changed" | "deleted";
-
 export interface GlobChange {
-    readonly type: GlobChangeType;
     readonly pattern: string;
     readonly filename: string;
 }
@@ -92,7 +89,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
                 if (newStat.mtime.getTime() !== this.lastFile.stats.mtime.getTime()
                     || newStat.size !== this.lastFile.stats.size) {
                     this._onChange.fire({
-                        type: "changed",
                         filename: this.lastFile.fullPath,
                         pattern: this.pattern
                     });
@@ -102,7 +98,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
                 const file = this.lastFile.fullPath;
                 this.lastFile = null;
                 this._onChange.fire({
-                    type: "deleted",
                     filename: file,
                     pattern: this.pattern
                 });
@@ -137,7 +132,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
             if (newLastFile) {
                 this.lastFile = maxFI;
                 this._onChange.fire({
-                    type: "deleted",
                     filename: maxFI.fullPath,
                     pattern: this.pattern
                 });
@@ -147,7 +141,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
                 const file = this.lastFile.fullPath;
                 this.lastFile = null;
                 this._onChange.fire({
-                    type: "deleted",
                     filename: file,
                     pattern: this.pattern
                 });
