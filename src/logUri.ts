@@ -2,8 +2,8 @@ import * as vscode from "vscode";
 import * as path from "path";
 
 interface Watch {
-    pattern: string;
-    title?: string;
+    readonly pattern: string;
+    readonly title?: string;
 }
 
 export function toLogUri(w: Watch): vscode.Uri {

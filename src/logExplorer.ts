@@ -8,15 +8,15 @@ const unwatchCmd = "unwatchLogResource";
 const unwatchAllCmd = "unwatchAll";
 
 interface WatchItem {
-    type: "w";
-    title?: string;
-    pattern: string;
-    uri: vscode.Uri;
+    readonly type: "w";
+    readonly title?: string;
+    readonly pattern: string;
+    readonly uri: vscode.Uri;
 }
 
 interface UnWatchItem {
-    type: "uw";
-    watchItem: WatchItem;
+    readonly type: "uw";
+    readonly watchItem: WatchItem;
 }
 
 type Item = WatchItem | UnWatchItem;

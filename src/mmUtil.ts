@@ -3,19 +3,22 @@ import * as mm from "micromatch";
 
 interface PatternPartBuilder {
     readonly head: string;
-    tail: PatternPartsBuilder;
+    tail: PatternPartBuilder | undefined;
 }
-type PatternPartsBuilder = PatternPartBuilder | undefined;
-export type PatternParts = Readonly<PatternPartsBuilder>;
+
+export interface PatternParts {
+    readonly head: string;
+    readonly tail: PatternParts | undefined;
+}
 
 export interface PathGlob {
     readonly basePath: string;
-    readonly patterns: PatternParts;
+    readonly patterns: PatternParts | undefined;
     readonly hasGlobstar: boolean;
     readonly fullPattern: string;
 }
 
-function append(pps: PatternPartsBuilder, pattern: string): PatternPartBuilder {
+function append(pps: PatternPartBuilder | undefined, pattern: string): PatternPartBuilder {
     if (!pps) {
         return {
             head: pattern,
@@ -32,7 +35,7 @@ export function toPathGlob(pattern: string): PathGlob {
     const parts = pattern.split(pathSep);
     let inBasePath = true;
     const baseParts: string[] = [];
-    let patternParts: PatternPartsBuilder;
+    let patternParts: PatternPartBuilder | undefined;
     const basePathOkNodes = ["bos", "eos", "text", "escape"];
     let hasGlobstar = false;
     for (const part of parts) {

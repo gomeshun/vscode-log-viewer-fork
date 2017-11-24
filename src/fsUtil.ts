@@ -68,7 +68,7 @@ export function lsPattern(
                 resolve();
             }
         }
-        function step(f: string, patternParts: PatternParts) {
+        function step(f: string, patternParts: PatternParts | undefined) {
             fs.stat(f, (err, stats) => {
                 if (err) {
                     onErr(err);

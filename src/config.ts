@@ -1,18 +1,18 @@
 import * as vscode from "vscode";
 
 export type WatchEntry = string | {
-    title?: string;
-    pattern: string;
-    options?: Partial<WatchOptions>;
+    readonly title?: string;
+    readonly pattern: string;
+    readonly options?: Partial<WatchOptions>;
 };
 
 export interface WatchOptions {
-    fileCheckInterval: number;
-    fileListInterval: number;
-    ignorePattern: string;
+    readonly fileCheckInterval: number;
+    readonly fileListInterval: number;
+    readonly ignorePattern: string;
 }
 
-export interface ConfigTypeMap {
+interface ConfigTypeMap {
     "watch": WatchEntry[];
     "options": Partial<WatchOptions>;
 }

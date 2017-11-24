@@ -10,7 +10,7 @@ const ChunkSize = 64 * 1024;
 
 let TheBuffer: Buffer | undefined;
 
-async function lastChunk(file: string, offset?: number) {
+async function lastChunk(file: string, offset?: number): Promise<string> {
     if (!TheBuffer) {
         TheBuffer = new Buffer(2 * ChunkSize);
     }
