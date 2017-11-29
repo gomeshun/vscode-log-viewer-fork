@@ -157,11 +157,11 @@
         "micromatch": "^3.1.4"
     },
     "devDependencies": {
-        "@types/fs-extra": "^4.0.4",
+        "@types/fs-extra": "^4.0.5",
         "@types/mocha": "^2.2.44",
-        "@types/node": "^8.0.51",
+        "@types/node": "^8.0.53",
         "mocha": "^3.5.3",
-        "typescript": "^2.6.1",
-        "vscode": "^1.1.6"
+        "typescript": "^2.6.2",
+        "vscode": "^1.1.9"
     }
 }
