@@ -39,7 +39,7 @@ export function toPathGlob(pattern: string): PathGlob {
     const basePathOkNodes = ["bos", "eos", "text", "escape"];
     let hasGlobstar = false;
     for (const part of parts) {
-        const ast = mm.parse(part);
+        const ast = mm.parse(part) as AstRoot;
         if (ast.nodes.some(n => n.type === "globstar")) {
             hasGlobstar = true;
             break;
