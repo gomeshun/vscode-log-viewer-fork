@@ -68,8 +68,8 @@ export function lsPattern(
                 resolve();
             }
         }
-        function step(f: string, patternParts: PatternParts | undefined) {
-            fs.stat(f, (err, stats) => {
+        function step(fullPath: string, patternParts: PatternParts | undefined) {
+            fs.stat(fullPath, (err, stats) => {
                 if (err) {
                     onErr(err);
                     decPending();
@@ -78,25 +78,26 @@ export function lsPattern(
 
                 if (stats.isDirectory()) {
                     if (patternParts || pathGlob.hasGlobstar) {
-                        fs.readdir(f, (errDir, ns) => {
+                        fs.readdir(fullPath, (errDir, names) => {
                             if (errDir) {
                                 onErr(errDir);
                             } else {
-                                const xs = ns
-                                    .filter(n => {
-                                        if (ignorePattern && myIsMatch(n, ignorePattern)) {
-                                            return false;
-                                        } else if (patternParts) {
-                                            return myIsMatch(n, patternParts.head);
-                                        } else {
-                                            return true;
-                                        }
-                                    })
-                                    .map(n => path.join(f, n));
-                                pending += xs.length;
                                 const restParts = patternParts && patternParts.tail;
-                                for (const x of xs) {
-                                    step(x, restParts);
+                                for (const name of names) {
+                                    let keep: boolean;
+                                    if (ignorePattern && myIsMatch(name, ignorePattern)) {
+                                        keep = false;
+                                    } else if (patternParts) {
+                                        keep = myIsMatch(name, patternParts.head);
+                                    } else {
+                                        keep = true;
+                                    }
+
+                                    if (keep) {
+                                        pending += 1;
+                                        const subPath = path.join(fullPath, name);
+                                        step(subPath, restParts);
+                                    }
                                 }
                             }
                             decPending();
@@ -105,9 +106,9 @@ export function lsPattern(
                         decPending();
                     }
                 } else {
-                    if (!patternParts && myIsMatch(f, pathGlob.fullPattern)) {
+                    if (!patternParts && myIsMatch(fullPath, pathGlob.fullPattern)) {
                         onFile({
-                            fullPath: f,
+                            fullPath: fullPath,
                             stats: stats,
                         });
                     }
