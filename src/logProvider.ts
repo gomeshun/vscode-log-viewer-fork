@@ -71,7 +71,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         }
         const w = fromLogUri(uri);
         const newState = {
-            watcher: new GlobWatcher(w.pattern)
+            watcher: new GlobWatcher(w)
         };
         newState.watcher.onChange(e => {
             //check lastfile before triggering event

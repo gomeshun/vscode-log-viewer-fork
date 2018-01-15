@@ -17,11 +17,15 @@ suite("logUri", () => {
 
         for (const title of titleTestCases) {
             for (const pattern of patternTestCases) {
-                const uri = logUri.toLogUri({ pattern: pattern, title: title });
-                const w = logUri.fromLogUri(uri);
+                const expected: logUri.Watch = {
+                    index: Math.round(Math.random() * 1000),
+                    pattern: pattern,
+                    title: title
+                };
+                const uri = logUri.toLogUri(expected);
+                const actual = logUri.fromLogUri(uri);
 
-                assert.equal(w.title, title);
-                assert.equal(w.pattern, pattern);
+                assert.deepStrictEqual(actual, expected);
             }
         }
     });
@@ -37,15 +41,15 @@ suite("logUri", () => {
             { input: "/foo/bar/**/*a[a]sd*.xml", expected: ".xml" },
         ];
 
-        function verifyExtension(wc: { pattern: string; title?: string; }, expectedExtension: string) {
+        function verifyExtension(wc: logUri.Watch, expectedExtension: string) {
             const uri = logUri.toLogUri(wc);
             assert(uri.path.endsWith(expectedExtension),
                 `Pattern: ${wc.pattern}, "${uri.toString()}" didn't end with "${expectedExtension}"`);
         }
 
         for (const tc of testCases) {
-            verifyExtension({ pattern: tc.input }, tc.expected);
-            verifyExtension({ pattern: tc.input, title: "some title" }, tc.expected);
+            verifyExtension({ index: 134, pattern: tc.input }, tc.expected);
+            verifyExtension({ index: 556, pattern: tc.input, title: "some title" }, tc.expected);
         }
     });
 });

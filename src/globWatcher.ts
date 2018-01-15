@@ -3,14 +3,14 @@ import * as fse from "fs-extra";
 import * as config from "./config";
 import { FileInfo, lsPattern } from "./fsUtil";
 import { PathGlob, toPathGlob } from "./mmUtil";
+import { Watch } from "./logUri";
 
 export interface GlobChange {
-    readonly pattern: string;
     readonly filename: string;
 }
 
 export interface IGlobWatcherConstructor {
-    new(pattern: string): IGlobWatcher;
+    new(watch: Watch): IGlobWatcher;
 }
 
 export interface IGlobWatcher extends vscode.Disposable {
@@ -25,27 +25,23 @@ const defaulOptions: Readonly<config.WatchOptions> = Object.freeze({
     ignorePattern: "(node_modules|.git)",
 });
 
-function getWatchOptionsByPattern(pattern: string): config.WatchOptions {
+function getEffectiveWatchOptions(watch: Watch): config.WatchOptions {
     // copy
-    const opts = Object.assign({}, defaulOptions);
+    const resultOpts = Object.assign({}, defaulOptions);
 
-    const ws = config.get("watch");
-    const gopts = config.get("options");
+    const watches = config.getWatches();
+    const globalOpts = config.get("options");
 
-    Object.assign(opts, gopts);
-
-    if (ws) {
-        for (const w of ws) {
-            if (typeof w !== "string") {
-                if (w.pattern === pattern) {
-                    Object.assign(opts, w.options);
-                    break;
-                }
-            }
-        }
+    if (globalOpts) {
+        Object.assign(resultOpts, globalOpts);
     }
 
-    return opts;
+    const watchFromCfg = watches[watch.index];
+    if (watchFromCfg) {
+        Object.assign(resultOpts, watchFromCfg.options);
+    }
+
+    return resultOpts;
 }
 
 class SimpleGlobWatcher implements IGlobWatcher {
@@ -72,9 +68,9 @@ class SimpleGlobWatcher implements IGlobWatcher {
         }
     }
 
-    constructor(private readonly pattern: string) {
-        this.options = getWatchOptionsByPattern(pattern);
-        this.pathGlob = toPathGlob(pattern);
+    constructor(watch: Watch) {
+        this.options = getEffectiveWatchOptions(watch);
+        this.pathGlob = toPathGlob(watch.pattern);
     }
 
     public async startWatch() {
@@ -90,7 +86,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
                     || newStat.size !== this.lastFile.stats.size) {
                     this._onChange.fire({
                         filename: this.lastFile.fullPath,
-                        pattern: this.pattern
                     });
                 }
             } catch (err) {
@@ -99,7 +94,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
                 this.lastFile = null;
                 this._onChange.fire({
                     filename: file,
-                    pattern: this.pattern
                 });
             }
         }
@@ -133,7 +127,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
                 this.lastFile = maxFI;
                 this._onChange.fire({
                     filename: maxFI.fullPath,
-                    pattern: this.pattern
                 });
             }
         } else {
@@ -142,7 +135,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
                 this.lastFile = null;
                 this._onChange.fire({
                     filename: file,
-                    pattern: this.pattern
                 });
             }
         }

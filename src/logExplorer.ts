@@ -72,40 +72,18 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         }
     }
 
-    private toWatchItem(wc: config.WatchEntry): WatchItem | undefined {
-        let title;
-        let pattern;
-        if (typeof wc === "string") {
-            pattern = wc;
-        } else {
-            pattern = wc.pattern;
-            title = wc.title;
-        }
-        if (!pattern) {
-            return;
-        }
-        return {
-            type: "w",
-            title: title,
-            pattern: pattern,
-            uri: toLogUri({ title, pattern }),
-        };
-    }
-
     public getChildren(element?: Item): Item[] | undefined {
         if (element === undefined) {
-            const watches = config.get("watch");
-            if (!watches || !watches.length) {
-                return;
-            }
-            const children = [];
-            for (const w of watches) {
-                const uri = this.toWatchItem(w);
-                if (uri) {
-                    children.push(uri);
-                }
-            }
-            return children;
+            const watches = config.getWatches();
+            return watches.map(w => {
+                const res: WatchItem = {
+                    type: "w",
+                    title: w.title,
+                    pattern: w.pattern,
+                    uri: toLogUri(w),
+                };
+                return res;
+            });
         } else if (element.type === "w") {
             if (this.logProvider.has(element.uri)) {
                 return [{

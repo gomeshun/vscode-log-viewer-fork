@@ -1,7 +1,8 @@
 import * as vscode from "vscode";
 import * as path from "path";
 
-interface Watch {
+export interface Watch {
+    readonly index: number;
     readonly pattern: string;
     readonly title?: string;
 }
@@ -22,22 +23,12 @@ export function toLogUri(w: Watch): vscode.Uri {
     }
 
     //"logviewer" will become the authority part
-    let uriStr = "log://logviewer/" + encodeURIComponent(tabTitle) + "?" + encodeURIComponent(w.pattern);
-    if (w.title) {
-        //also add original title as fragment
-        uriStr = uriStr + "#" + encodeURIComponent(w.title);
-    }
+    const json = JSON.stringify(w);
+    const uriStr = `log://logviewer/${encodeURIComponent(tabTitle)}?${encodeURIComponent(json)}`;
     return vscode.Uri.parse(uriStr);
 }
 
 export function fromLogUri(logUri: vscode.Uri): Watch {
-    const pattern = logUri.query;
-    let title;
-    if (logUri.fragment) {
-        title = logUri.fragment;
-    }
-    return {
-        pattern: pattern,
-        title: title,
-    };
+    const w: Watch = JSON.parse(logUri.query);
+    return w;
 }
