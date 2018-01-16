@@ -30,13 +30,13 @@ function append(pps: PatternPartBuilder | undefined, pattern: string): PatternPa
     }
 }
 
-export function toPathGlob(pattern: string): PathGlob {
+export function toPathGlob(pattern: string, cwd?: string): PathGlob {
     const pathSep = path.sep;
     const parts = pattern.split(pathSep);
     let inBasePath = true;
     const baseParts: string[] = [];
     let patternParts: PatternPartBuilder | undefined;
-    const basePathOkNodes = ["bos", "eos", "text", "escape"];
+    const basePathOkNodes = ["bos", "eos", "text", "escape", "dot"];
     let hasGlobstar = false;
     for (const part of parts) {
         const ast = mm.parse(part) as AstRoot;
@@ -54,13 +54,24 @@ export function toPathGlob(pattern: string): PathGlob {
             patternParts = append(patternParts, part);
         }
     }
+
+    let fullPattern = pattern;
+    // cannot use path.join here because we would lose leading "/" (or "\" in windows)
+    let basePath = baseParts.join(pathSep);
+    if (cwd && !path.isAbsolute(basePath)) {
+        basePath = path.join(cwd, basePath);
+        fullPattern = path.join(cwd, pattern);
+    }
+    //use "/" as dir separator for pattern
+    //because "\" won't work properly with micromatch
+    if (pathSep !== "/") {
+        fullPattern = fullPattern.split(pathSep).join("/");
+    }
     return {
-        basePath: baseParts.join(pathSep),
+        basePath: basePath,
         patterns: patternParts,
         hasGlobstar: hasGlobstar,
-        //use "/" as dir separator for pattern
-        //because "\" won't work properly with micromatch
-        fullPattern: parts.join("/"),
+        fullPattern: fullPattern,
     };
 }
 

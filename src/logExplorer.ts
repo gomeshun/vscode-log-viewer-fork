@@ -3,9 +3,9 @@ import { LogProvider } from "./logProvider";
 import * as config from "./config";
 import { toLogUri } from "./logUri";
 
-const openLogResourceCmd = "openLogResource";
-const unwatchCmd = "unwatchLogResource";
-const unwatchAllCmd = "unwatchAll";
+const openLogResourceCmd = "logviewer.openLogResource";
+const unwatchCmd = "logviewer.unwatchLogResource";
+const unwatchAllCmd = "logviewer.unwatchAll";
 
 interface WatchItem {
     readonly type: "w";
