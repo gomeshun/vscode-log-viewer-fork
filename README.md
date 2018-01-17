@@ -5,6 +5,8 @@ Log file viewer.
 ## Features
 
 * Monitor files based on glob pattern
+    * Absolute or relative to workspace
+    * Supports windows UNC paths
 * Clear log view (without modifying the file)
 * Follow log tail
 * Support for large log files (only loads last 64KB)

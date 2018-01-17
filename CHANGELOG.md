@@ -1,4 +1,8 @@
 # Change Log
+
+## [0.3.0]
+- Relative paths support
+
 ## [0.2.1]
 - Open current file from status bar    
 - Bugfixes
