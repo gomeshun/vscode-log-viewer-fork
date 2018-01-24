@@ -77,24 +77,40 @@ suite("lsPattern", () => {
 
     test("node_modules/**/*.d.ts", async () => {
         const nodeModulesDir = path.resolve(__dirname, "..", "..", "..", "node_modules");
+
+        // find expected files with lsRec
+        const expectedFiles: string[] = [];
+
+        const lsRecPromise = lsRec(nodeModulesDir,
+            (fi) => {
+                if (/\.d\.ts$/.test(fi.fullPath)) {
+                    expectedFiles.push(fi.fullPath);
+                }
+            },
+            (err) => {
+                assert.fail(err.toString());
+            });
+
+        // find files with lsPattern
         const pattern = path.join(nodeModulesDir, "**", "*.d.ts");
         const pg = toPathGlob(pattern);
 
-        let nFound = 0;
+        const foundFiles: string[] = [];
 
         const lsPatternPromise = lsPattern(pg, undefined,
             (fi) => {
-                nFound++;
-                assert(fi.fullPath.indexOf(nodeModulesDir) === 0,
-                    `"${fi.fullPath}" doesn't start with "${nodeModulesDir}"`);
-                assert(/\.d\.ts$/.test(fi.fullPath), `"${fi.fullPath}" doesn't end with ".d.ts"`);
+                foundFiles.push(fi.fullPath);
             },
             (err) => {
                 assert.fail(err.toString());
             });
 
         await assertTerminates(lsPatternPromise, 500);
-        assert(nFound > 0);
+        await assertTerminates(lsRecPromise, 500);
+
+        assert(foundFiles.length);
+
+        assert.deepStrictEqual(foundFiles.sort(), expectedFiles.sort());
     });
 });
 

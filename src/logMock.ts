@@ -15,7 +15,8 @@ export async function start() {
     await fs.remove(dest);
     await fs.mkdirp(dest);
 
-    const files = await lsRec(src);
+    const files: FileInfo[] = [];
+    await lsRec(src, f => files.push(f));
 
     fileIt(files);
 }

@@ -96,6 +96,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
                     });
                 }
             } catch (err) {
+                // tslint:disable-next-line:no-console
                 console.error(err);
                 const file = this.lastFile.fullPath;
                 this.lastFile = null;
