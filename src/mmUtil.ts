@@ -15,7 +15,8 @@ export interface PathGlob {
     readonly basePath: string;
     readonly patterns: PatternParts | undefined;
     readonly hasGlobstar: boolean;
-    readonly fullPattern: string;
+    readonly nameIgnoreMatcher: (name: string) => boolean;
+    readonly fullPathMatcher: (path: string) => boolean;
 }
 
 function append(pps: PatternPartBuilder | undefined, pattern: string): PatternPartBuilder {
@@ -30,7 +31,12 @@ function append(pps: PatternPartBuilder | undefined, pattern: string): PatternPa
     }
 }
 
-export function toPathGlob(pattern: string, cwd?: string): PathGlob {
+export interface PathGlobOptions {
+    cwd?: string;
+    nameIgnorePattern?: string;
+}
+
+export function toPathGlob(pattern: string, options?: PathGlobOptions): PathGlob {
     const pathSep = path.sep;
     const parts = pattern.split(pathSep);
     let inBasePath = true;
@@ -58,20 +64,30 @@ export function toPathGlob(pattern: string, cwd?: string): PathGlob {
     let fullPattern = pattern;
     // cannot use path.join here because we would lose leading "/" (or "\" in windows)
     let basePath = baseParts.join(pathSep);
-    if (cwd && !path.isAbsolute(basePath)) {
-        basePath = path.join(cwd, basePath);
-        fullPattern = path.join(cwd, pattern);
+    if (options && options.cwd && !path.isAbsolute(basePath)) {
+        basePath = path.join(options.cwd, basePath);
+        fullPattern = path.join(options.cwd, pattern);
     }
     //use "/" as dir separator for pattern
     //because "\" won't work properly with micromatch
     if (pathSep !== "/") {
         fullPattern = fullPattern.split(pathSep).join("/");
     }
+
+    const fullPathMatcher = myMatcher(fullPattern);
+    let nameIgnoreMatcher: (name: string) => boolean;
+    if (options && options.nameIgnorePattern) {
+        nameIgnoreMatcher = myMatcher(options.nameIgnorePattern);
+    } else {
+        nameIgnoreMatcher = (_) => false;
+    }
+
     return {
         basePath: basePath,
         patterns: patternParts,
         hasGlobstar: hasGlobstar,
-        fullPattern: fullPattern,
+        fullPathMatcher: fullPathMatcher,
+        nameIgnoreMatcher: nameIgnoreMatcher
     };
 }
 
@@ -82,4 +98,15 @@ export function myIsMatch(str: string, pattern: string): boolean {
         str = str.replace(/\\/g, "/");
     }
     return mm.isMatch(str, pattern);
+}
+
+export function myMatcher(pattern: string): (str: string) => boolean {
+    const matcher = mm.matcher(pattern);
+    if (path.sep === "\\") {
+        //micromatch doesn't work properly with "\" as directory separator
+        //replace with "/" for matching
+        return (str) => matcher(str.replace(/\\/g, "/"));
+    } else {
+        return matcher;
+    }
 }

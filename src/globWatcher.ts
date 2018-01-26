@@ -77,7 +77,10 @@ class SimpleGlobWatcher implements IGlobWatcher {
                 workspacePath = rootWorkspace.uri.fsPath;
             }
         }
-        this.pathGlob = toPathGlob(watch.pattern, workspacePath);
+        this.pathGlob = toPathGlob(watch.pattern, {
+            cwd: workspacePath,
+            nameIgnorePattern: this.options.ignorePattern,
+        });
     }
 
     public async startWatch() {
@@ -114,7 +117,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         let maxMTime = 0;
         let maxFI: FileInfo | undefined;
 
-        await lsPattern(this.pathGlob, this.options.ignorePattern, (fi) => {
+        await lsPattern(this.pathGlob, (fi) => {
             const mt = fi.stats.mtime.getTime();
             if (mt > maxMTime) {
                 maxMTime = mt;

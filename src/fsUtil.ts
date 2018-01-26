@@ -1,6 +1,6 @@
 import * as fs from "fs";
-import * as path from "path";
-import { PathGlob, PatternParts, myIsMatch } from "./mmUtil";
+import { join } from "path";
+import { PathGlob, PatternParts, myIsMatch, myMatcher } from "./mmUtil";
 
 export interface FileInfo {
     readonly fullPath: string;
@@ -9,9 +9,9 @@ export interface FileInfo {
 export function lsRec(
     dirpath: string,
     onFile: (fi: FileInfo) => void,
-    errorsHandler?: (err: Error) => void,
+    onError?: (err: NodeJS.ErrnoException) => void,
 ): Promise<void> {
-    const onErr = errorsHandler || (() => { });
+    const onErr = onError || (() => { });
     return new Promise<void>((resolve, reject) => {
 
         let pending = 1;
@@ -23,37 +23,36 @@ export function lsRec(
             }
         }
 
-        const onStats = (p: string) => (err: NodeJS.ErrnoException, stats: fs.Stats) => {
+        const onStats = (path: string) => (err: NodeJS.ErrnoException, stats: fs.Stats) => {
             if (err) {
                 onErr(err);
                 decPending();
             } else if (stats.isDirectory()) {
-                fs.readdir(p, onReaddir(p));
+                fs.readdir(path, onReaddir(path));
             } else {
                 onFile({
-                    fullPath: p,
+                    fullPath: path,
                     stats: stats,
                 });
                 decPending();
             }
         };
 
-        const onReaddir = (p: string) => (err: NodeJS.ErrnoException, ns: string[]) => {
+        const onReaddir = (path: string) => (err: NodeJS.ErrnoException, names: string[]) => {
             if (err) {
                 onErr(err);
             } else {
-                const xs = ns.map(n => path.join(p, n));
-                pending += xs.length;
-                for (const x of xs) {
-                    step(x);
+                pending += names.length;
+                for (const name of names) {
+                    step(join(path, name));
                 }
             }
 
             decPending();
         };
 
-        function step(p: string) {
-            fs.stat(p, onStats(p));
+        function step(path: string) {
+            fs.stat(path, onStats(path));
         }
 
         step(dirpath);
@@ -62,7 +61,6 @@ export function lsRec(
 
 export function lsPattern(
     pathGlob: PathGlob,
-    dirnameIgnorePattern: string | undefined,
     onFile: (fi: FileInfo) => void,
     onError?: (err: NodeJS.ErrnoException) => void)
     : Promise<void> {
@@ -80,7 +78,7 @@ export function lsPattern(
             }
         }
 
-        const onStats = (fullPath: string, patternParts: PatternParts | undefined) =>
+        const onStats = (path: string, patternParts: PatternParts | undefined) =>
             (err: NodeJS.ErrnoException, stats: fs.Stats) => {
                 if (err) {
                     onErr(err);
@@ -90,14 +88,14 @@ export function lsPattern(
 
                 if (stats.isDirectory()) {
                     if (patternParts || pathGlob.hasGlobstar) {
-                        fs.readdir(fullPath, onReaddir(fullPath, patternParts));
+                        fs.readdir(path, onReaddir(path, patternParts));
                     } else {
                         decPending();
                     }
                 } else {
-                    if (!patternParts && myIsMatch(fullPath, pathGlob.fullPattern)) {
+                    if (!patternParts && pathGlob.fullPathMatcher(path)) {
                         onFile({
-                            fullPath: fullPath,
+                            fullPath: path,
                             stats: stats,
                         });
                     }
@@ -105,7 +103,7 @@ export function lsPattern(
                 }
             };
 
-        const onReaddir = (fullPath: string, patternParts: PatternParts | undefined) =>
+        const onReaddir = (path: string, patternParts: PatternParts | undefined) =>
             (err: NodeJS.ErrnoException, names: string[]) => {
                 if (err) {
                     onErr(err);
@@ -113,7 +111,7 @@ export function lsPattern(
                     const restParts = patternParts && patternParts.tail;
                     for (const name of names) {
                         let keep: boolean;
-                        if (dirnameIgnorePattern && myIsMatch(name, dirnameIgnorePattern)) {
+                        if (pathGlob.nameIgnoreMatcher(name)) {
                             keep = false;
                         } else if (patternParts) {
                             keep = myIsMatch(name, patternParts.head);
@@ -123,7 +121,7 @@ export function lsPattern(
 
                         if (keep) {
                             pending += 1;
-                            const subPath = path.join(fullPath, name);
+                            const subPath = join(path, name);
                             step(subPath, restParts);
                         }
                     }
@@ -131,8 +129,8 @@ export function lsPattern(
                 decPending();
             };
 
-        function step(fullPath: string, patternParts: PatternParts | undefined) {
-            fs.stat(fullPath, onStats(fullPath, patternParts));
+        function step(path: string, patternParts: PatternParts | undefined) {
+            fs.stat(path, onStats(path, patternParts));
         }
 
         step(pathGlob.basePath, pathGlob.patterns);

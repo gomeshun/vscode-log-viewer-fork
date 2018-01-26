@@ -23,56 +23,50 @@ suite("toPathGlob", () => {
     };
 
     test("simple relative path", () => {
-        const expected: PathGlob = {
-            basePath: "/home/berni/foo",
-            patterns: expectedPatternParts,
-            hasGlobstar: true,
-            fullPattern: "/home/berni/" + samplePattern
-        };
-        const actual = toPathGlob(samplePattern, "/home/berni");
-        assert.deepStrictEqual(expected, actual);
+        const pathGlob = toPathGlob(samplePattern, { cwd: "/home/berni" });
+        assert.equal(pathGlob.basePath, "/home/berni/foo");
+        assert.deepStrictEqual(pathGlob.patterns, expectedPatternParts);
+        assert(pathGlob.hasGlobstar);
     });
 
     test("single dot relative paths", () => {
-        const expected: PathGlob = {
-            basePath: "/home/berni/foo",
-            patterns: expectedPatternParts,
-            hasGlobstar: true,
-            fullPattern: "/home/berni/" + samplePattern
-        };
-        const actual = toPathGlob("./" + samplePattern, "/home/berni/");
-        assert.deepStrictEqual(expected, actual);
+        const pattern = "./" + samplePattern;
+        const pathGlob = toPathGlob(pattern, { cwd: "/home/berni" });
+        assert.equal(pathGlob.basePath, "/home/berni/foo");
+        assert.deepStrictEqual(pathGlob.patterns, expectedPatternParts);
+        assert(pathGlob.hasGlobstar);
     });
 
     test("double dot relative paths", () => {
-        const expected: PathGlob = {
-            basePath: "/home/foo",
-            patterns: expectedPatternParts,
-            hasGlobstar: true,
-            fullPattern: "/home/" + samplePattern
-        };
-        const actual = toPathGlob("../" + samplePattern, "/home/berni");
-        assert.deepStrictEqual(expected, actual);
+        const pattern = "../" + samplePattern;
+        const pathGlob = toPathGlob(pattern, { cwd: "/home/berni" });
+        assert.equal(pathGlob.basePath, "/home/foo");
+        assert.deepStrictEqual(pathGlob.patterns, expectedPatternParts);
+        assert(pathGlob.hasGlobstar);
     });
 
     test("absolute paths", () => {
-        const expected: PathGlob = {
-            basePath: "/home/berni/foo",
-            patterns: expectedPatternParts,
-            hasGlobstar: true,
-            fullPattern: "/home/berni/" + samplePattern
-        };
-        const actualNoCwd = toPathGlob("/home/berni/" + samplePattern, undefined);
-        assert.deepStrictEqual(expected, actualNoCwd);
-        const actualCwd = toPathGlob("/home/berni/" + samplePattern, "/other/dir");
-        assert.deepStrictEqual(expected, actualCwd);
+        const pattern = "/home/berni/" + samplePattern;
+        {
+            const pathGlobNoCwd = toPathGlob(pattern);
+            assert.equal(pathGlobNoCwd.basePath, "/home/berni/foo");
+            assert.deepStrictEqual(pathGlobNoCwd.patterns, expectedPatternParts);
+            assert(pathGlobNoCwd.hasGlobstar);
+        }
+
+        {
+            const pathGlobCwd = toPathGlob(pattern, { cwd: "/other/dir" });
+            assert.equal(pathGlobCwd.basePath, "/home/berni/foo");
+            assert.deepStrictEqual(pathGlobCwd.patterns, expectedPatternParts);
+            assert(pathGlobCwd.hasGlobstar);
+        }
     });
 });
 
 suite("lsPattern", () => {
     test("terminates on invalid path", async () => {
         const pg = toPathGlob("/notexisting/path");
-        await assertTerminates(lsPattern(pg, undefined, (fi) => { }, (err) => { }));
+        await assertTerminates(lsPattern(pg, (fi) => { }, (err) => { }));
     });
 
     test("node_modules/**/*.d.ts", async () => {
@@ -97,7 +91,7 @@ suite("lsPattern", () => {
 
         const foundFiles: string[] = [];
 
-        const lsPatternPromise = lsPattern(pg, undefined,
+        const lsPatternPromise = lsPattern(pg,
             (fi) => {
                 foundFiles.push(fi.fullPath);
             },
