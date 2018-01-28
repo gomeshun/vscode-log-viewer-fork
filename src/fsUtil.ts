@@ -110,20 +110,15 @@ export function lsPattern(
                 } else {
                     const restParts = patternParts && patternParts.tail;
                     for (const name of names) {
-                        let keep: boolean;
                         if (pathGlob.nameIgnoreMatcher(name)) {
-                            keep = false;
-                        } else if (patternParts) {
-                            keep = myIsMatch(name, patternParts.head);
-                        } else {
-                            keep = true;
+                            continue;
+                        } else if (patternParts && !myIsMatch(name, patternParts.head)) {
+                            continue;
                         }
 
-                        if (keep) {
-                            pending += 1;
-                            const subPath = join(path, name);
-                            step(subPath, restParts);
-                        }
+                        pending += 1;
+                        const subPath = join(path, name);
+                        step(subPath, restParts);
                     }
                 }
                 decPending();
