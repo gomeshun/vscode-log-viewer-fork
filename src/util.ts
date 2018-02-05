@@ -22,8 +22,8 @@ export async function delay(ms: number): Promise<void> {
 
 export class Deferred<T> {
     public readonly promise: Promise<T>;
-    private _resolve: (x: T) => void;
-    private _reject: (reason?: any) => void;
+    private _resolve!: (x: T) => void;
+    private _reject!: (reason?: any) => void;
 
     public get resolve() {
         return this._resolve;
