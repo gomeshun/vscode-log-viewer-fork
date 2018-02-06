@@ -99,8 +99,8 @@ suite("lsPattern", () => {
                 assert.fail(err.toString());
             });
 
-        await assertTerminates(lsPatternPromise, 500);
-        await assertTerminates(lsRecPromise, 500);
+        await assertTerminates(lsPatternPromise, 500, "lsPatternPromise < 500ms");
+        await assertTerminates(lsRecPromise, 500, "lsRecPromise < 500ms");
 
         assert(foundFiles.length);
 
