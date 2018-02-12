@@ -36,7 +36,7 @@
             "outFiles": [
                 "${workspaceRoot}/out/src/**/*.js"
             ],
-            "preLaunchTask": "build"
+            "preLaunchTask": "watch"
         },
         {
             "name": "Launch Tests",
@@ -52,7 +52,7 @@
             "outFiles": [
                 "${workspaceRoot}/out/**/*.js"
             ],
-            "preLaunchTask": "build"
+            "preLaunchTask": "watch"
         },
         {
             "name": "Launch vscodefree Tests",
@@ -73,7 +73,7 @@
                 "${workspaceRoot}/out/**/*.js"
             ],
             "internalConsoleOptions": "openOnSessionStart",
-            "preLaunchTask": "build"
+            "preLaunchTask": "watch"
         }
     ]
 }
