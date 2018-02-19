@@ -70,15 +70,8 @@ class SimpleGlobWatcher implements IGlobWatcher {
 
     constructor(watch: Watch) {
         this.options = getEffectiveWatchOptions(watch);
-        let workspacePath: string | undefined;
-        if (vscode.workspace.workspaceFolders) {
-            const rootWorkspace = vscode.workspace.workspaceFolders[0];
-            if (rootWorkspace) {
-                workspacePath = rootWorkspace.uri.fsPath;
-            }
-        }
         this.pathGlob = toPathGlob(watch.pattern, {
-            cwd: workspacePath,
+            cwd: vscode.workspace.rootPath,
             nameIgnorePattern: this.options.ignorePattern,
         });
     }
