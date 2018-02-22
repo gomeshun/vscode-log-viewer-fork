@@ -8,7 +8,7 @@ export const MaxRange = new vscode.Range(
 let outputChannel: vscode.OutputChannel;
 export function log(x: any) {
     if (!outputChannel) {
-        outputChannel = vscode.window.createOutputChannel("Extension Output");
+        outputChannel = vscode.window.createOutputChannel("log-viewer");
         outputChannel.show();
     }
     if (typeof x === "string") {

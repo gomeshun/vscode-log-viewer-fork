@@ -69,6 +69,9 @@ class SimpleGlobWatcher implements IGlobWatcher {
     }
 
     constructor(watch: Watch) {
+        this.fileTick = this.fileTick.bind(this);
+        this.globTick = this.globTick.bind(this);
+
         this.options = getEffectiveWatchOptions(watch);
         this.pathGlob = toPathGlob(watch.pattern, {
             cwd: vscode.workspace.rootPath,
@@ -102,7 +105,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
             }
         }
 
-        this.fileTimer = setTimeout(() => this.fileTick(), this.options.fileCheckInterval);
+        this.fileTimer = setTimeout(this.fileTick, this.options.fileCheckInterval);
     }
 
     private async globTick() {
@@ -143,7 +146,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
             }
         }
 
-        this.globTimer = setTimeout(() => this.globTick(), this.options.fileListInterval);
+        this.globTimer = setTimeout(this.globTick, this.options.fileListInterval);
     }
 
     public dispose() {

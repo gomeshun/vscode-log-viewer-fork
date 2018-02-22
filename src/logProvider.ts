@@ -3,6 +3,7 @@ import * as fs from "fs-extra";
 import { StringDecoder } from "string_decoder";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 import { fromLogUri } from "./logUri";
+import { log } from "./vscodeUtil";
 
 const decoder = new StringDecoder("utf8");
 
@@ -63,12 +64,14 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         this._onDidChange.fire(uri);
     }
 
-    private async watchUri(uri: vscode.Uri): Promise<WatchState> {
-        const uriStr = uri.toString();
+    private async watchUri(_uri: vscode.Uri): Promise<WatchState> {
+        const uriStr = _uri.toString();
         const foundState = this._watchedUris.get(uriStr);
         if (foundState) {
             return foundState;
         }
+        // copy (TEMP to test something)
+        const uri = _uri.with({});
         const w = fromLogUri(uri);
         const newState = {
             watcher: new GlobWatcher(w)
