@@ -15,8 +15,12 @@
         },
         {
             "label": "watch",
-            "type": "npm",
-            "script": "watch",
+            "type": "shell",
+            "command": "yarn",
+            "args": [
+                "run",
+                "watch"
+            ],
             "group": {
                 "kind": "build",
                 "isDefault": true
@@ -28,15 +32,24 @@
         },
         {
             "label": "build",
-            "type": "npm",
-            "script": "build",
+            "type": "shell",
+            "command": "yarn",
+            "args": [
+                "run",
+                "build"
+            ],
             "problemMatcher": [
                 "$tsc"
             ]
         },
         {
-            "type": "npm",
-            "script": "test:vscodefree",
+            "label": "test:vscodefree",
+            "type": "shell",
+            "command": "clear && yarn",
+            "args": [
+                "run",
+                "test:vscodefree"
+            ],
             "problemMatcher": []
         },
     ]

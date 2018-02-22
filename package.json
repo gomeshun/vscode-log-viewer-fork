@@ -155,14 +155,14 @@
     },
     "dependencies": {
         "fs-extra": "^5.0.0",
-        "micromatch": "^3.1.5"
+        "micromatch": "^3.1.8"
     },
     "devDependencies": {
         "@types/fs-extra": "^5.0.0",
         "@types/micromatch": "^3.1.0",
         "@types/mocha": "^2.2.48",
         "@types/node": "^8.9.3",
-        "mocha": "^5.0.0",
+        "mocha": "^5.0.1",
         "typescript": "^2.7.1",
         "vscode": "^1.1.10"
     }

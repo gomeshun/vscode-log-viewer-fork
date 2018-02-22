@@ -1,6 +1,6 @@
 # ref https://gitlab.com/gitlab-org/gitlab-ci-yml/blob/master/Nodejs.gitlab-ci.yml
 
-image: node:latest
+image: node:8
 
 cache:
   paths:
@@ -8,6 +8,6 @@ cache:
 
 test:
   script:
-   - npm install --unsafe-perm
-   - npm run vscode:prepublish
-   - npm run test:vscodefree
+   - yarn install
+   - yarn run build
+   - yarn run test:vscodefree
