@@ -1,5 +1,9 @@
 # Change Log
 
+## [0.3.1]
+- Small performance improvements
+- Denpendency updates
+
 ## [0.3.0]
 - Relative paths support
 
