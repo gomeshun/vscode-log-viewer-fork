@@ -154,6 +154,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
             if (_followTail) {
                 focusTail(editor);
             }
+            setWatchingInfo(editor.document.uri);
         } else {
             for (const item of statusBarItems) {
                 item.hide();
