@@ -8,7 +8,7 @@ Log file viewer.
     * Absolute or relative to workspace
     * Supports windows UNC paths
 * Clear log view (without modifying the file)
-* Follow log tail
+* Automatically follow and unfollow tail based on scroll position
 * Support for large log files (only loads last 64KB)
 * Log highlighting (log4net)
 

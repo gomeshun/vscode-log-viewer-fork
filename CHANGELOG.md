@@ -1,5 +1,10 @@
 # Change Log
 
+## [0.4.0]
+- Automatically follow and unfollow tail based on scroll position
+
+  Requires VS Code 1.22
+
 ## [0.3.1]
 - Small performance improvements
 - Denpendency updates
