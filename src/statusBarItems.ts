@@ -9,7 +9,7 @@ const clearCmd = "logviewer.clearLogView";
 const resetCmd = "logviewer.resetLogView";
 const openCurrentFileCmd = "logviewer.openCurrentFile";
 
-let followTail = true;
+let _followTail = true;
 
 function focusTail(editor: vscode.TextEditor) {
     const lastLineRange = editor.document.lineAt(editor.document.lineCount - 1).range;
@@ -17,7 +17,7 @@ function focusTail(editor: vscode.TextEditor) {
 }
 
 function getFollowTailText() {
-    return followTail ? "$(flame) Don't Follow Tail" : "$(pulse) Follow Tail";
+    return _followTail ? "$(flame) Don't Follow Tail" : "$(pulse) Follow Tail";
 }
 
 let statusBarItemPriority = 0;
@@ -69,15 +69,37 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     followTailItem.command = toggleFollowTailCmd;
     followTailItem.text = getFollowTailText();
 
+    function setFollowTail(followTail: boolean) {
+        if (followTail === _followTail) {
+            return;
+        }
+        _followTail = followTail;
+        followTailItem.text = getFollowTailText();
+        if (_followTail && vscode.window.activeTextEditor) {
+            focusTail(vscode.window.activeTextEditor);
+        }
+    }
+
     subs.push(
         vscode.commands.registerCommand(toggleFollowTailCmd, () => {
-            followTail = !followTail;
-            followTailItem.text = getFollowTailText();
-            if (followTail && vscode.window.activeTextEditor) {
-                focusTail(vscode.window.activeTextEditor);
-            }
+            setFollowTail(!_followTail);
         })
     );
+
+    subs.push(vscode.window.onDidChangeTextEditorVisibleRanges(e => {
+        if (e.textEditor !== vscode.window.activeTextEditor) {
+            return;
+        }
+        if (e.visibleRanges.length) {
+            const lastLine = e.visibleRanges[e.visibleRanges.length - 1].end.line;
+            const lastDocLine = e.textEditor.document.lineCount - 1;
+            if (lastLine < lastDocLine) {
+                setFollowTail(false);
+            } else {
+                setFollowTail(true);
+            }
+        }
+    }));
 
     //reset
 
@@ -129,7 +151,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
             for (const item of statusBarItems) {
                 item.show();
             }
-            if (followTail) {
+            if (_followTail) {
                 focusTail(editor);
             }
         } else {
@@ -144,7 +166,6 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     subs.push(
         vscode.window.onDidChangeActiveTextEditor(editor => {
             checkShow(editor);
-            setWatchingInfo(editor.document.uri);
         })
     );
 
@@ -157,7 +178,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
 
             if (editor.document.uri.toString() === uri.toString()) {
                 setWatchingInfo(uri);
-                if (followTail) {
+                if (_followTail) {
                     focusTail(editor);
                 }
             }

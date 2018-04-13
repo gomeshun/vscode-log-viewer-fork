@@ -10,7 +10,7 @@
         "url": "https://gitlab.com/berublan/vscode-log-viewer"
     },
     "engines": {
-        "vscode": "^1.15.0"
+        "vscode": "^1.22.0"
     },
     "categories": [
         "Other"
