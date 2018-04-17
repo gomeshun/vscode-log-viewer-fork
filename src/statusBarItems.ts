@@ -9,22 +9,91 @@ const clearCmd = "logviewer.clearLogView";
 const resetCmd = "logviewer.resetLogView";
 const openCurrentFileCmd = "logviewer.openCurrentFile";
 
-let _followTail = true;
-
-function focusTail(editor: vscode.TextEditor) {
-    const lastLineRange = editor.document.lineAt(editor.document.lineCount - 1).range;
-    editor.revealRange(lastLineRange);
+interface StatusBarComponent {
+    show(): void;
+    hide(): void;
 }
 
-function getFollowTailText() {
-    return _followTail ? "$(flame) Don't Follow Tail" : "$(pulse) Follow Tail";
+let _statusBarItemPriority = 0;
+interface SimpleStatusBarComponentProps {
+    command: string;
+    onCommand: () => void;
+    text: string;
+    tooltip?: string;
 }
+function simpleStatusBarComponent(
+    subs: vscode.Disposable[],
+    props: SimpleStatusBarComponentProps): vscode.StatusBarItem {
 
-let statusBarItemPriority = 0;
-function createStatusBarItem() {
-    const item = vscode.window.createStatusBarItem(undefined, statusBarItemPriority);
-    statusBarItemPriority++;
+    const item = vscode.window.createStatusBarItem(undefined, _statusBarItemPriority++);
+    subs.push(item);
+    item.command = props.command;
+    item.text = props.text;
+    if (props.tooltip) {
+        item.tooltip = props.tooltip;
+    }
+    subs.push(vscode.commands.registerCommand(props.command, props.onCommand));
     return item;
+}
+
+class FollowTailStatusBarComponent implements StatusBarComponent {
+    private followTail = true;
+    private readonly item: vscode.StatusBarItem;
+    constructor(subs: vscode.Disposable[], commandName: string) {
+        this.onCommand = this.onCommand.bind(this);
+        this.onDidChangeTextEditorVisibleRanges = this.onDidChangeTextEditorVisibleRanges.bind(this);
+
+        this.item = vscode.window.createStatusBarItem(undefined, _statusBarItemPriority++);
+        subs.push(this.item);
+        this.item.command = commandName;
+        subs.push(vscode.commands.registerCommand(commandName, this.onCommand));
+        subs.push(vscode.window.onDidChangeTextEditorVisibleRanges(this.onDidChangeTextEditorVisibleRanges));
+    }
+
+    public show(): void {
+        this.refresh();
+        this.item.show();
+    }
+    public hide(): void {
+        this.item.hide();
+    }
+
+    public refresh() {
+        this.item.text = this.followTail ? "$(flame) Don't Follow Tail" : "$(pulse) Follow Tail";
+
+        if (this.followTail && vscode.window.activeTextEditor) {
+            const editor = vscode.window.activeTextEditor;
+            const lastLineRange = editor.document.lineAt(editor.document.lineCount - 1).range;
+            editor.revealRange(lastLineRange);
+        }
+    }
+
+    private setFollowTail(value: boolean) {
+        if (value === this.followTail) {
+            return;
+        }
+        this.followTail = value;
+        this.refresh();
+    }
+
+    private onCommand() {
+        this.setFollowTail(!this.followTail);
+    }
+
+    private onDidChangeTextEditorVisibleRanges(e: vscode.TextEditorVisibleRangesChangeEvent) {
+        if (e.textEditor !== vscode.window.activeTextEditor) {
+            return;
+        }
+        if (e.visibleRanges.length) {
+            const lastLine = e.visibleRanges[e.visibleRanges.length - 1].end.line;
+            const lastDocLine = e.textEditor.document.lineCount - 1;
+            if (lastLine < lastDocLine) {
+                this.setFollowTail(false);
+            } else {
+                this.setFollowTail(true);
+            }
+        }
+    }
 }
 
 //icons in https://octicons.github.com/
@@ -32,10 +101,6 @@ function createStatusBarItem() {
 export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
 
     //watchings
-
-    const watchingInfoItem = createStatusBarItem();
-    watchingInfoItem.command = openCurrentFileCmd;
-    subs.push(watchingInfoItem);
 
     function setWatchingInfo(uri: vscode.Uri) {
         const state = logProvider.get(uri);
@@ -48,8 +113,11 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
         }
     }
 
-    subs.push(
-        vscode.commands.registerCommand(openCurrentFileCmd, async () => {
+    const watchingInfoItem = simpleStatusBarComponent(subs, {
+        command: openCurrentFileCmd,
+        text: "",
+        tooltip: "",
+        onCommand: async () => {
             const activeEditor = vscode.window.activeTextEditor;
             if (!activeEditor) { return; }
             const logUri = activeEditor.document.uri;
@@ -59,57 +127,19 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
                 const doc = await vscode.workspace.openTextDocument(state.lastFileName);
                 const _ = await vscode.window.showTextDocument(doc);
             }
-        })
-    );
+        }
+    });
 
     //follow tail
 
-    const followTailItem = createStatusBarItem();
-    subs.push(followTailItem);
-    followTailItem.command = toggleFollowTailCmd;
-    followTailItem.text = getFollowTailText();
-
-    function setFollowTail(followTail: boolean) {
-        if (followTail === _followTail) {
-            return;
-        }
-        _followTail = followTail;
-        followTailItem.text = getFollowTailText();
-        if (_followTail && vscode.window.activeTextEditor) {
-            focusTail(vscode.window.activeTextEditor);
-        }
-    }
-
-    subs.push(
-        vscode.commands.registerCommand(toggleFollowTailCmd, () => {
-            setFollowTail(!_followTail);
-        })
-    );
-
-    subs.push(vscode.window.onDidChangeTextEditorVisibleRanges(e => {
-        if (e.textEditor !== vscode.window.activeTextEditor) {
-            return;
-        }
-        if (e.visibleRanges.length) {
-            const lastLine = e.visibleRanges[e.visibleRanges.length - 1].end.line;
-            const lastDocLine = e.textEditor.document.lineCount - 1;
-            if (lastLine < lastDocLine) {
-                setFollowTail(false);
-            } else {
-                setFollowTail(true);
-            }
-        }
-    }));
+    const followTailComponent = new FollowTailStatusBarComponent(subs, toggleFollowTailCmd);
 
     //reset
 
-    const resetItem = createStatusBarItem();
-    subs.push(resetItem);
-    resetItem.command = resetCmd;
-    resetItem.text = "$(history) Reset";
-
-    subs.push(
-        vscode.commands.registerCommand(resetCmd, async () => {
+    const resetItem = simpleStatusBarComponent(subs, {
+        command: resetCmd,
+        text: "$(history) Reset",
+        onCommand: async () => {
             if (vscode.window.activeTextEditor) {
                 const uri = vscode.window.activeTextEditor.document.uri;
                 const state = logProvider.get(uri);
@@ -118,18 +148,15 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
                     logProvider.reload(uri);
                 }
             }
-        })
-    );
+        }
+    });
 
     //clear
 
-    const clearItem = createStatusBarItem();
-    subs.push(clearItem);
-    clearItem.command = clearCmd;
-    clearItem.text = "$(x) Clear";
-
-    subs.push(
-        vscode.commands.registerCommand(clearCmd, async () => {
+    const clearItem = simpleStatusBarComponent(subs, {
+        command: clearCmd,
+        text: "$(x) Clear",
+        onCommand: async () => {
             if (vscode.window.activeTextEditor) {
                 const uri = vscode.window.activeTextEditor.document.uri;
                 const state = logProvider.get(uri);
@@ -139,20 +166,17 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
                     logProvider.reload(uri);
                 }
             }
-        })
-    );
+        }
+    });
 
     //common
 
-    const statusBarItems: vscode.StatusBarItem[] = [followTailItem, clearItem, resetItem, watchingInfoItem];
+    const statusBarItems: StatusBarComponent[] = [followTailComponent, clearItem, resetItem, watchingInfoItem];
 
     function checkShow(editor: vscode.TextEditor | undefined) {
         if (editor && editor.document.uri.scheme === "log") {
             for (const item of statusBarItems) {
                 item.show();
-            }
-            if (_followTail) {
-                focusTail(editor);
             }
             setWatchingInfo(editor.document.uri);
         } else {
@@ -164,11 +188,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
 
     checkShow(vscode.window.activeTextEditor);
 
-    subs.push(
-        vscode.window.onDidChangeActiveTextEditor(editor => {
-            checkShow(editor);
-        })
-    );
+    subs.push(vscode.window.onDidChangeActiveTextEditor(checkShow));
 
     subs.push(
         logProvider.onDidChange(uri => {
@@ -176,12 +196,9 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
             if (!editor) {
                 return;
             }
-
             if (editor.document.uri.toString() === uri.toString()) {
                 setWatchingInfo(uri);
-                if (_followTail) {
-                    focusTail(editor);
-                }
+                followTailComponent.refresh();
             }
         })
     );
