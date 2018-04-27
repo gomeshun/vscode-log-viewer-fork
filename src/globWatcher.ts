@@ -6,7 +6,7 @@ import { PathGlob, toPathGlob } from "./mmUtil";
 import { Watch } from "./logUri";
 
 export interface GlobChange {
-    readonly filename: string;
+    readonly filename: string | undefined;
 }
 
 export interface IGlobWatcherConstructor {
@@ -53,7 +53,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
 
     private readonly _onChange = new vscode.EventEmitter<GlobChange>();
 
-    private lastFile: FileInfo | null = null;
+    private lastFile: FileInfo | undefined;
     private readonly pathGlob: PathGlob;
 
     public get onChange(): vscode.Event<GlobChange> {
@@ -97,10 +97,9 @@ class SimpleGlobWatcher implements IGlobWatcher {
             } catch (err) {
                 // tslint:disable-next-line:no-console
                 console.error(err);
-                const file = this.lastFile.fullPath;
-                this.lastFile = null;
+                this.lastFile = undefined;
                 this._onChange.fire({
-                    filename: file,
+                    filename: undefined,
                 });
             }
         }
@@ -138,10 +137,9 @@ class SimpleGlobWatcher implements IGlobWatcher {
             }
         } else {
             if (this.lastFile) {
-                const file = this.lastFile.fullPath;
-                this.lastFile = null;
+                this.lastFile = undefined;
                 this._onChange.fire({
-                    filename: file,
+                    filename: undefined,
                 });
             }
         }

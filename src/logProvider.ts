@@ -64,14 +64,12 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         this._onDidChange.fire(uri);
     }
 
-    private async watchUri(_uri: vscode.Uri): Promise<WatchState> {
-        const uriStr = _uri.toString();
+    private async watchUri(uri: vscode.Uri): Promise<WatchState> {
+        const uriStr = uri.toString();
         const foundState = this._watchedUris.get(uriStr);
         if (foundState) {
             return foundState;
         }
-        // copy (TEMP to test something)
-        const uri = _uri.with({});
         const w = fromLogUri(uri);
         const newState = {
             watcher: new GlobWatcher(w)
@@ -91,7 +89,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         return this._onDidChange.event;
     }
 
-    private checkLastFileChanged(state: WatchState, file: string) {
+    private checkLastFileChanged(state: WatchState, file: string | undefined) {
         if (file !== state.lastFileName) {
             state.lastFileName = file;
             state.offset = undefined;
