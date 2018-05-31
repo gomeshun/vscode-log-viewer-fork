@@ -37,8 +37,12 @@ export interface PathGlobOptions {
 }
 
 export function toPathGlob(pattern: string, options?: PathGlobOptions): PathGlob {
-    const pathSep = path.sep;
-    const parts = pattern.split(pathSep);
+    let pathSplit: string | RegExp = path.sep;
+    if (pathSplit === "\\") {
+        // both in windows
+        pathSplit = /[\/\\]/;
+    }
+    const parts = pattern.split(pathSplit);
     let inBasePath = true;
     const baseParts: string[] = [];
     let patternParts: PatternPartBuilder | undefined;
@@ -63,15 +67,15 @@ export function toPathGlob(pattern: string, options?: PathGlobOptions): PathGlob
 
     let fullPattern = pattern;
     // cannot use path.join here because we would lose leading "/" (or "\" in windows)
-    let basePath = baseParts.join(pathSep);
+    let basePath = baseParts.join(path.sep);
     if (options && options.cwd && !path.isAbsolute(basePath)) {
         basePath = path.join(options.cwd, basePath);
         fullPattern = path.join(options.cwd, pattern);
     }
     //use "/" as dir separator for pattern
     //because "\" won't work properly with micromatch
-    if (pathSep !== "/") {
-        fullPattern = fullPattern.split(pathSep).join("/");
+    if (pathSplit !== "/") {
+        fullPattern = fullPattern.split(pathSplit).join("/");
     }
 
     const fullPathMatcher = myMatcher(fullPattern);
