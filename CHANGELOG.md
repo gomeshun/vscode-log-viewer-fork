@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.4.2]
+- Fix handling "/" as a path separator in patterns in windows
+
 ## [0.4.0]
 - Automatically follow and unfollow tail based on scroll position
 
