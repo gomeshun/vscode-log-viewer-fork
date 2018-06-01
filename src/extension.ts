@@ -6,10 +6,13 @@ import { LogProvider } from "./logProvider";
 import * as logExplorer from "./logExplorer";
 import * as statusBarItems from "./statusBarItems";
 import * as logMock from "./logMock";
+import { main } from "./rgUtil";
 
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
+
+    main();
 
     const logProvider = new LogProvider();
 
@@ -30,9 +33,10 @@ export function activate(context: vscode.ExtensionContext) {
 
     logExplorer.register(logProvider, context.subscriptions);
 
-    if (context.extensionPath === "/home/berni/Documentos/src/log-viewer") {
-        logMock.start();
-    }
+    // if (context.extensionPath === "/home/berni/Documentos/src/log-viewer") {
+    //     logMock.start();
+    // }
+
 }
 
 // this method is called when your extension is deactivated
