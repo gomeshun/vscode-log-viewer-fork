@@ -12,33 +12,11 @@ async function getRgPath(): Promise<string | undefined> {
     return fullPath;
 }
 
-let _rgPath: string | undefined | null;
 
-export async function checkRgPath() {
-    const err = () => { throw new Error("could not find rg"); };
-
-    if (typeof _rgPath === "string") {
-        return;
-    }
-
-    if (_rgPath === null) {
-        return err();
-    }
-
-    _rgPath = await getRgPath();
-    if (!_rgPath) {
-        _rgPath = null;
-        err();
-    }
-}
-
-export async function rg(basePath: string, pattern: string): Promise<string[]> {
-    if (typeof _rgPath !== "string") {
-        await checkRgPath();
-    }
+function rg(rgPath: string, basePath: string, pattern: string): Promise<string[]> {
     return new Promise<string[]>((res, rej) => {
         const matches: string[] = [];
-        const proc = spawn(_rgPath!, [
+        const proc = spawn(rgPath, [
             basePath,
             "--files",
             "-g",
@@ -63,7 +41,11 @@ export async function rg(basePath: string, pattern: string): Promise<string[]> {
 }
 
 export async function main() {
+    const rgPath = await getRgPath();
+    if (!rgPath) {
+        throw new Error("rg binary not found");
+    }
     // '.' --files -g '**/views/{git,no}*/**/*.json'
-    const matches = await rg("/home/berni", "**/views/{git,no}*/**/*.json");
+    const matches = await rg(rgPath, "/home/berni", "**/views/{git,no}*/**/*.json");
     const k = 1;
 }
