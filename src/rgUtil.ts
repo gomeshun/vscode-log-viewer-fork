@@ -1,21 +1,22 @@
 import * as vscode from "vscode";
-import { lsPattern } from "./fsUtil";
-import { toPathGlob } from "./mmUtil";
+import { lsRec, FileInfo } from "./fsUtil";
 import { spawn } from "child_process";
+import * as path from "path";
+import * as fs from "fs";
 
 async function getRgPath(): Promise<string | undefined> {
     let fullPath;
-    await lsPattern(toPathGlob("**/rg", { cwd: vscode.env.appRoot }),
+    await lsRec(vscode.env.appRoot,
         f => {
-            fullPath = f.fullPath;
+            if (path.basename(f.fullPath) === "rg") {
+                fullPath = f.fullPath;
+            }
         });
     return fullPath;
 }
 
-
-function rg(rgPath: string, basePath: string, pattern: string): Promise<string[]> {
-    return new Promise<string[]>((res, rej) => {
-        const matches: string[] = [];
+function rg(rgPath: string, basePath: string, pattern: string, online: (line: string) => void): Promise<void> {
+    return new Promise<void>((res, rej) => {
         const proc = spawn(rgPath, [
             basePath,
             "--files",
@@ -27,7 +28,7 @@ function rg(rgPath: string, basePath: string, pattern: string): Promise<string[]
             const lines = x.toString().split(/\r?\n/);
             for (const line of lines) {
                 if (line) {
-                    matches.push(line);
+                    online(line);
                 }
             }
         });
@@ -35,7 +36,46 @@ function rg(rgPath: string, basePath: string, pattern: string): Promise<string[]
             rej(x.toString());
         });
         proc.on("exit", (code, signal) => {
-            res(matches);
+            res();
+        });
+    });
+}
+
+function rgInfos(
+    rgPath: string, basePath: string, pattern: string,
+    onfile: (fi: FileInfo) => void)
+    : Promise<void> {
+
+    return new Promise<void>((res, rej) => {
+        let pending = 0;
+        let rejected = false;
+        let done = false;
+        function checkResolve() {
+            if (rejected || !done) {
+                return;
+            }
+            if (pending === 0) {
+                res();
+            }
+        }
+        rg(rgPath, basePath, pattern, (line) => {
+            pending += 1;
+            fs.stat(line, (err, stat) => {
+                pending -= 1;
+                if (err) {
+                    rejected = true;
+                    rej(err);
+                } else {
+                    onfile({
+                        fullPath: line,
+                        stats: stat
+                    });
+                    checkResolve();
+                }
+            });
+        }).then(() => {
+            done = true;
+            checkResolve();
         });
     });
 }
@@ -46,6 +86,7 @@ export async function main() {
         throw new Error("rg binary not found");
     }
     // '.' --files -g '**/views/{git,no}*/**/*.json'
-    const matches = await rg(rgPath, "/home/berni", "**/views/{git,no}*/**/*.json");
+    const matches: FileInfo[] = [];
+    await rgInfos(rgPath, "/home/berni", "**/views/{git,no}*/**/*.json", x => matches.push(x));
     const k = 1;
 }
