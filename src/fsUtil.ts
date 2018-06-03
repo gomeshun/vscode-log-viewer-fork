@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import { join } from "path";
-import { PathGlob, PatternParts, myIsMatch, myMatcher } from "./mmUtil";
+import { PathMatcher, BeforeGlobstarParts, myIsMatch, myMatcher, toPathMatcher } from "./mmUtil";
+import { FsWalker, FsWalkerSubscription, FsWalkerOptions } from "./fsWalker";
 
 export interface FileInfo {
     readonly fullPath: string;
@@ -60,7 +61,7 @@ export function lsRec(
 }
 
 export function lsPattern(
-    pathGlob: PathGlob,
+    pathMatcher: PathMatcher,
     onFile: (fi: FileInfo) => void,
     onError?: (err: NodeJS.ErrnoException) => void)
     : Promise<void> {
@@ -78,7 +79,7 @@ export function lsPattern(
             }
         }
 
-        const onStats = (path: string, patternParts: PatternParts | undefined) =>
+        const onStats = (path: string, patternParts: BeforeGlobstarParts | undefined) =>
             (err: NodeJS.ErrnoException, stats: fs.Stats) => {
                 if (err) {
                     onErr(err);
@@ -87,13 +88,13 @@ export function lsPattern(
                 }
 
                 if (stats.isDirectory()) {
-                    if (patternParts || pathGlob.hasGlobstar) {
+                    if (patternParts || pathMatcher.hasGlobstar) {
                         fs.readdir(path, onReaddir(path, patternParts));
                     } else {
                         decPending();
                     }
                 } else {
-                    if (!patternParts && pathGlob.fullPathMatcher(path)) {
+                    if (!patternParts && pathMatcher.fullPathMatcher(path)) {
                         onFile({
                             fullPath: path,
                             stats: stats,
@@ -103,14 +104,14 @@ export function lsPattern(
                 }
             };
 
-        const onReaddir = (path: string, patternParts: PatternParts | undefined) =>
+        const onReaddir = (path: string, patternParts: BeforeGlobstarParts | undefined) =>
             (err: NodeJS.ErrnoException, names: string[]) => {
                 if (err) {
                     onErr(err);
                 } else {
                     const restParts = patternParts && patternParts.tail;
                     for (const name of names) {
-                        if (pathGlob.nameIgnoreMatcher(name)) {
+                        if (pathMatcher.nameIgnoreMatcher(name)) {
                             continue;
                         } else if (patternParts && !myIsMatch(name, patternParts.head)) {
                             continue;
@@ -124,10 +125,18 @@ export function lsPattern(
                 decPending();
             };
 
-        function step(path: string, patternParts: PatternParts | undefined) {
+        function step(path: string, patternParts: BeforeGlobstarParts | undefined) {
             fs.stat(path, onStats(path, patternParts));
         }
 
-        step(pathGlob.basePath, pathGlob.patterns);
+        step(pathMatcher.basePath, pathMatcher.patterns);
     });
+}
+
+export class MyWalker implements FsWalker {
+    constructor(private readonly pathMatcher: PathMatcher) {
+    }
+    public walk(sub: FsWalkerSubscription): Promise<void> {
+        return lsPattern(this.pathMatcher, sub.onFile, sub.onError);
+    }
 }

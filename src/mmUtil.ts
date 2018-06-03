@@ -1,81 +1,111 @@
 import * as path from "path";
 import * as mm from "micromatch";
 
-interface PatternPartBuilder {
+interface BeforeGlostarPartsBuilder {
     readonly head: string;
-    tail: PatternPartBuilder | undefined;
+    tail: BeforeGlostarPartsBuilder | undefined;
 }
 
-export interface PatternParts {
+export interface BeforeGlobstarParts {
     readonly head: string;
-    readonly tail: PatternParts | undefined;
+    readonly tail: BeforeGlobstarParts | undefined;
 }
 
-export interface PathGlob {
+export interface PathPattern {
     readonly basePath: string;
-    readonly patterns: PatternParts | undefined;
+    readonly pattern: string;
+    readonly beforGlobstarParts: BeforeGlobstarParts | undefined;
     readonly hasGlobstar: boolean;
-    readonly nameIgnoreMatcher: (name: string) => boolean;
-    readonly fullPathMatcher: (path: string) => boolean;
 }
 
-function append(pps: PatternPartBuilder | undefined, pattern: string): PatternPartBuilder {
-    if (!pps) {
+function append(bgp: BeforeGlostarPartsBuilder | undefined, pattern: string): BeforeGlostarPartsBuilder {
+    if (!bgp) {
         return {
             head: pattern,
             tail: undefined,
         };
     } else {
-        pps.tail = append(pps.tail, pattern);
-        return pps;
+        bgp.tail = append(bgp.tail, pattern);
+        return bgp;
     }
 }
 
-export interface PathGlobOptions {
-    cwd?: string;
-    nameIgnorePattern?: string;
-}
-
-export function toPathGlob(pattern: string, options?: PathGlobOptions): PathGlob {
+export function parsePattern(pattern: string): PathPattern {
     let pathSplit: string | RegExp = path.sep;
     if (pathSplit === "\\") {
         // both in windows
         pathSplit = /[\/\\]/;
     }
     const parts = pattern.split(pathSplit);
-    let inBasePath = true;
+
+    let kind: "inBasePath" | "afterGlobstar" | "inPattern" = "inBasePath";
+
     const baseParts: string[] = [];
-    let patternParts: PatternPartBuilder | undefined;
+    const restParts: string[] = [];
+    let beforeGlobstarParts: BeforeGlostarPartsBuilder | undefined;
+
     const basePathOkNodes = ["bos", "eos", "text", "escape", "dot"];
-    let hasGlobstar = false;
     for (const part of parts) {
-        const ast = mm.parse(part) as AstRoot;
-        if (ast.nodes.some(n => n.type === "globstar")) {
-            hasGlobstar = true;
-            break;
-        } else if (inBasePath) {
-            if (ast.nodes.every(n => basePathOkNodes.indexOf(n.type) > -1)) {
-                baseParts.push(part);
-            } else {
-                inBasePath = false;
-                patternParts = append(patternParts, part);
+        if (kind !== "afterGlobstar") {
+            const ast = mm.parse(part) as AstRoot;
+            if (ast.nodes.some(n => n.type === "globstar")) {
+                kind = "afterGlobstar";
+            } else if (kind === "inBasePath" && !ast.nodes.every(n => basePathOkNodes.indexOf(n.type) > -1)) {
+                kind = "inPattern";
             }
-        } else {
-            patternParts = append(patternParts, part);
+        }
+
+        switch (kind) {
+            case "inBasePath":
+                baseParts.push(part);
+                break;
+            case "inPattern":
+                restParts.push(part);
+                beforeGlobstarParts = append(beforeGlobstarParts, part);
+                break;
+            case "afterGlobstar":
+                restParts.push(part);
+                break;
         }
     }
 
-    let fullPattern = pattern;
     // cannot use path.join here because we would lose leading "/" (or "\" in windows)
-    let basePath = baseParts.join(path.sep);
+    const basePath = baseParts.join(path.sep);
+    const pat = restParts.join("/");
+    return {
+        basePath: basePath,
+        beforGlobstarParts: beforeGlobstarParts,
+        pattern: pat,
+        hasGlobstar: kind === "afterGlobstar",
+    };
+}
+
+export interface PathMatcher {
+    readonly basePath: string;
+    readonly patterns: BeforeGlobstarParts | undefined;
+    readonly hasGlobstar: boolean;
+    readonly nameIgnoreMatcher: (name: string) => boolean;
+    readonly fullPathMatcher: (path: string) => boolean;
+}
+
+export interface PathMatcherOptions {
+    cwd?: string;
+    nameIgnorePattern?: string;
+}
+
+export function toPathMatcher(pattern: string, options?: PathMatcherOptions): PathMatcher {
+    const parsed = parsePattern(pattern);
+
+    let basePath = parsed.basePath;
+    let fullPattern = pattern;
     if (options && options.cwd && !path.isAbsolute(basePath)) {
         basePath = path.join(options.cwd, basePath);
         fullPattern = path.join(options.cwd, pattern);
     }
     //use "/" as dir separator for pattern
     //because "\" won't work properly with micromatch
-    if (pathSplit !== "/") {
-        fullPattern = fullPattern.split(pathSplit).join("/");
+    if (path.sep !== "/") {
+        fullPattern = fullPattern.split(path.sep).join("/");
     }
 
     const fullPathMatcher = myMatcher(fullPattern);
@@ -88,8 +118,8 @@ export function toPathGlob(pattern: string, options?: PathGlobOptions): PathGlob
 
     return {
         basePath: basePath,
-        patterns: patternParts,
-        hasGlobstar: hasGlobstar,
+        patterns: parsed.beforGlobstarParts,
+        hasGlobstar: parsed.hasGlobstar,
         fullPathMatcher: fullPathMatcher,
         nameIgnoreMatcher: nameIgnoreMatcher
     };

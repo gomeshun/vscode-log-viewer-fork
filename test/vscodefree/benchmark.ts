@@ -3,7 +3,7 @@ import * as assert from "assert";
 import * as path from "path";
 import { delay } from "../../src/util";
 import { lsPattern, lsRec } from "../../src/fsUtil";
-import { toPathGlob, PathGlob, myIsMatch } from "../../src/mmUtil";
+import { toPathMatcher, PathMatcher, myIsMatch } from "../../src/mmUtil";
 import { performance } from "perf_hooks";
 import * as mm from "micromatch";
 
@@ -25,7 +25,7 @@ async function main() {
     const nodeModulesDir = path.resolve(__dirname, "..", "..", "..", "node_modules");
     // const pattern = path.join(nodeModulesDir, "!(@types)", "**", "*.d.ts");
     const pattern = path.join(nodeModulesDir, "*", "dist", "**", "*");
-    const pg = toPathGlob(pattern);
+    const pg = toPathMatcher(pattern);
 
     const res: string[] = [];
 

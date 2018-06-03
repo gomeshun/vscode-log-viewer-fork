@@ -1,92 +1,118 @@
 import * as vscode from "vscode";
-import { lsRec, FileInfo } from "./fsUtil";
+import { lsRec } from "./fsUtil";
 import { spawn } from "child_process";
 import * as path from "path";
 import * as fs from "fs";
+import { FsWalker, FsWalkerOptions, FsWalkerSubscription } from "./fsWalker";
 
-async function getRgPath(): Promise<string | undefined> {
-    let fullPath;
+export interface FsWalkerOptions {
+    readonly basePath: string;
+    readonly pattern: string;
+    readonly ignorePattern: string;
+}
+
+let _rgPath: string | undefined;
+export async function checkRgPath(): Promise<boolean> {
+    let res = false;
     await lsRec(vscode.env.appRoot,
         f => {
             if (path.basename(f.fullPath) === "rg") {
-                fullPath = f.fullPath;
+                _rgPath = f.fullPath;
+                res = true;
             }
         });
-    return fullPath;
+    return res;
 }
 
-function rg(rgPath: string, basePath: string, pattern: string, online: (line: string) => void): Promise<void> {
+export function rgPathFound(): boolean {
+    return typeof _rgPath === "string";
+}
+
+function rg(
+    rgPath: string, opts: FsWalkerOptions,
+    onLine: (line: string) => void,
+    onError: (err: Error) => void
+): Promise<void> {
     return new Promise<void>((res, rej) => {
-        const proc = spawn(rgPath, [
-            basePath,
+        const args = [
+            opts.basePath,
+            "--no-ignore",
             "--files",
-            "-g",
-            pattern
-        ]);
-        proc.on("error", rej);
+            "--glob",
+            opts.pattern
+        ];
+        if (opts.ignorePattern) {
+            args.push("--glob");
+            args.push("!" + opts.ignorePattern);
+        }
+        const proc = spawn(rgPath, args);
+        proc.on("error", e => {
+            const k = 1;
+            rej(e);
+        });
         proc.stdout.on("data", (x) => {
             const lines = x.toString().split(/\r?\n/);
             for (const line of lines) {
                 if (line) {
-                    online(line);
+                    onLine(line);
                 }
             }
         });
         proc.stderr.on("data", (x) => {
-            rej(x.toString());
+            const errMsg = x.toString();
+            onError(new Error(errMsg));
         });
-        proc.on("exit", (code, signal) => {
+        proc.on("exit", () => {
             res();
         });
     });
 }
 
-function rgInfos(
-    rgPath: string, basePath: string, pattern: string,
-    onfile: (fi: FileInfo) => void)
-    : Promise<void> {
-
-    return new Promise<void>((res, rej) => {
+function rgInfos(rgPath: string, opts: FsWalkerOptions, sub: FsWalkerSubscription): Promise<void> {
+    return new Promise<void>((res) => {
         let pending = 0;
-        let rejected = false;
-        let done = false;
         function checkResolve() {
-            if (rejected || !done) {
-                return;
-            }
             if (pending === 0) {
                 res();
             }
         }
-        rg(rgPath, basePath, pattern, (line) => {
-            pending += 1;
-            fs.stat(line, (err, stat) => {
-                pending -= 1;
-                if (err) {
-                    rejected = true;
-                    rej(err);
-                } else {
-                    onfile({
-                        fullPath: line,
-                        stats: stat
-                    });
+        rg(rgPath, opts,
+            (line) => {
+                pending += 1;
+                fs.stat(line, (err, stat) => {
+                    pending -= 1;
+                    if (err) {
+                        sub.onError(err);
+                    } else {
+                        sub.onFile({
+                            fullPath: line,
+                            stats: stat
+                        });
+                    }
                     checkResolve();
-                }
-            });
-        }).then(() => {
-            done = true;
+                });
+            },
+            sub.onError
+        ).then(() => {
+            checkResolve();
+        }).catch(err => {
+            sub.onError(err);
             checkResolve();
         });
     });
 }
 
-export async function main() {
-    const rgPath = await getRgPath();
-    if (!rgPath) {
-        throw new Error("rg binary not found");
+export class RgWalker implements FsWalker {
+    public readonly rgPath: string;
+    constructor(private readonly opts: FsWalkerOptions) {
+        if (!_rgPath) {
+            throw new Error("Couldn't find rg");
+        } else {
+            this.rgPath = _rgPath;
+        }
     }
-    // '.' --files -g '**/views/{git,no}*/**/*.json'
-    const matches: FileInfo[] = [];
-    await rgInfos(rgPath, "/home/berni", "**/views/{git,no}*/**/*.json", x => matches.push(x));
-    const k = 1;
+    public walk(sub: FsWalkerSubscription)
+        : Promise<void> {
+        return rgInfos(this.rgPath, this.opts, sub);
+    }
 }

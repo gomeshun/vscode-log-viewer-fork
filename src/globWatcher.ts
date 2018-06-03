@@ -1,9 +1,12 @@
 import * as vscode from "vscode";
 import * as fse from "fs-extra";
+import * as path from "path";
 import * as config from "./config";
-import { FileInfo, lsPattern } from "./fsUtil";
-import { PathGlob, toPathGlob } from "./mmUtil";
+import { FileInfo, MyWalker } from "./fsUtil";
+import { toPathMatcher, parsePattern } from "./mmUtil";
 import { Watch } from "./logUri";
+import { FsWalker } from "./fsWalker";
+import { RgWalker, rgPathFound } from "./rgUtil";
 
 export interface GlobChange {
     readonly filename: string | undefined;
@@ -44,9 +47,32 @@ function getEffectiveWatchOptions(watch: Watch): config.WatchOptions {
     return resultOpts;
 }
 
+function getWalker(watch: Watch, ignorePattern: string | undefined): FsWalker {
+    const cwd = vscode.workspace.rootPath;
+    if (!rgPathFound()) {
+        const pathMatcher = toPathMatcher(watch.pattern, {
+            cwd: cwd,
+            nameIgnorePattern: ignorePattern,
+        });
+        return new MyWalker(pathMatcher);
+    } else {
+        const pat = parsePattern(watch.pattern);
+        let basePath = pat.basePath;
+        if (cwd && !path.isAbsolute(basePath)) {
+            basePath = path.join(cwd!, basePath);
+        }
+        return new RgWalker({
+            basePath: basePath,
+            pattern: pat.pattern,
+            ignorePattern: ignorePattern
+        });
+    }
+}
+
 class SimpleGlobWatcher implements IGlobWatcher {
 
     private readonly options: config.WatchOptions;
+    private readonly walker: FsWalker;
 
     private fileTimer: NodeJS.Timer | undefined;
     private globTimer: NodeJS.Timer | undefined;
@@ -54,7 +80,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
     private readonly _onChange = new vscode.EventEmitter<GlobChange>();
 
     private lastFile: FileInfo | undefined;
-    private readonly pathGlob: PathGlob;
 
     public get onChange(): vscode.Event<GlobChange> {
         return this._onChange.event;
@@ -73,10 +98,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         this.globTick = this.globTick.bind(this);
 
         this.options = getEffectiveWatchOptions(watch);
-        this.pathGlob = toPathGlob(watch.pattern, {
-            cwd: vscode.workspace.rootPath,
-            nameIgnorePattern: this.options.ignorePattern,
-        });
+        this.walker = getWalker(watch, this.options.ignorePattern);
     }
 
     public async startWatch() {
@@ -112,13 +134,16 @@ class SimpleGlobWatcher implements IGlobWatcher {
         let maxMTime = 0;
         let maxFI: FileInfo | undefined;
 
-        await lsPattern(this.pathGlob, (fi) => {
-            const mt = fi.stats.mtime.getTime();
-            if (mt > maxMTime) {
-                maxMTime = mt;
-                maxFI = fi;
-            }
-        }, console.error);
+        await this.walker.walk({
+            onFile: (fi) => {
+                const mt = fi.stats.mtime.getTime();
+                if (mt > maxMTime) {
+                    maxMTime = mt;
+                    maxFI = fi;
+                }
+            },
+            onError: console.error
+        });
 
         if (maxFI) {
             let newLastFile = false;
