@@ -74,6 +74,8 @@ class SimpleGlobWatcher implements IGlobWatcher {
     private readonly options: config.WatchOptions;
     private readonly walker: FsWalker;
 
+    private readonly pattern: string;
+
     private fileTimer: NodeJS.Timer | undefined;
     private globTimer: NodeJS.Timer | undefined;
 
@@ -96,6 +98,8 @@ class SimpleGlobWatcher implements IGlobWatcher {
     constructor(watch: Watch) {
         this.fileTick = this.fileTick.bind(this);
         this.globTick = this.globTick.bind(this);
+
+        this.pattern = watch.pattern;
 
         this.options = getEffectiveWatchOptions(watch);
         this.walker = getWalker(watch, this.options.ignorePattern);
@@ -134,6 +138,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         let maxMTime = 0;
         let maxFI: FileInfo | undefined;
 
+        // console.time(this.pattern);
         await this.walker.walk({
             onFile: (fi) => {
                 const mt = fi.stats.mtime.getTime();
@@ -144,6 +149,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
             },
             onError: console.error
         });
+        // console.timeEnd(this.pattern);
 
         if (maxFI) {
             let newLastFile = false;

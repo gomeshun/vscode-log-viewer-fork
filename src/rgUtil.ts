@@ -16,7 +16,8 @@ export async function checkRgPath(): Promise<boolean> {
     let res = false;
     await lsRec(vscode.env.appRoot,
         f => {
-            if (path.basename(f.fullPath) === "rg") {
+            const name = path.basename(f.fullPath);
+            if (name === "rg" || name === "rg.exe") {
                 _rgPath = f.fullPath;
                 res = true;
             }
