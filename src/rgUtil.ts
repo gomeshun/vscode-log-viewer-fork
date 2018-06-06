@@ -48,8 +48,7 @@ function rg(
         }
         const proc = spawn(rgPath, args);
         proc.on("error", e => {
-            const k = 1;
-            rej(e);
+            onError(e);
         });
         proc.stdout.on("data", (x) => {
             const lines = x.toString().split(/\r?\n/);

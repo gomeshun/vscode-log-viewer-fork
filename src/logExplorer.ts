@@ -7,19 +7,11 @@ const openLogResourceCmd = "logviewer.openLogResource";
 const unwatchCmd = "logviewer.unwatchLogResource";
 const unwatchAllCmd = "logviewer.unwatchAll";
 
-interface WatchItem {
-    readonly type: "w";
+interface Item {
     readonly title?: string;
     readonly pattern: string;
     readonly uri: vscode.Uri;
 }
-
-interface UnWatchItem {
-    readonly type: "uw";
-    readonly watchItem: WatchItem;
-}
-
-type Item = WatchItem | UnWatchItem;
 
 class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
@@ -47,50 +39,36 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     }
 
     public getTreeItem(element: Item) {
-        if (element.type === "uw") {
-            const item = new vscode.TreeItem("unwatch");
-            item.command = {
-                command: unwatchCmd,
-                arguments: [element.watchItem.uri.toString()],
-                title: "unwatch",
-                tooltip: "unwatch"
-            };
-            return item;
+        const watching = this.logProvider.has(element.uri);
+        const name = element.title || element.pattern;
+        const item = new vscode.TreeItem(name);
+        if (watching) {
+            item.iconPath = vscode.ThemeIcon.File;
+            item.contextValue = "watching";
         } else {
-            const collapsed = this.logProvider.has(element.uri)
-                ? vscode.TreeItemCollapsibleState.Expanded
-                : undefined;
-            const name = element.title || element.pattern;
-            const item = new vscode.TreeItem(name, collapsed);
-            item.command = {
-                command: openLogResourceCmd,
-                arguments: [element.uri.toString()],
-                title: name,
-                tooltip: name
-            };
-            return item;
+            item.contextValue = undefined;
+            item.iconPath = undefined;
         }
+        item.command = {
+            command: openLogResourceCmd,
+            arguments: [element.uri.toString()],
+            title: name,
+            tooltip: name
+        };
+        return item;
     }
 
     public getChildren(element?: Item): Item[] | undefined {
         if (element === undefined) {
             const watches = config.getWatches();
             return watches.map(w => {
-                const res: WatchItem = {
-                    type: "w",
+                const res: Item = {
                     title: w.title,
                     pattern: w.pattern,
                     uri: toLogUri(w),
                 };
                 return res;
             });
-        } else if (element.type === "w") {
-            if (this.logProvider.has(element.uri)) {
-                return [{
-                    type: "uw",
-                    watchItem: element
-                }];
-            }
         }
     }
 
@@ -118,8 +96,15 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     );
 
     subs.push(
-        vscode.commands.registerCommand(unwatchCmd, (logUri) => {
-            const uri = vscode.Uri.parse(logUri);
+        vscode.commands.registerCommand(unwatchCmd, (x) => {
+            let uri: vscode.Uri;
+            if (typeof x === "string") {
+                uri = vscode.Uri.parse(x);
+            } else if (x.uri instanceof vscode.Uri) {
+                uri = x.uri;
+            } else {
+                return;
+            }
             logProvider.unWatch(uri);
             logExplorer.reload();
         })

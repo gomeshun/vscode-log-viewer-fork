@@ -21,10 +21,34 @@
     "main": "./out/src/extension",
     "contributes": {
         "views": {
-            "explorer": [
+            "log-viewer": [
                 {
                     "id": "logExplorer",
-                    "name": "Log Explorer"
+                    "name": "Watches"
+                }
+            ]
+        },
+        "menus": {
+            "view/title": [
+                {
+                    "command": "logviewer.unwatchAll",
+                    "when": "view == logExplorer",
+                    "group": "navigation"
+                }
+            ],
+            "view/item/context": [
+                {
+                    "command": "logviewer.unwatchLogResource",
+                    "when": "viewItem == watching"
+                }
+            ]
+        },
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "log-viewer",
+                    "title": "Log Viewer",
+                    "icon": "resources/baseline-broken_image-24px.svg"
                 }
             ]
         },
@@ -44,6 +68,10 @@
             {
                 "command": "logviewer.unwatchAll",
                 "title": "Unwatch all"
+            },
+            {
+                "command": "logviewer.unwatchLogResource",
+                "title": "Stop watching"
             },
             {
                 "command": "logviewer.openCurrentFile",
