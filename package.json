@@ -48,7 +48,7 @@
                 {
                     "id": "log-viewer",
                     "title": "Log Viewer",
-                    "icon": "resources/baseline-broken_image-24px.svg"
+                    "icon": "images/baseline-broken_image-24px.svg"
                 }
             ]
         },

@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { LogProvider } from "./logProvider";
 import * as config from "./config";
 import { toLogUri } from "./logUri";
+import * as path from "path";
 
 const openLogResourceCmd = "logviewer.openLogResource";
 const unwatchCmd = "logviewer.unwatchLogResource";
@@ -12,6 +13,11 @@ interface Item {
     readonly pattern: string;
     readonly uri: vscode.Uri;
 }
+
+const eyeIconPath = {
+    light: path.join(__dirname, "..", "..", "images", "light", "baseline-visibility-24px.svg"),
+    dark: path.join(__dirname, "..", "..", "images", "dark", "baseline-visibility-24px.svg"),
+};
 
 class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
@@ -43,11 +49,11 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         const name = element.title || element.pattern;
         const item = new vscode.TreeItem(name);
         if (watching) {
-            item.iconPath = vscode.ThemeIcon.File;
+            item.iconPath = eyeIconPath;
             item.contextValue = "watching";
         } else {
+            item.iconPath = undefined; //vscode.ThemeIcon.File;
             item.contextValue = undefined;
-            item.iconPath = undefined;
         }
         item.command = {
             command: openLogResourceCmd,
