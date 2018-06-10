@@ -18,3 +18,12 @@ export function log(x: any) {
         outputChannel.appendLine(str);
     }
 }
+
+let _devEnv = false;
+export function setDevEnv(val: boolean) {
+    _devEnv = val;
+}
+
+export function isDevEnv() {
+    return _devEnv;
+}

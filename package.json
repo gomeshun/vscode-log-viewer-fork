@@ -144,6 +144,16 @@
                             "default": "(node_modules|.git)"
                         }
                     }
+                },
+                "logViewer.useRg": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Use ripgrep if available"
+                },
+                "logViewer.rgPath": {
+                    "type": "string",
+                    "default": null,
+                    "description": "Path to ripgrep binary (if null the one bundled with vscode will be used)"
                 }
             }
         },

@@ -1,3 +1,4 @@
+// tslint:disable:no-console
 import * as vscode from "vscode";
 import * as fse from "fs-extra";
 import * as path from "path";
@@ -7,6 +8,7 @@ import { toPathMatcher, parsePattern } from "./mmUtil";
 import { Watch } from "./logUri";
 import { FsWalker } from "./fsWalker";
 import { RgWalker, rgPathFound } from "./rgUtil";
+import { isDevEnv } from "./vscodeUtil";
 
 export interface GlobChange {
     readonly filename: string | undefined;
@@ -33,7 +35,7 @@ function getEffectiveWatchOptions(watch: Watch): config.WatchOptions {
     const resultOpts = Object.assign({}, defaulOptions);
 
     const watches = config.getWatches();
-    const globalOpts = config.get("options");
+    const globalOpts = config.getConfig("options");
 
     if (globalOpts) {
         Object.assign(resultOpts, globalOpts);
@@ -49,13 +51,8 @@ function getEffectiveWatchOptions(watch: Watch): config.WatchOptions {
 
 function getWalker(watch: Watch, ignorePattern: string | undefined): FsWalker {
     const cwd = vscode.workspace.rootPath;
-    if (!rgPathFound()) {
-        const pathMatcher = toPathMatcher(watch.pattern, {
-            cwd: cwd,
-            nameIgnorePattern: ignorePattern,
-        });
-        return new MyWalker(pathMatcher);
-    } else {
+    const useRg = config.getConfig("useRg");
+    if (useRg && rgPathFound()) {
         const pat = parsePattern(watch.pattern);
         let basePath = pat.basePath;
         if (cwd && !path.isAbsolute(basePath)) {
@@ -66,6 +63,12 @@ function getWalker(watch: Watch, ignorePattern: string | undefined): FsWalker {
             pattern: pat.pattern,
             ignorePattern: ignorePattern
         });
+    } else {
+        const pathMatcher = toPathMatcher(watch.pattern, {
+            cwd: cwd,
+            nameIgnorePattern: ignorePattern,
+        });
+        return new MyWalker(pathMatcher);
     }
 }
 
@@ -96,9 +99,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
     }
 
     constructor(watch: Watch) {
-        this.fileTick = this.fileTick.bind(this);
-        this.globTick = this.globTick.bind(this);
-
         this.pattern = watch.pattern;
 
         this.options = getEffectiveWatchOptions(watch);
@@ -110,7 +110,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         await this.globTick();
     }
 
-    private async fileTick() {
+    private fileTick = async () => {
         if (this.lastFile) {
             try {
                 const newStat = await fse.stat(this.lastFile.fullPath);
@@ -121,7 +121,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
                     });
                 }
             } catch (err) {
-                // tslint:disable-next-line:no-console
                 console.error(err);
                 this.lastFile = undefined;
                 this._onChange.fire({
@@ -133,12 +132,20 @@ class SimpleGlobWatcher implements IGlobWatcher {
         this.fileTimer = setTimeout(this.fileTick, this.options.fileCheckInterval);
     }
 
-    private async globTick() {
+    private onError = (err: Error) => {
+        if (isDevEnv()) {
+            console.error(err);
+        }
+    }
+
+    private globTick = async () => {
 
         let maxMTime = 0;
         let maxFI: FileInfo | undefined;
 
-        // console.time(this.pattern);
+        if (isDevEnv()) {
+            console.time(this.pattern);
+        }
         await this.walker.walk({
             onFile: (fi) => {
                 const mt = fi.stats.mtime.getTime();
@@ -147,9 +154,11 @@ class SimpleGlobWatcher implements IGlobWatcher {
                     maxFI = fi;
                 }
             },
-            onError: console.error
+            onError: this.onError
         });
-        // console.timeEnd(this.pattern);
+        if (isDevEnv()) {
+            console.timeEnd(this.pattern);
+        }
 
         if (maxFI) {
             let newLastFile = false;

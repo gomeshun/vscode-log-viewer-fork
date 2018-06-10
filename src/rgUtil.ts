@@ -2,8 +2,10 @@ import * as vscode from "vscode";
 import { lsRec } from "./fsUtil";
 import { spawn } from "child_process";
 import * as path from "path";
-import * as fs from "fs";
+import * as fs from "fs-extra";
 import { FsWalker, FsWalkerOptions, FsWalkerSubscription } from "./fsWalker";
+import { isDevEnv } from "./vscodeUtil";
+import { getConfig } from "./config";
 
 export interface FsWalkerOptions {
     readonly basePath: string;
@@ -13,6 +15,26 @@ export interface FsWalkerOptions {
 
 let _rgPath: string | undefined;
 export async function checkRgPath(): Promise<boolean> {
+    const rgPaths = [
+        "node_modules.asar.unpacked/vscode-ripgrep/bin/rg",
+        "extensions/search-rg/node_modules/vscode-ripgrep/bin/rg"
+    ];
+
+    const configRgPath = getConfig("rgPath");
+    if (configRgPath) {
+        rgPaths.push(configRgPath);
+    }
+
+    for (const rgRelPath of rgPaths) {
+        const rgPath = path.join(vscode.env.appRoot, rgRelPath);
+        const exists = await fs.pathExists(rgPath);
+        if (exists) {
+            _rgPath = rgPath;
+            return true;
+        }
+    }
+
+    // fallback
     let res = false;
     await lsRec(vscode.env.appRoot,
         f => {
@@ -59,8 +81,12 @@ function rg(
             }
         });
         proc.stderr.on("data", (x) => {
-            const errMsg = x.toString();
-            onError(new Error(errMsg));
+            // ignore??
+            if (isDevEnv()) {
+                const errMsg = x.toString().trim();
+                // tslint:disable-next-line:no-console
+                console.info(errMsg);
+            }
         });
         proc.on("exit", () => {
             res();

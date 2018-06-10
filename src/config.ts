@@ -16,9 +16,11 @@ export interface WatchOptions {
 interface ConfigTypeMap {
     "watch": WatchConfig[];
     "options": Partial<WatchOptions>;
+    "useRg": boolean;
+    "rgPath": string | null;
 }
 
-export function get<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap[K] | undefined {
+export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap[K] | undefined {
     const conf = vscode.workspace.getConfiguration("logViewer");
     return conf.get<ConfigTypeMap[K]>(name);
 }
@@ -31,7 +33,7 @@ export interface Watch {
 }
 
 export function getWatches(): Watch[] {
-    const xs = get("watch");
+    const xs = getConfig("watch");
     if (!xs) {
         return [];
     } else {
