@@ -11,5 +11,9 @@
 rm *.vsix
 #npm install
 vsce package
+# this doesn't seem to be enough
+# TODO remove from:
+#    Windows: %USERPROFILE%\.vscode\extensions
+#    macOS/Linux: $HOME/.vscode/extensions
 code --uninstall-extension berublan.vscode-log-viewer
 code --install-extension vscode-log-viewer-*.vsix

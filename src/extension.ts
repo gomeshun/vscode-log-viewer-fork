@@ -8,12 +8,14 @@ import * as statusBarItems from "./statusBarItems";
 import * as logMock from "./logMock";
 import { checkRgPath } from "./rgUtil";
 import { setDevEnv, isDevEnv } from "./vscodeUtil";
+import * as path from "path";
 
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
-
-    if (context.extensionPath === "/home/berni/Documentos/src/log-viewer") {
+    // HACK
+    const extDirName = path.basename(context.extensionPath);
+    if (extDirName === "log-viewer" || extDirName === "vscode-log-viewer") {
         setDevEnv(true);
     } else {
         setDevEnv(false);
