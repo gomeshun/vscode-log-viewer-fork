@@ -51,7 +51,7 @@ function getEffectiveWatchOptions(watch: Watch): config.WatchOptions {
 
 function getWalker(watch: Watch, ignorePattern: string | undefined): FsWalker {
     const cwd = vscode.workspace.rootPath;
-    const useRg = config.getConfig("useRg");
+    const useRg = config.getConfig("useRipgrep");
     if (useRg && rgPathFound()) {
         const pat = parsePattern(watch.pattern);
         let basePath = pat.basePath;

@@ -20,7 +20,7 @@ export async function checkRgPath(): Promise<boolean> {
         "extensions/search-rg/node_modules/vscode-ripgrep/bin/rg"
     ];
 
-    const configRgPath = getConfig("rgPath");
+    const configRgPath = getConfig("ripgrepPath");
     if (configRgPath) {
         rgPaths.push(configRgPath);
     }
@@ -60,6 +60,7 @@ function rg(
         const args = [
             opts.basePath,
             "--no-ignore",
+            "--hidden", // this doesn't seem to work
             "--files",
             "--glob",
             opts.pattern
@@ -96,7 +97,7 @@ function rg(
 
 function rgInfos(rgPath: string, opts: FsWalkerOptions, sub: FsWalkerSubscription): Promise<void> {
     return new Promise<void>((res) => {
-        let pending = 0;
+        let pending = 1;
         function checkResolve() {
             if (pending === 0) {
                 res();
@@ -120,8 +121,10 @@ function rgInfos(rgPath: string, opts: FsWalkerOptions, sub: FsWalkerSubscriptio
             },
             sub.onError
         ).then(() => {
+            pending -= 1;
             checkResolve();
         }).catch(err => {
+            pending -= 1;
             sub.onError(err);
             checkResolve();
         });

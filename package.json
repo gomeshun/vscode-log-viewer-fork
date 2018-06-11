@@ -2,7 +2,7 @@
     "name": "vscode-log-viewer",
     "displayName": "Log Viewer",
     "description": "Monitors text log files",
-    "version": "0.4.2",
+    "version": "0.5.0",
     "publisher": "berublan",
     "license": "MIT",
     "repository": {
@@ -15,6 +15,13 @@
     "categories": [
         "Other"
     ],
+    "keywords": [
+        "logging",
+        "log viewer",
+        "log monitor",
+        "tail"
+    ],
+    "icon": "images/logo.png",
     "activationEvents": [
         "onView:logExplorer"
     ],
@@ -145,12 +152,12 @@
                         }
                     }
                 },
-                "logViewer.useRg": {
+                "logViewer.useRipgrep": {
                     "type": "boolean",
                     "default": false,
                     "description": "Use ripgrep if available"
                 },
-                "logViewer.rgPath": {
+                "logViewer.ripgrepPath": {
                     "type": "string",
                     "default": null,
                     "description": "Path to ripgrep binary (if null the one bundled with vscode will be used)"

@@ -1,14 +1,17 @@
 import * as assert from "assert";
 import * as path from "path";
 import { delay } from "../../src/util";
-import { lsPattern, lsRec } from "../../src/fsUtil";
-import { toPathMatcher, PathMatcher, parsePattern } from "../../src/mmUtil";
+import { lsRec } from "../../src/fsUtil";
+import { toPathMatcher } from "../../src/mmUtil";
+import { myWalkerFun, getNodeModulesDir } from "./testUtil";
+import { FsWalkerSubscription } from "../../src/fsWalker";
 
-async function assertTerminates<T>(promise: Promise<T>, timeout?: number, message?: string): Promise<void> {
+async function assertTerminates<T>(promise: Promise<T>, timeout?: number, message?: string): Promise<T> {
     let completed = false;
     promise.then(() => completed = true);
-    await Promise.race([promise, delay(timeout || 10)]);
+    const res = await Promise.race([promise, delay(timeout || 10)]);
     assert(completed, message || "didn't complete in time");
+    return res as T;
 }
 
 suite("toPathGlob", () => {
@@ -63,14 +66,15 @@ suite("toPathGlob", () => {
     });
 });
 
-function getNodeModulesDir() {
-    return path.resolve(__dirname, "..", "..", "..", "node_modules");
-}
-
 suite("lsPattern", () => {
     test("terminates on invalid path", async () => {
-        const pg = toPathMatcher("/notexisting/path");
-        await assertTerminates(lsPattern(pg, (fi) => { }, (err) => { }));
+        const noOpSub: FsWalkerSubscription = {
+            onFile: (fi) => {
+                assert.fail(fi.fullPath);
+            },
+            onError: () => { }
+        };
+        await assertTerminates(myWalkerFun("/notexisting/path").walk(noOpSub));
     });
 
     test("node_modules/**/*.d.ts", async () => {
@@ -86,22 +90,22 @@ suite("lsPattern", () => {
                 }
             },
             (err) => {
-                assert.fail(err.toString());
+                // assert.fail(err.toString());
             });
 
         // find files with lsPattern
         const pattern = path.join(nodeModulesDir, "**", "*.d.ts");
-        const pg = toPathMatcher(pattern);
 
         const foundFiles: string[] = [];
 
-        const lsPatternPromise = lsPattern(pg,
-            (fi) => {
+        const lsPatternPromise = myWalkerFun(pattern).walk({
+            onFile: (fi) => {
                 foundFiles.push(fi.fullPath);
             },
-            (err) => {
-                assert.fail(err.toString());
-            });
+            onError: (err) => {
+                // assert.fail(err.toString()); TODO?
+            }
+        });
 
         await assertTerminates(lsPatternPromise, 500, "lsPatternPromise < 500ms");
         await assertTerminates(lsRecPromise, 500, "lsRecPromise < 500ms");
@@ -114,6 +118,6 @@ suite("lsPattern", () => {
 
 suite("lsRec", () => {
     test("terminates on invalid path", async () => {
-        await assertTerminates(lsRec("/notexisting/path", (err) => { }));
+        await assertTerminates(lsRec("/notexisting/path", () => { }));
     });
 });

@@ -16,8 +16,8 @@ export interface WatchOptions {
 interface ConfigTypeMap {
     "watch": WatchConfig[];
     "options": Partial<WatchOptions>;
-    "useRg": boolean;
-    "rgPath": string | null;
+    "useRipgrep": boolean;
+    "ripgrepPath": string | null;
 }
 
 export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap[K] | undefined {

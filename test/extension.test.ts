@@ -1,5 +1,12 @@
 import * as assert from "assert";
 import * as logUri from "../src/logUri";
+import { FsWalker } from "../src/fsWalker";
+import { toPathMatcher, parsePattern } from "../src/mmUtil";
+import { MyWalker } from "../src/fsUtil";
+import { RgWalker, checkRgPath } from "../src/rgUtil";
+import * as path from "path";
+import { FsWalkerFun, getNodeModulesDir, myWalkerFun } from "./vscodefree/testUtil";
+import { rgWalkerFun } from "./testUtil";
 
 suite("logUri", () => {
 
@@ -52,4 +59,40 @@ suite("logUri", () => {
             verifyExtension({ index: 556, pattern: tc.input, title: "some title" }, tc.expected);
         }
     });
+});
+
+suite("FsWalker", () => {
+
+    async function compareWalkers(f1: FsWalkerFun, f2: FsWalkerFun) {
+        const patterns = [
+            "**/*.d.ts",
+            "**/*.json", // the equivalent of "*/*.json" for rg seems to be "*/*/*.json", why?
+            "**/*.xlsx",
+        ];
+
+        async function collect(pattern: string, f: FsWalkerFun): Promise<string[]> {
+            const walker = f(pattern);
+            const acc: string[] = [];
+            await walker.walk({
+                onError: (err) => assert.fail(err.toString()),
+                onFile: (fi) => acc.push(fi.fullPath),
+            });
+            return acc;
+        }
+
+        const nodeModulesDir = getNodeModulesDir();
+
+        for (const relPattern of patterns) {
+            const fullPattern = path.join(nodeModulesDir, relPattern);
+            const xs1 = await collect(fullPattern, f1);
+            const xs2 = await collect(fullPattern, f2);
+            assert.deepStrictEqual(xs2.sort(), xs1.sort());
+        }
+    }
+
+    test("compare MyWalter and RgWalker", async () => {
+        await checkRgPath();
+        await compareWalkers(myWalkerFun, rgWalkerFun);
+    });
+
 });
