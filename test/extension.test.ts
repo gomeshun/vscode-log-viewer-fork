@@ -66,7 +66,9 @@ suite("FsWalker", () => {
     async function compareWalkers(f1: FsWalkerFun, f2: FsWalkerFun) {
         const patterns = [
             "**/*.d.ts",
-            "**/*.json", // the equivalent of "*/*.json" for rg seems to be "*/*/*.json", why?
+            // this doesn't work in rg, is it a bug?
+            // cli: rg /home/berni/Documentos/src/log-viewer/node_modules --no-ignore --hidden --files --glob '*/*.json'
+            "*/*.json",
             "**/*.xlsx",
         ];
 
