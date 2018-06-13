@@ -40,13 +40,15 @@ export function activate(context: vscode.ExtensionContext) {
 
     logExplorer.register(logProvider, context.subscriptions);
 
-    checkRgPath().then(found => {
-        if (!found) {
-            vscode.window.showWarningMessage("rg could not be found");
-        } else {
-            vscode.window.showInformationMessage("rg found");
-        }
-    });
+    if (isDevEnv()) {
+        checkRgPath().then(found => {
+            if (!found) {
+                vscode.window.showWarningMessage("rg could not be found");
+            } else {
+                vscode.window.showInformationMessage("rg found");
+            }
+        });
+    }
 
     if (isDevEnv()) {
         logMock.start();

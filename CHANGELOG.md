@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.5.0]
+- UI redesign, adds a new section in the activity bar
+
 ## [0.4.2]
 - Fix handling "/" as a path separator in patterns in windows
 

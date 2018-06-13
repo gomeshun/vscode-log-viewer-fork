@@ -13,6 +13,21 @@ export interface WatchOptions {
     readonly ignorePattern: string;
 }
 
+/*
+to add to package.json when ready
+
+"logViewer.useRipgrep": {
+    "type": "boolean",
+    "default": false,
+    "description": "Use ripgrep if available"
+},
+"logViewer.ripgrepPath": {
+    "type": "string",
+    "default": null,
+    "description": "Path to ripgrep binary (if null the one bundled with vscode will be used)"
+}
+*/
+
 interface ConfigTypeMap {
     "watch": WatchConfig[];
     "options": Partial<WatchOptions>;
