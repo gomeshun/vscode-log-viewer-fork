@@ -16,6 +16,10 @@ Log file viewer.
 ```
 "logViewer.watch": [
     {
+        "title": "Demo App",
+        "pattern": "/home/berni/Documentos/src/logger-sample/Logs/*.log"
+    },
+    {
         "title": "var logs",
         "pattern": "/var/log/**/*log"
     },
