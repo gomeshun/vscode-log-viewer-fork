@@ -1,11 +1,17 @@
 import * as vscode from "vscode";
-import { exec } from "child_process";
 
-type WatchConfig = string | {
-    readonly title?: string;
+interface WatchDef {
+    readonly title: string | undefined;
     readonly pattern: string;
-    readonly options?: Partial<WatchOptions>;
-};
+    readonly workspaceName: string | undefined;
+    readonly options: Partial<WatchOptions> | undefined;
+}
+
+export interface Watch extends WatchDef {
+    readonly index: number;
+}
+
+type WatchConfig = string | WatchDef;
 
 export interface WatchOptions {
     readonly fileCheckInterval: number;
@@ -40,13 +46,6 @@ export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap
     return conf.get<ConfigTypeMap[K]>(name);
 }
 
-export interface Watch {
-    readonly index: number;
-    readonly title?: string;
-    readonly pattern: string;
-    readonly options?: Partial<WatchOptions>;
-}
-
 export function getWatches(): Watch[] {
     const xs = getConfig("watch");
     if (!xs) {
@@ -57,6 +56,9 @@ export function getWatches(): Watch[] {
                 return {
                     index: i,
                     pattern: x,
+                    options: undefined,
+                    title: undefined,
+                    workspaceName: undefined
                 };
             } else {
                 return {

@@ -50,7 +50,14 @@ function getEffectiveWatchOptions(watch: Watch): config.WatchOptions {
 }
 
 function getWalker(watch: Watch, ignorePattern: string | undefined): FsWalker {
-    const cwd = vscode.workspace.rootPath;
+    let cwd: string | undefined;
+    if (vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length) {
+        const workspaceFolder = vscode.workspace.workspaceFolders.find(x => x.name === watch.workspaceName)
+            || vscode.workspace.workspaceFolders[0];
+        if (workspaceFolder) {
+            cwd = workspaceFolder.uri.fsPath;
+        }
+    }
     const useRg = config.getConfig("useRipgrep");
     if (useRg && rgPathFound()) {
         const pat = parsePattern(watch.pattern);

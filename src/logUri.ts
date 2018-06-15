@@ -5,6 +5,7 @@ export interface Watch {
     readonly index: number;
     readonly pattern: string;
     readonly title?: string;
+    readonly workspaceName: string | undefined;
 }
 
 export function toLogUri(w: Watch): vscode.Uri {

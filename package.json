@@ -107,6 +107,10 @@
                                         "description": "glob pattern",
                                         "type": "string"
                                     },
+                                    "workspaceName": {
+                                        "description": "When in a multi-root workspace used to resolve relative patterns",
+                                        "type": "string"
+                                    },
                                     "options": {
                                         "type": "object",
                                         "description": "logViewer.options for this watch",
