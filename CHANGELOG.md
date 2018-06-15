@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.5.1]
+- Option to select workspace in multi-root workspaces
+
 ## [0.5.0]
 - UI redesign, adds a new section in the activity bar
 
