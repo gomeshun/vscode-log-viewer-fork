@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import { join } from "path";
-import { PathMatcher, BeforeGlobstarParts, myIsMatch, myMatcher, toPathMatcher } from "./mmUtil";
-import { FsWalker, FsWalkerSubscription, FsWalkerOptions } from "./fsWalker";
+import { PathMatcher, BeforeGlobstarParts, myIsMatch } from "./mmUtil";
+import { FsWalker, FsWalkerSubscription } from "./fsWalker";
 
 export interface FileInfo {
     readonly fullPath: string;
@@ -13,7 +13,7 @@ export function lsRec(
     onError?: (err: NodeJS.ErrnoException) => void,
 ): Promise<void> {
     const onErr = onError || (() => { });
-    return new Promise<void>((resolve, reject) => {
+    return new Promise<void>((resolve) => {
 
         let pending = 1;
 
@@ -68,7 +68,7 @@ export function lsPattern(
 
     const onErr = onError || (() => { });
 
-    return new Promise<void>((resolve, reject) => {
+    return new Promise<void>((resolve) => {
 
         let pending = 1;
 

@@ -125,17 +125,21 @@ export function toPathMatcher(pattern: string, options?: PathMatcherOptions): Pa
     };
 }
 
+const myMmOptions: mm.Options = {
+    dot: true
+};
+
 export function myIsMatch(str: string, pattern: string): boolean {
     if (path.sep === "\\") {
         //micromatch doesn't work properly with "\" as directory separator
         //replace with "/" for matching
         str = str.replace(/\\/g, "/");
     }
-    return mm.isMatch(str, pattern);
+    return mm.isMatch(str, pattern, myMmOptions);
 }
 
 export function myMatcher(pattern: string): (str: string) => boolean {
-    const matcher = mm.matcher(pattern);
+    const matcher = mm.matcher(pattern, myMmOptions);
     if (path.sep === "\\") {
         //micromatch doesn't work properly with "\" as directory separator
         //replace with "/" for matching

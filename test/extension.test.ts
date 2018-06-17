@@ -1,9 +1,6 @@
 import * as assert from "assert";
 import * as logUri from "../src/logUri";
-import { FsWalker } from "../src/fsWalker";
-import { toPathMatcher, parsePattern } from "../src/mmUtil";
-import { MyWalker } from "../src/fsUtil";
-import { RgWalker, checkRgPath } from "../src/rgUtil";
+import { checkRgPath } from "../src/rgUtil";
 import * as path from "path";
 import { FsWalkerFun, getNodeModulesDir, myWalkerFun } from "./vscodefree/testUtil";
 import { rgWalkerFun } from "./testUtil";
@@ -73,9 +70,9 @@ suite("logUri", () => {
 
 suite("FsWalker", () => {
     // TODO temporarily disabled
-    return;
+    // return;
 
-    async function compareWalkers(f1: FsWalkerFun, f2: FsWalkerFun) {
+    async function compareWalkers(actualFun: FsWalkerFun, expectedFun: FsWalkerFun) {
         const patterns = [
             "**/*.d.ts",
             // this doesn't work in rg, is it a bug?
@@ -98,9 +95,9 @@ suite("FsWalker", () => {
 
         for (const relPattern of patterns) {
             const fullPattern = path.join(nodeModulesDir, relPattern);
-            const xs1 = await collect(fullPattern, f1);
-            const xs2 = await collect(fullPattern, f2);
-            assert.deepStrictEqual(xs2.sort(), xs1.sort());
+            const actual = await collect(fullPattern, actualFun);
+            const expected = await collect(fullPattern, expectedFun);
+            assert.deepStrictEqual(expected.sort(), actual.sort());
         }
     }
 

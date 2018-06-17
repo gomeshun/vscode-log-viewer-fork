@@ -58,10 +58,9 @@ function rg(
 ): Promise<void> {
     return new Promise<void>((res, rej) => {
         const args = [
-            opts.basePath,
+            "--files",
             "--no-ignore",
             "--hidden", // this doesn't seem to work
-            "--files",
             "--glob",
             opts.pattern
         ];
@@ -69,7 +68,7 @@ function rg(
             args.push("--glob");
             args.push("!" + opts.ignorePattern);
         }
-        const proc = spawn(rgPath, args);
+        const proc = spawn(rgPath, args, { cwd: opts.basePath });
         proc.on("error", e => {
             onError(e);
         });
@@ -105,14 +104,15 @@ function rgInfos(rgPath: string, opts: FsWalkerOptions, sub: FsWalkerSubscriptio
         }
         rg(rgPath, opts,
             (line) => {
+                const fullPath = path.join(opts.basePath, line);
                 pending += 1;
-                fs.stat(line, (err, stat) => {
+                fs.stat(fullPath, (err, stat) => {
                     pending -= 1;
                     if (err) {
                         sub.onError(err);
                     } else {
                         sub.onFile({
-                            fullPath: line,
+                            fullPath: fullPath,
                             stats: stat
                         });
                     }
@@ -140,7 +140,7 @@ export class RgWalker implements FsWalker {
             this.rgPath = _rgPath;
         }
         const options = this.opts as any;
-        options.pattern = "*/" + options.pattern;
+        options.pattern = options.pattern;
     }
     public walk(sub: FsWalkerSubscription)
         : Promise<void> {
