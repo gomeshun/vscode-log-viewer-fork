@@ -1,24 +1,15 @@
 image: node:8
 
 before_script:
-  - apt-get update -qq && apt-get install -y -qq xvfb
-  - yarn install
-
-stages:
-  - build
-  - test
+  - apt-get update && apt-get install -y xvfb libnotify4 libgconf2-4 libnss3 libxtst-dev libc6 libstdc++6 libgcc1 libgtk2.0-0 libasound2 libxrender1 libxss1
 
 cache:
   paths:
-  - node_modules/
-  - .vscode-test/
-
-build:
-  stage: build
-  script:
-   - yarn run build
+    - node_modules/
+    - .vscode-test/
 
 test:
-  stage: test
-  script:   
-   - xvfb-run yarn run test
+  script:
+    - yarn install
+    - yarn run build
+    - xvfb-run yarn run test
