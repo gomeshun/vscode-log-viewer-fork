@@ -1,13 +1,24 @@
-# ref https://gitlab.com/gitlab-org/gitlab-ci-yml/blob/master/Nodejs.gitlab-ci.yml
-
 image: node:8
+
+before_script:
+  - apt-get update -qq && apt-get install -y -qq xvfb
+  - yarn install
+
+stages:
+  - build
+  - test
 
 cache:
   paths:
   - node_modules/
+  - .vscode-test/
+
+build:
+  stage: build
+  script:
+   - yarn run build
 
 test:
-  script:
-   - yarn install
-   - yarn run build
-   - yarn run test:vscodefree
+  stage: test
+  script:   
+   - xvfb-run yarn run test
