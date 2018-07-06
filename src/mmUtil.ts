@@ -70,7 +70,13 @@ export function parsePattern(pattern: string): PathPattern {
     }
 
     // cannot use path.join here because we would lose leading "/" (or "\" in windows)
-    const basePath = baseParts.join(path.sep);
+    // like this instead of join, to have trailing path.sep
+    // to distinguish root [""] => "/"
+    // from relative path [] => ""
+    let basePath = "";
+    for (const basePart of baseParts) {
+        basePath += basePart + path.sep;
+    }
     const pat = restParts.join("/"); // mm needs "/" as path separator always
     return {
         basePath: basePath,
