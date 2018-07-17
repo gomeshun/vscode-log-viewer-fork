@@ -47,11 +47,12 @@ function getPathSplit(): string | RegExp {
     }
 }
 
-// mm needs "/" as path separator always
+/**
+ * mm needs "/" as path separator always
+ */
 const patternPathSep = "/";
 
-
-function getUnescapedPath(ast: AstRoot): string | null {
+function getUnescapedPathSegment(ast: AstRoot): string | null {
     let sb = "";
     for (const node of ast.nodes) {
         switch (node.type) {
@@ -76,10 +77,9 @@ export function parsePattern(pattern: string): PathPattern {
 
     let kind: "inBasePath" | "afterGlobstar" | "inPattern" = "inBasePath";
 
-    const baseParts: string[] = [];
-    const restParts: string[] = [];
+    const basePathParts: string[] = [];
+    const patternParts: string[] = [];
     let beforeGlobstarParts: BeforeGlostarPartsBuilder | undefined;
-
 
     for (const part of parts) {
         if (kind !== "afterGlobstar") {
@@ -87,9 +87,9 @@ export function parsePattern(pattern: string): PathPattern {
             if (ast.nodes.some(n => n.type === "globstar")) {
                 kind = "afterGlobstar";
             } else if (kind === "inBasePath") {
-                const pathPart = getUnescapedPath(ast);
+                const pathPart = getUnescapedPathSegment(ast);
                 if (pathPart !== null) {
-                    baseParts.push(pathPart);
+                    basePathParts.push(pathPart);
                 } else {
                     kind = "inPattern";
                 }
@@ -98,11 +98,11 @@ export function parsePattern(pattern: string): PathPattern {
 
         switch (kind) {
             case "inPattern":
-                restParts.push(part);
+                patternParts.push(part);
                 beforeGlobstarParts = append(beforeGlobstarParts, part);
                 break;
             case "afterGlobstar":
-                restParts.push(part);
+                patternParts.push(part);
                 break;
         }
     }
@@ -112,14 +112,14 @@ export function parsePattern(pattern: string): PathPattern {
     // to distinguish root [""] => "/"
     // from relative path [] => ""
     let basePath = "";
-    for (const basePart of baseParts) {
+    for (const basePart of basePathParts) {
         basePath += basePart + path.sep;
     }
-    const pat = restParts.join(patternPathSep);
+    const patternPart = patternParts.join(patternPathSep);
     return {
         basePath: basePath,
         beforGlobstarParts: beforeGlobstarParts,
-        pattern: pat,
+        pattern: patternPart,
         hasGlobstar: kind === "afterGlobstar",
     };
 }
@@ -137,49 +137,20 @@ export interface PathMatcherOptions {
     nameIgnorePattern?: string;
 }
 
-function normalizePattern(pattern: string): string {
+function patternJoin(x1: string, x2: string): string {
+    return x1.replace(/\/$/, "") + patternPathSep + x2;
+}
+
+function fixPatternPathSeparators(pattern: string): string {
     if (path.sep === "\\") {
         if (!getConfig("useForwardSlashAsPathSeparatorOnWindows")) {
             //use "/" as dir separator for pattern
             //because "\" won't work properly with micromatch
             // TODO
-            return pattern.split(path.sep).join("/");
+            return pattern.replace(/\\/g, "/");
         }
     }
     return pattern;
-}
-
-function patternJoin(x1: string, x2: string): string {
-    return x1.replace(/\/$/, "") + "/" + x2;
-}
-
-export function toPathMatcher(pattern: string, options?: PathMatcherOptions): PathMatcher {
-    const parsed = parsePattern(pattern);
-
-    let basePath = parsed.basePath;
-    let fullPattern = pattern;
-    if (options && options.cwd && !path.isAbsolute(basePath)) {
-        basePath = path.join(options.cwd, basePath);
-        fullPattern = patternJoin(options.cwd, pattern);
-    }
-
-    fullPattern = normalizePattern(fullPattern)
-
-    const fullPathMatcher = myMatcher(fullPattern);
-    let nameIgnoreMatcher: (name: string) => boolean;
-    if (options && options.nameIgnorePattern) {
-        nameIgnoreMatcher = myMatcher(options.nameIgnorePattern);
-    } else {
-        nameIgnoreMatcher = (_) => false;
-    }
-
-    return {
-        basePath: basePath,
-        patterns: parsed.beforGlobstarParts,
-        hasGlobstar: parsed.hasGlobstar,
-        fullPathMatcher: fullPathMatcher,
-        nameIgnoreMatcher: nameIgnoreMatcher
-    };
 }
 
 const myMmOptions: mm.Options = {
@@ -205,4 +176,33 @@ export function myMatcher(pattern: string): (str: string) => boolean {
     } else {
         return matcher;
     }
+}
+
+export function toPathMatcher(pattern: string, options?: PathMatcherOptions): PathMatcher {
+    const parsed = parsePattern(pattern);
+
+    let basePath = parsed.basePath;
+    let fullPattern = pattern;
+    if (options && options.cwd && !path.isAbsolute(basePath)) {
+        basePath = path.join(options.cwd, basePath);
+        fullPattern = patternJoin(options.cwd, pattern);
+    }
+
+    fullPattern = fixPatternPathSeparators(fullPattern);
+
+    const fullPathMatcher = myMatcher(fullPattern);
+    let nameIgnoreMatcher: (name: string) => boolean;
+    if (options && options.nameIgnorePattern) {
+        nameIgnoreMatcher = myMatcher(options.nameIgnorePattern);
+    } else {
+        nameIgnoreMatcher = (_) => false;
+    }
+
+    return {
+        basePath: basePath,
+        patterns: parsed.beforGlobstarParts,
+        hasGlobstar: parsed.hasGlobstar,
+        fullPathMatcher: fullPathMatcher,
+        nameIgnoreMatcher: nameIgnoreMatcher
+    };
 }
