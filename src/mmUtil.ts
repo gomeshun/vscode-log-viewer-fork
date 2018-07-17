@@ -50,6 +50,26 @@ function getPathSplit(): string | RegExp {
 // mm needs "/" as path separator always
 const patternPathSep = "/";
 
+
+function getUnescapedPath(ast: AstRoot): string | null {
+    let sb = "";
+    for (const node of ast.nodes) {
+        switch (node.type) {
+            // basePathOkNodes
+            case "bos":
+            case "eos":
+            case "text":
+            case "escape":
+            case "dot":
+                sb += node.val;
+                break;
+            default:
+                return null;
+        }
+    }
+    return sb;
+}
+
 export function parsePattern(pattern: string): PathPattern {
     const pathSplit = getPathSplit();
     const parts = pattern.split(pathSplit);
@@ -60,21 +80,23 @@ export function parsePattern(pattern: string): PathPattern {
     const restParts: string[] = [];
     let beforeGlobstarParts: BeforeGlostarPartsBuilder | undefined;
 
-    const basePathOkNodes = ["bos", "eos", "text", "escape", "dot"];
+
     for (const part of parts) {
         if (kind !== "afterGlobstar") {
             const ast = mm.parse(part) as AstRoot;
             if (ast.nodes.some(n => n.type === "globstar")) {
                 kind = "afterGlobstar";
-            } else if (kind === "inBasePath" && !ast.nodes.every(n => basePathOkNodes.indexOf(n.type) > -1)) {
-                kind = "inPattern";
+            } else if (kind === "inBasePath") {
+                const pathPart = getUnescapedPath(ast);
+                if (pathPart !== null) {
+                    baseParts.push(pathPart);
+                } else {
+                    kind = "inPattern";
+                }
             }
         }
 
         switch (kind) {
-            case "inBasePath":
-                baseParts.push(part);
-                break;
             case "inPattern":
                 restParts.push(part);
                 beforeGlobstarParts = append(beforeGlobstarParts, part);
@@ -115,6 +137,22 @@ export interface PathMatcherOptions {
     nameIgnorePattern?: string;
 }
 
+function normalizePattern(pattern: string): string {
+    if (path.sep === "\\") {
+        if (!getConfig("useForwardSlashAsPathSeparatorOnWindows")) {
+            //use "/" as dir separator for pattern
+            //because "\" won't work properly with micromatch
+            // TODO
+            return pattern.split(path.sep).join("/");
+        }
+    }
+    return pattern;
+}
+
+function patternJoin(x1: string, x2: string): string {
+    return x1.replace(/\/$/, "") + "/" + x2;
+}
+
 export function toPathMatcher(pattern: string, options?: PathMatcherOptions): PathMatcher {
     const parsed = parsePattern(pattern);
 
@@ -122,14 +160,10 @@ export function toPathMatcher(pattern: string, options?: PathMatcherOptions): Pa
     let fullPattern = pattern;
     if (options && options.cwd && !path.isAbsolute(basePath)) {
         basePath = path.join(options.cwd, basePath);
-        fullPattern = path.join(options.cwd, pattern);
+        fullPattern = patternJoin(options.cwd, pattern);
     }
-    //use "/" as dir separator for pattern
-    //because "\" won't work properly with micromatch
-    // TODO
-    if (path.sep !== "/") {
-        fullPattern = fullPattern.split(path.sep).join("/");
-    }
+
+    fullPattern = normalizePattern(fullPattern)
 
     const fullPathMatcher = myMatcher(fullPattern);
     let nameIgnoreMatcher: (name: string) => boolean;
@@ -149,7 +183,8 @@ export function toPathMatcher(pattern: string, options?: PathMatcherOptions): Pa
 }
 
 const myMmOptions: mm.Options = {
-    dot: true
+    dot: true,
+    unixify: false,
 };
 
 export function myIsMatch(str: string, pattern: string): boolean {
