@@ -155,6 +155,11 @@
                             "default": "(node_modules|.git)"
                         }
                     }
+                },
+                "logViewer.useForwardSlashAsPathSeparatorOnWindows": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Use \"/\" only as a path separator on windows (useful to be able to escape characters on patterns with \"\\\")"
                 }
             }
         },

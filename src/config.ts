@@ -39,6 +39,7 @@ interface ConfigTypeMap {
     "options": Partial<WatchOptions>;
     "useRipgrep": boolean;
     "ripgrepPath": string | null;
+    "useForwardSlashAsPathSeparatorOnWindows": boolean;
 }
 
 export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap[K] | undefined {

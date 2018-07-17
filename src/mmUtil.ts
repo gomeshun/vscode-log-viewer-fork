@@ -1,5 +1,7 @@
 import * as path from "path";
 import * as mm from "micromatch";
+import { getConfig } from "./config";
+import { assertNever } from "./util";
 
 interface BeforeGlostarPartsBuilder {
     readonly head: string;
@@ -30,12 +32,26 @@ function append(bgp: BeforeGlostarPartsBuilder | undefined, pattern: string): Be
     }
 }
 
-export function parsePattern(pattern: string): PathPattern {
-    let pathSplit: string | RegExp = path.sep;
-    if (pathSplit === "\\") {
-        // both in windows
-        pathSplit = /[\/\\]/;
+function getPathSplit(): string | RegExp {
+    switch (path.sep) {
+        case "/":
+            return "/";
+        case "\\":
+            if (getConfig("useForwardSlashAsPathSeparatorOnWindows")) {
+                return "/";
+            } else {
+                return /[\/\\]/;
+            }
+        default:
+            return assertNever(path.sep);
     }
+}
+
+// mm needs "/" as path separator always
+const patternPathSep = "/";
+
+export function parsePattern(pattern: string): PathPattern {
+    const pathSplit = getPathSplit();
     const parts = pattern.split(pathSplit);
 
     let kind: "inBasePath" | "afterGlobstar" | "inPattern" = "inBasePath";
@@ -77,7 +93,7 @@ export function parsePattern(pattern: string): PathPattern {
     for (const basePart of baseParts) {
         basePath += basePart + path.sep;
     }
-    const pat = restParts.join("/"); // mm needs "/" as path separator always
+    const pat = restParts.join(patternPathSep);
     return {
         basePath: basePath,
         beforGlobstarParts: beforeGlobstarParts,
@@ -110,6 +126,7 @@ export function toPathMatcher(pattern: string, options?: PathMatcherOptions): Pa
     }
     //use "/" as dir separator for pattern
     //because "\" won't work properly with micromatch
+    // TODO
     if (path.sep !== "/") {
         fullPattern = fullPattern.split(path.sep).join("/");
     }
