@@ -1,6 +1,6 @@
-import { parsePattern } from "../src/mmUtil";
 import { RgWalker } from "../src/rgUtil";
 import { FsWalkerFun } from "./vscodefree/testUtil";
+import { parsePattern } from "../src/pathPattern";
 
 export const rgWalkerFun: FsWalkerFun = (pattern) => {
     const pat = parsePattern(pattern);

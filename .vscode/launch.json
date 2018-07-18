@@ -12,7 +12,7 @@
             ],
             "windows": {
                 "args": [
-                    "C:\\Users\\Bernardo\\Documents\\src\\misc\\egestiona-logs",
+                    "C:\\repro",
                     "--extensionDevelopmentPath=${workspaceRoot}"
                 ]
             },

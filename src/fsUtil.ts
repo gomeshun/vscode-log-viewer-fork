@@ -1,7 +1,8 @@
 import * as fs from "fs";
 import { join } from "path";
-import { PathMatcher, BeforeGlobstarParts, myIsMatch } from "./mmUtil";
+import { PathMatcher, myIsMatch } from "./mmUtil";
 import { FsWalker, FsWalkerSubscription } from "./fsWalker";
+import { BeforeGlobstarParts } from "./pathPattern";
 
 export interface FileInfo {
     readonly fullPath: string;

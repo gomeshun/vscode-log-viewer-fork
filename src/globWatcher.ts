@@ -4,11 +4,12 @@ import * as fse from "fs-extra";
 import * as path from "path";
 import * as config from "./config";
 import { FileInfo, MyWalker } from "./fsUtil";
-import { toPathMatcher, parsePattern } from "./mmUtil";
+import { toPathMatcher } from "./mmUtil";
 import { Watch } from "./logUri";
 import { FsWalker } from "./fsWalker";
 import { RgWalker, rgPathFound } from "./rgUtil";
 import { isDevEnv } from "./vscodeUtil";
+import { parsePattern } from "./pathPattern";
 
 export interface GlobChange {
     readonly filename: string | undefined;
