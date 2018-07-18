@@ -156,10 +156,10 @@
                         }
                     }
                 },
-                "logViewer.useForwardSlashAsPathSeparatorOnWindows": {
+                "logViewer.windows.allowBackslashAsPathSeparator": {
                     "type": "boolean",
-                    "default": false,
-                    "description": "Use \"/\" only as a path separator on windows (useful to be able to escape characters on patterns with \"\\\")"
+                    "default": true,
+                    "description": "Allow to use \"\\\" (as well as \"/\") as a path separator on windows. Won't be able to escape certain pattern characters when enabled."
                 }
             }
         },

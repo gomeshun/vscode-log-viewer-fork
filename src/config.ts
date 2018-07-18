@@ -35,14 +35,19 @@ to add to package.json when ready
 */
 
 interface ConfigTypeMap {
-    "watch": WatchConfig[];
-    "options": Partial<WatchOptions>;
+    "watch": WatchConfig[] | undefined;
+    "options": Partial<WatchOptions> | undefined;
     "useRipgrep": boolean;
-    "ripgrepPath": string | null;
-    "useForwardSlashAsPathSeparatorOnWindows": boolean;
+    "ripgrepPath": string | null | undefined;
+    "windows": WindowsConfig;
+
 }
 
-export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap[K] | undefined {
+interface WindowsConfig {
+    "allowBackslashAsPathSeparator": boolean;
+}
+
+export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap[K] {
     const conf = vscode.workspace.getConfiguration("logViewer");
     return conf.get<ConfigTypeMap[K]>(name);
 }

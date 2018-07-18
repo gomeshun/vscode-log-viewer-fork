@@ -4,10 +4,6 @@ import { getConfig } from "./config";
 
 export type FixedPattern = string & { _fixed_pattern_tag_: any };
 
-function asFixedPattern(pattern: string): FixedPattern {
-    return pattern as any;
-}
-
 interface BeforeGlostarPartsBuilder {
     readonly head: FixedPattern;
     tail: BeforeGlostarPartsBuilder | undefined;
@@ -37,12 +33,41 @@ function append(bgp: BeforeGlostarPartsBuilder | undefined, pattern: FixedPatter
     }
 }
 
-function splitPattern(pattern: string): FixedPattern[] {
+function backslashPathSepAllowed(): boolean {
+    if (path.sep === "/") {
+        return false;
+    }
+    return getConfig("windows").allowBackslashAsPathSeparator;
+}
+
+function patternSplit(pattern: string): FixedPattern[] {
     let sep: string | RegExp = "/";
-    if (path.sep === "\\" && !getConfig("useForwardSlashAsPathSeparatorOnWindows")) {
+    if (backslashPathSepAllowed()) {
         sep = /[\/\\]/;
     }
-    return pattern.split(sep) as any;
+    return pattern.split(sep) as FixedPattern[];
+}
+
+function patternJoin(parts: FixedPattern[]): FixedPattern {
+    return parts.join("/") as FixedPattern;
+}
+
+export function patternResolve(basePath: string, pattern: FixedPattern): FixedPattern {
+    basePath = basePath
+        .replace(path.sep, "/")
+        .replace(/\/$/, "");
+    return basePath + "/" + pattern as FixedPattern;
+}
+
+/**
+ * use "/" as dir separator for pattern
+ * because "\" won't work properly with micromatch
+ */
+export function fixPatternPathSeparators(pattern: string): FixedPattern {
+    if (backslashPathSepAllowed()) {
+        return pattern.replace(/\\/g, "/") as FixedPattern;
+    }
+    return pattern as FixedPattern;
 }
 
 function getUnescapedPathSegment(ast: AstRoot): string | null {
@@ -65,7 +90,7 @@ function getUnescapedPathSegment(ast: AstRoot): string | null {
 }
 
 export function parsePattern(pattern: string): PathPattern {
-    const parts = splitPattern(pattern);
+    const parts = patternSplit(pattern);
 
     let kind: "inBasePath" | "afterGlobstar" | "inPattern" = "inBasePath";
 
@@ -107,33 +132,13 @@ export function parsePattern(pattern: string): PathPattern {
     for (const basePart of basePathParts) {
         basePath += basePart + path.sep;
     }
-    const patternPart = asFixedPattern(patternParts.join("/"));
+    const patternPart = patternJoin(patternParts);
     return {
         basePath: basePath,
         beforGlobstarParts: beforeGlobstarParts,
         pattern: patternPart,
         hasGlobstar: kind === "afterGlobstar",
     };
-}
-
-export function patternResolve(basePath: string, pattern: FixedPattern): FixedPattern {
-    basePath = basePath
-        .replace(path.sep, "/")
-        .replace(/\/$/, "");
-    return asFixedPattern(basePath + "/" + pattern);
-}
-
-/**
- * use "/" as dir separator for pattern
- * because "\" won't work properly with micromatch
- */
-export function fixPatternPathSeparators(pattern: string): FixedPattern {
-    if (path.sep === "\\") {
-        if (!getConfig("useForwardSlashAsPathSeparatorOnWindows")) {
-            return asFixedPattern(pattern.replace(/\\/g, "/"));
-        }
-    }
-    return asFixedPattern(pattern);
 }
 
 /**
