@@ -40,7 +40,6 @@ interface ConfigTypeMap {
     "useRipgrep": boolean;
     "ripgrepPath": string | null | undefined;
     "windows": WindowsConfig;
-
 }
 
 interface WindowsConfig {

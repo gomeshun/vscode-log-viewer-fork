@@ -26,7 +26,8 @@
         "object-literal-shorthand": false,
         "no-empty": false,
         "eofline": false,
-        "max-classes-per-file": false
+        "max-classes-per-file": false,
+        "whitespace": false
     },
     "rulesDirectory": []
 }
