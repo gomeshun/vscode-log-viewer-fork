@@ -40,3 +40,13 @@ export class Deferred<T> {
         });
     }
 }
+
+export function isTest(): boolean {
+    return !!(global as any).RUNNING_TESTS;
+}
+
+export function ensureTest() {
+    if (!isTest()) {
+        throw new Error("Cannot do this outside of tests");
+    }
+}

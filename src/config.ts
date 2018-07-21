@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { isTest, ensureTest } from "./util";
 
 interface WatchDef {
     readonly title: string | undefined;
@@ -47,6 +48,12 @@ interface WindowsConfig {
 }
 
 export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap[K] {
+    if (isTest()) {
+        const testConfVal = _testConfig[name];
+        if (typeof testConfVal !== undefined) {
+            return testConfVal;
+        }
+    }
     const conf = vscode.workspace.getConfiguration("logViewer");
     return conf.get<ConfigTypeMap[K]>(name);
 }
@@ -73,4 +80,10 @@ export function getWatches(): Watch[] {
             }
         });
     }
+}
+
+const _testConfig: Partial<ConfigTypeMap> = {};
+export function testSetConfiguration(config: Partial<ConfigTypeMap>): void {
+    ensureTest();
+    Object.assign(_testConfig, config);
 }

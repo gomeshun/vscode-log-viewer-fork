@@ -3,7 +3,6 @@ import * as fs from "fs-extra";
 import { StringDecoder } from "string_decoder";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 import { fromLogUri } from "./logUri";
-import { log } from "./vscodeUtil";
 
 const decoder = new StringDecoder("utf8");
 

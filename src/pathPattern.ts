@@ -1,6 +1,6 @@
-import * as path from "path";
 import * as mm from "micromatch";
 import { getConfig } from "./config";
+import { PathSep } from "./pathUtil";
 
 export type FixedPattern = string & { _fixed_pattern_tag_: any };
 
@@ -34,7 +34,7 @@ function append(bgp: BeforeGlostarPartsBuilder | undefined, pattern: FixedPatter
 }
 
 function backslashPathSepAllowed(): boolean {
-    if (path.sep === "/") {
+    if (PathSep === "/") {
         return false;
     }
     return getConfig("windows").allowBackslashAsPathSeparator;
@@ -54,7 +54,7 @@ function patternJoin(parts: FixedPattern[]): FixedPattern {
 
 export function patternResolve(basePath: string, pattern: FixedPattern): FixedPattern {
     basePath = basePath
-        .replace(path.sep, "/")
+        .replace(PathSep, "/")
         .replace(/\/$/, "");
     return basePath + "/" + pattern as FixedPattern;
 }
@@ -125,12 +125,12 @@ export function parsePattern(pattern: string): PathPattern {
     }
 
     // cannot use path.join here because we would lose leading "/" (or "\" in windows)
-    // like this instead of join, to have trailing path.sep
+    // like this instead of join, to have trailing pathSep
     // to distinguish root [""] => "/"
     // from relative path [] => ""
     let basePath = "";
     for (const basePart of basePathParts) {
-        basePath += basePart + path.sep;
+        basePath += basePart + PathSep;
     }
     const patternPart = patternJoin(patternParts);
     return {
@@ -146,7 +146,7 @@ export function parsePattern(pattern: string): PathPattern {
  * replace with "/" for matching
  */
 export function fixPathSeparators(somePath: string): string {
-    if (path.sep === "\\") {
+    if (PathSep === "\\") {
         return somePath.replace(/\\/g, "/");
     }
     return somePath;

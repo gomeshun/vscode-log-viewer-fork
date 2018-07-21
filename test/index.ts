@@ -10,6 +10,9 @@
 // to report the results back to the caller. When the tests are finished, return
 // a possible error to the callback or null if none.
 
+// set global to signal tests
+(global as any).RUNNING_TESTS = true;
+
 import testRunner = require("vscode/lib/testrunner");
 
 // You can directly control Mocha options by uncommenting the following lines
