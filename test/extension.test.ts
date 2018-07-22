@@ -69,8 +69,6 @@ suite("logUri", () => {
 });
 
 suite("FsWalker", () => {
-    // TODO temporarily disabled
-    // return;
 
     async function compareWalkers(actualFun: FsWalkerFun, expectedFun: FsWalkerFun) {
         const patterns = [

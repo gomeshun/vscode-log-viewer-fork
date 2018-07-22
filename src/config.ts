@@ -50,7 +50,7 @@ interface WindowsConfig {
 export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap[K] {
     if (isTest()) {
         const testConfVal = _testConfig[name];
-        if (typeof testConfVal !== undefined) {
+        if (typeof testConfVal !== "undefined") {
             return testConfVal;
         }
     }
