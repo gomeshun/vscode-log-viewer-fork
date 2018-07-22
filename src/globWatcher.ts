@@ -50,21 +50,31 @@ function getEffectiveWatchOptions(watch: Watch): config.WatchOptions {
     return resultOpts;
 }
 
-function getWalker(watch: Watch, ignorePattern: string | undefined): FsWalker {
-    let cwd: string | undefined;
-    if (vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length) {
-        const workspaceFolder = vscode.workspace.workspaceFolders.find(x => x.name === watch.workspaceName)
-            || vscode.workspace.workspaceFolders[0];
+function getWatchWorkingDir(watch: Watch): string | undefined {
+    if (vscode.workspace.workspaceFolders
+        && vscode.workspace.workspaceFolders.length) {
+        let workspaceFolder = vscode.workspace.workspaceFolders[0];
+        if (watch.workspaceName) {
+            const wf = vscode.workspace.workspaceFolders.find(x => x.name === watch.workspaceName);
+            if (wf) {
+                workspaceFolder = wf;
+            }
+        }
         if (workspaceFolder) {
-            cwd = workspaceFolder.uri.fsPath;
+            return workspaceFolder.uri.fsPath;
         }
     }
+}
+
+function getWalker(watch: Watch, ignorePattern: string | undefined): FsWalker {
+
+    const cwd = getWatchWorkingDir(watch);
     const useRg = config.getConfig("useRipgrep");
     if (useRg && rgPathFound()) {
         const pat = parsePattern(watch.pattern);
         let basePath = pat.basePath;
         if (cwd && !path.isAbsolute(basePath)) {
-            basePath = path.join(cwd!, basePath);
+            basePath = path.join(cwd, basePath);
         }
         return new RgWalker({
             basePath: basePath,
