@@ -1,5 +1,9 @@
 # Change Log
 
+## [0.6.0]
+- Handle escaped characters in patterns
+- Add `logViewer.windows.allowBackslashAsPathSeparator` option to be able to escape characters in windows, e.g.: `"C:/Program Files \\(x86\\)/MyApp/(server|client)/*.log"`
+
 ## [0.5.1]
 - Option to select workspace in multi-root workspaces
 
