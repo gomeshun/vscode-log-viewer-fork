@@ -41,12 +41,28 @@ export class Deferred<T> {
     }
 }
 
-export function isTest(): boolean {
+function isTest(): boolean {
     return !!(global as any).RUNNING_TESTS;
 }
 
-export function ensureTest() {
-    if (!isTest()) {
-        throw new Error("Cannot do this outside of tests");
+class TestStorage {
+    private storage: { [key: string]: any } = {};
+    public get<T>(key: string): T | undefined {
+        if (!isTest()) {
+            return;
+        }
+        return this.storage[key];
+    }
+    public set<T>(key: string, value: T): void {
+        if (!isTest()) {
+            throw new Error("Cannot do this outside of tests");
+        }
+        this.storage[key] = value;
+    }
+
+    public clear(): void {
+        this.storage = {};
     }
 }
+
+export const testStorage = new TestStorage();

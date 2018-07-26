@@ -124,14 +124,13 @@ export function parsePattern(pattern: string): PathPattern {
         }
     }
 
-    // cannot use path.join here because we would lose leading "/" (or "\" in windows)
-    // like this instead of join, to have trailing pathSep
-    // to distinguish root [""] => "/"
-    // from relative path [] => ""
-    let basePath = "";
-    for (const basePart of basePathParts) {
-        basePath += basePart + PathSep;
+    if (patternParts.length) {
+        // to distinguish root [""] => ["", ""] => "/"
+        // from relative path [] => [""] => ""
+        basePathParts.push("");
     }
+
+    const basePath = basePathParts.join(PathSep);
     const patternPart = patternJoin(patternParts);
     return {
         basePath: basePath,

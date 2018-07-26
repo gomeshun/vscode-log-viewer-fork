@@ -1,15 +1,17 @@
-import { ensureTest } from "./util";
+import { testStorage } from "./util";
 import * as path from "path";
 
-let _pathSep = path.sep;
-
+type PathSep = typeof path.sep;
 const myPath = {
-    get PathSep(): typeof path.sep {
-        return _pathSep;
+    get PathSep(): PathSep {
+        const testPathSep = testStorage.get<PathSep>("TestSep");
+        if (typeof testPathSep !== "undefined") {
+            return testPathSep;
+        }
+        return path.sep;
     },
-    testSetPathSep(pathSep: typeof path.sep) {
-        ensureTest();
-        _pathSep = pathSep;
+    testSetPathSep(pathSep: PathSep) {
+        testStorage.set("TestSep", pathSep);
     }
 };
 

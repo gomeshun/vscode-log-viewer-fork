@@ -2,12 +2,20 @@ import * as assert from "assert";
 import { testSetConfiguration } from "../../src/config";
 import { testSetPathSep } from "../../src/pathUtil";
 import { parsePattern } from "../../src/pathPattern";
+import { testStorage } from "../../src/util";
 
 suite("parsePattern windows", () => {
 
-    test("escape characters", () => {
+    suiteSetup(() => {
         testSetConfiguration({ windows: { allowBackslashAsPathSeparator: false } });
         testSetPathSep("\\");
+    });
+
+    suiteTeardown(() => {
+        testStorage.clear();
+    });
+
+    test("escape characters", () => {
 
         const parsed = parsePattern("C:/Program Files \\(x86\\)/MyApp/(server|client)/*.log");
         const expected = {
@@ -41,9 +49,6 @@ suite("parsePattern windows", () => {
 });
 
 suite("parsePattern", () => {
-
-    //TODO make this tests pass
-    return;
 
     test("concrete full path", () => {
         const parsed = parsePattern("/home/berni/app/debug.log");
