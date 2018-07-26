@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.6.1]
+- Fix bug introduced in 0.6.0 that broke patterns to specific files
+
 ## [0.6.0]
 - Handle escaped characters in patterns
 - Add `logViewer.windows.allowBackslashAsPathSeparator` option to be able to escape characters in windows, e.g.: `"C:/Program Files \\(x86\\)/MyApp/(server|client)/*.log"`
