@@ -147,7 +147,7 @@
                         "fileListInterval": {
                             "type": "number",
                             "default": 2000,
-                            "description": "Interval in ms to search for new files file."
+                            "description": "Interval in ms to search for new files."
                         },
                         "ignorePattern": {
                             "type": "string",
