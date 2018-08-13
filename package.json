@@ -2,7 +2,7 @@
     "name": "vscode-log-viewer",
     "displayName": "Log Viewer",
     "description": "Monitors text log files",
-    "version": "0.6.1",
+    "version": "0.6.2",
     "publisher": "berublan",
     "license": "MIT",
     "repository": {
@@ -165,12 +165,12 @@
         },
         "languages": [
             {
-                "id": "log",
+                "id": "log-viewer",
                 "aliases": [
                     "Log file"
                 ],
                 "extensions": [
-                    ".log"
+                    ".log-viewer"
                 ],
                 "mimetypes": [
                     "log",
@@ -183,8 +183,8 @@
         ],
         "grammars": [
             {
-                "language": "log",
-                "scopeName": "text.log",
+                "language": "log-viewer",
+                "scopeName": "text.log.log-viewer",
                 "path": "./syntaxes/log-syntax.json"
             }
         ]

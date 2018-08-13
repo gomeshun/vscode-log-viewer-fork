@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.6.2]
+- Do not overwrite vscode log highlighting
+
 ## [0.6.1]
 - Fix bug introduced in 0.6.0 that broke patterns to specific files
 

@@ -16,7 +16,11 @@ export async function start() {
     await fs.mkdirp(dest);
 
     const files: FileInfo[] = [];
-    await lsRec(src, f => files.push(f));
+    await lsRec(src, f => {
+        if (!/\/iis\//.test(f.fullPath)) {
+            files.push(f);
+        }
+    });
 
     fileIt(files);
 }

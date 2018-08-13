@@ -20,7 +20,8 @@ export function toLogUri(w: Watch): vscode.Uri {
             tabTitle = tabTitle + ext;
         }
     } else {
-        tabTitle = tabTitle + ".log";
+        // with .log-viewer it will pick our log highlighting
+        tabTitle = tabTitle + ".log-viewer";
     }
 
     //"logviewer" will become the authority part

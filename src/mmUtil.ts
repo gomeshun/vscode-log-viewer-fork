@@ -46,7 +46,7 @@ export function toPathMatcher(pattern: string, options?: PathMatcherOptions): Pa
     let fullPattern = fixPatternPathSeparators(pattern);
     if (options && options.cwd && !path.isAbsolute(basePath)) {
         basePath = path.join(options.cwd, basePath);
-        fullPattern = patternResolve(options.cwd, fullPattern);
+        fullPattern = patternResolve(basePath, parsed.pattern);
     }
 
     const fullPathMatcher = myMatcher(fullPattern);
