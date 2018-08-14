@@ -122,10 +122,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     }
 
     public dispose(): void {
-        for (const state of this._watchedUris.values()) {
-            state.watcher.dispose();
-        }
-        this._watchedUris.clear();
+        this.unWatchAll();
         this._onDidChange.dispose();
     }
 }
