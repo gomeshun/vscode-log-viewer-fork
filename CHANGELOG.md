@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.6.3]
+- Fix matching static file patterns
+
 ## [0.6.2]
 - Do not overwrite vscode log highlighting
 
