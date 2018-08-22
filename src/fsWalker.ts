@@ -2,7 +2,7 @@ import { FileInfo } from "./fsUtil";
 
 export interface FsWalkerOptions {
     readonly basePath: string;
-    readonly pattern: string;
+    readonly pattern: string | null;
     readonly ignorePattern?: string;
 }
 

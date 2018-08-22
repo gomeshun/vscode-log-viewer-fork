@@ -16,7 +16,7 @@ export interface BeforeGlobstarParts {
 
 export interface PathPattern {
     readonly basePath: string;
-    readonly pattern: FixedPattern;
+    readonly pattern: FixedPattern | null;
     readonly beforGlobstarParts: BeforeGlobstarParts | undefined;
     readonly hasGlobstar: boolean;
 }
@@ -52,11 +52,17 @@ function patternJoin(parts: FixedPattern[]): FixedPattern {
     return parts.join("/") as FixedPattern;
 }
 
-export function patternResolve(basePath: string, pattern: FixedPattern): FixedPattern {
+export function patternResolve(basePath: string, pattern: FixedPattern | null): FixedPattern {
     basePath = basePath
         .replace(PathSep, "/")
         .replace(/\/$/, "");
-    return basePath + "/" + pattern as FixedPattern;
+    let res: string;
+    if (pattern) {
+        res = basePath + "/" + pattern;
+    } else {
+        res = basePath;
+    }
+    return res as FixedPattern;
 }
 
 /**
@@ -131,7 +137,9 @@ export function parsePattern(pattern: string): PathPattern {
     }
 
     const basePath = basePathParts.join(PathSep);
-    const patternPart = patternJoin(patternParts);
+    const patternPart = patternParts.length
+        ? patternJoin(patternParts)
+        : null;
     return {
         basePath: basePath,
         beforGlobstarParts: beforeGlobstarParts,

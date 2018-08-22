@@ -57,13 +57,16 @@ function rg(
     onError: (err: Error) => void
 ): Promise<void> {
     return new Promise<void>((res, rej) => {
-        const args = [
+        const args: string[] = [
             "--files",
             "--no-ignore",
             "--hidden", // this doesn't seem to work
-            "--glob",
-            opts.pattern
         ];
+        // TODO check if making this optional works
+        if (opts.pattern) {
+            args.push("--glob");
+            args.push(opts.pattern);
+        }
         if (opts.ignorePattern) {
             args.push("--glob");
             args.push("!" + opts.ignorePattern);

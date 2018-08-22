@@ -89,6 +89,16 @@ suite("toPathGlob", () => {
             assert(pathGlobCwd.hasGlobstar);
         }
     });
+
+    test("path to file", () => {
+        const pattern = ".gitignore";
+        const pathGlob = toPathMatcher(pattern, { cwd: "/home/berni/foo/" });
+        const expectedPath = "/home/berni/foo/.gitignore";
+        assert.equal(pathGlob.basePath, expectedPath);
+        assert(pathGlob.fullPathMatcher(expectedPath), `"${expectedPath}" should match`);
+        assert.equal(pathGlob.patterns, undefined);
+        assert(!pathGlob.hasGlobstar);
+    });
 });
 
 suite("lsPattern", () => {

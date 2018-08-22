@@ -55,7 +55,7 @@ suite("parsePattern", () => {
         const expected = {
             basePath: "/home/berni/app/debug.log",
             beforGlobstarParts: undefined,
-            pattern: "",
+            pattern: null,
             hasGlobstar: false
         };
         assert.deepStrictEqual(parsed, expected);
@@ -66,7 +66,7 @@ suite("parsePattern", () => {
         const expected = {
             basePath: "/debug.log",
             beforGlobstarParts: undefined,
-            pattern: "",
+            pattern: null,
             hasGlobstar: false
         };
         assert.deepStrictEqual(parsed, expected);
@@ -77,7 +77,7 @@ suite("parsePattern", () => {
         const expected = {
             basePath: "app/debug.log",
             beforGlobstarParts: undefined,
-            pattern: "",
+            pattern: null,
             hasGlobstar: false
         };
         assert.deepStrictEqual(parsed, expected);
@@ -88,7 +88,7 @@ suite("parsePattern", () => {
         const expected = {
             basePath: "debug.log",
             beforGlobstarParts: undefined,
-            pattern: "",
+            pattern: null,
             hasGlobstar: false
         };
         assert.deepStrictEqual(parsed, expected);
