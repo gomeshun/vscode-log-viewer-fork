@@ -20,7 +20,7 @@ Log file viewer.
         "pattern": "/home/berni/Documentos/src/logger-sample/Logs/*.log"
     },
     {
-        "title": "var logs",
+        "title": "/var/logs",
         "pattern": "/var/log/**/*log"
     },
     {
