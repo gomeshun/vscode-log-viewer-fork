@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import { testSetConfiguration } from "../../src/config";
 import { testSetPathSep } from "../../src/pathUtil";
-import { parsePattern, toFullPathPattern, FullPathPattern, FixedPattern } from "../../src/pathPattern";
+import { parsePattern, toFullPathPattern } from "../../src/pathPattern";
 import { testStorage } from "../../src/util";
 
 suite("parsePattern windows", () => {

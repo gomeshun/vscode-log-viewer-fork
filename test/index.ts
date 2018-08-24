@@ -11,7 +11,7 @@
 // a possible error to the callback or null if none.
 
 // set global to signal tests
-(global as any).RUNNING_TESTS = true;
+process.env.TESTING = "1";
 
 import testRunner = require("vscode/lib/testrunner");
 

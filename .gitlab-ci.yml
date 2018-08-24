@@ -1,12 +1,11 @@
-image: chriscamicas/node-xvfb:latest
+image: node:latest
 
 cache:
   paths:
-    - node_modules/
-    - .vscode-test/
+    - node_modules/    
 
 test:
   script:
     - yarn install
     - yarn run build
-    - xvfb-run yarn run test
+    - yarn run test:vscodefree

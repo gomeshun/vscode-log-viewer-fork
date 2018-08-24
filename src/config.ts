@@ -1,5 +1,4 @@
-import * as vscode from "vscode";
-import { testStorage } from "./util";
+import { testStorage, vscodeModule } from "./util";
 
 interface WatchDef {
     readonly title: string | undefined;
@@ -55,7 +54,8 @@ export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap
             return testConfigVal;
         }
     }
-    const conf = vscode.workspace.getConfiguration("logViewer");
+    // special case to be able to test without vscode
+    const conf = vscodeModule().workspace.getConfiguration("logViewer");
     return conf.get<ConfigTypeMap[K]>(name);
 }
 

@@ -1,3 +1,6 @@
+// type only
+import * as _vscode from "vscode";
+
 export function assertNever(x: never): never {
     throw new Error(`${x} is not never`);
 }
@@ -42,7 +45,7 @@ export class Deferred<T> {
 }
 
 function isTest(): boolean {
-    return !!(global as any).RUNNING_TESTS;
+    return process.env.TESTING === "1";
 }
 
 class TestStorage {
@@ -66,3 +69,11 @@ class TestStorage {
 }
 
 export const testStorage = new TestStorage();
+
+/**
+ * Delayed version of "vscode" to avoid "module not found" errors
+ * when running "test:vscodefree"
+ */
+export function vscodeModule(): typeof _vscode {
+    return require("vscode");
+}
