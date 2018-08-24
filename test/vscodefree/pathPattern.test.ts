@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import { testSetConfiguration } from "../../src/config";
 import { testSetPathSep } from "../../src/pathUtil";
-import { parsePattern, toFullPathPattern } from "../../src/pathPattern";
+import { parsePattern, toFullPathPattern, FullPathPattern, FixedPattern } from "../../src/pathPattern";
 import { testStorage } from "../../src/util";
 
 suite("parsePattern windows", () => {
@@ -50,11 +50,12 @@ suite("parsePattern windows", () => {
     test("relative path forward slash", () => {
         testSetPathSep("\\");
 
-        const parsed = parsePattern("application/logs/**/.log");
+        const parsed = toFullPathPattern("application/logs/**/.log", "E:\\repro");
         const expected = {
-            basePath: "\\\\server\\logs\\",
+            // HACK because of incomplete windows mock
+            basePath: "E:\\repro/application\\logs\\",
             beforGlobstarParts: undefined,
-            pattern: "**/*.log",
+            fullPattern: "E:/repro/application/logs/**/.log",
             hasGlobstar: true
         };
         assert.deepStrictEqual(parsed, expected);
