@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.6.4]
+- fix relative patterns on windows
+
 ## [0.6.3]
 - Fix matching static file patterns
 
