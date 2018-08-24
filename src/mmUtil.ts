@@ -1,8 +1,8 @@
 import * as path from "path";
 import * as mm from "micromatch";
 import {
-    BeforeGlobstarParts, FixedPattern,
-    fixPathSeparators, parsePattern, fixPatternPathSeparators, patternResolve
+    BeforeGlobstarParts, FixedPattern, fixPathSeparators,
+    fixPatternPathSeparators, toFullPathPattern
 } from "./pathPattern";
 
 export interface PathMatcher {
@@ -40,16 +40,9 @@ export function myMatcher(pattern: FixedPattern): (str: string) => boolean {
 }
 
 export function toPathMatcher(pattern: string, options?: PathMatcherOptions): PathMatcher {
-    const parsed = parsePattern(pattern);
+    const p = toFullPathPattern(pattern, options && options.cwd);
 
-    let basePath = parsed.basePath;
-    let fullPattern = fixPatternPathSeparators(pattern);
-    if (options && options.cwd && !path.isAbsolute(basePath)) {
-        basePath = path.join(options.cwd, basePath);
-        fullPattern = patternResolve(basePath, parsed.pattern);
-    }
-
-    const fullPathMatcher = myMatcher(fullPattern);
+    const fullPathMatcher = myMatcher(p.fullPattern);
     let nameIgnoreMatcher: (name: string) => boolean;
     if (options && options.nameIgnorePattern) {
         const nameIgnorePattern = fixPatternPathSeparators(options.nameIgnorePattern);
@@ -59,9 +52,9 @@ export function toPathMatcher(pattern: string, options?: PathMatcherOptions): Pa
     }
 
     return {
-        basePath: basePath,
-        patterns: parsed.beforGlobstarParts,
-        hasGlobstar: parsed.hasGlobstar,
+        basePath: p.basePath,
+        patterns: p.beforGlobstarParts,
+        hasGlobstar: p.hasGlobstar,
         fullPathMatcher: fullPathMatcher,
         nameIgnoreMatcher: nameIgnoreMatcher
     };

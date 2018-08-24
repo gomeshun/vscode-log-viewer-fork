@@ -1,6 +1,8 @@
 import * as mm from "micromatch";
 import { getConfig } from "./config";
 import { PathSep } from "./pathUtil";
+import * as path from "path";
+
 
 export type FixedPattern = string & { _fixed_pattern_tag_: any };
 
@@ -17,6 +19,13 @@ export interface BeforeGlobstarParts {
 export interface PathPattern {
     readonly basePath: string;
     readonly pattern: FixedPattern | null;
+    readonly beforGlobstarParts: BeforeGlobstarParts | undefined;
+    readonly hasGlobstar: boolean;
+}
+
+export interface FullPathPattern {
+    readonly basePath: string;
+    readonly fullPattern: FixedPattern;
     readonly beforGlobstarParts: BeforeGlobstarParts | undefined;
     readonly hasGlobstar: boolean;
 }
@@ -52,9 +61,9 @@ function patternJoin(parts: FixedPattern[]): FixedPattern {
     return parts.join("/") as FixedPattern;
 }
 
-export function patternResolve(basePath: string, pattern: FixedPattern | null): FixedPattern {
-    basePath = basePath
-        .replace(PathSep, "/")
+function patternResolve(basePath: string, pattern: FixedPattern | null): FixedPattern {
+    basePath = fixPathSeparators(basePath)
+        //basePath.replace(PathSep, "/")
         .replace(/\/$/, "");
     let res: string;
     if (pattern) {
@@ -71,8 +80,10 @@ export function patternResolve(basePath: string, pattern: FixedPattern | null): 
  */
 export function fixPatternPathSeparators(pattern: string): FixedPattern {
     if (backslashPathSepAllowed()) {
+        // if here "\" means dir separator not escaped char
         return pattern.replace(/\\/g, "/") as FixedPattern;
     }
+    // here "\" means escaped char
     return pattern as FixedPattern;
 }
 
@@ -157,4 +168,22 @@ export function fixPathSeparators(somePath: string): string {
         return somePath.replace(/\\/g, "/");
     }
     return somePath;
+}
+
+export function toFullPathPattern(pattern: string, cwd: string | undefined): FullPathPattern {
+    const parsed = parsePattern(pattern);
+
+    let basePath = parsed.basePath;
+    let fullPattern = fixPatternPathSeparators(pattern);
+    if (cwd && !path.isAbsolute(basePath)) {
+        basePath = path.join(cwd, basePath);
+        fullPattern = patternResolve(basePath, parsed.pattern);
+    }
+
+    return {
+        basePath: basePath,
+        beforGlobstarParts: parsed.beforGlobstarParts,
+        fullPattern: fullPattern,
+        hasGlobstar: parsed.hasGlobstar,
+    };
 }

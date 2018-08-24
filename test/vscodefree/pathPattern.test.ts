@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import { testSetConfiguration } from "../../src/config";
 import { testSetPathSep } from "../../src/pathUtil";
-import { parsePattern } from "../../src/pathPattern";
+import { parsePattern, toFullPathPattern } from "../../src/pathPattern";
 import { testStorage } from "../../src/util";
 
 suite("parsePattern windows", () => {
@@ -38,6 +38,19 @@ suite("parsePattern windows", () => {
         testSetPathSep("\\");
 
         const parsed = parsePattern("\\\\server\\logs\\**\\*.log");
+        const expected = {
+            basePath: "\\\\server\\logs\\",
+            beforGlobstarParts: undefined,
+            pattern: "**/*.log",
+            hasGlobstar: true
+        };
+        assert.deepStrictEqual(parsed, expected);
+    });
+
+    test("relative path forward slash", () => {
+        testSetPathSep("\\");
+
+        const parsed = parsePattern("application/logs/**/.log");
         const expected = {
             basePath: "\\\\server\\logs\\",
             beforGlobstarParts: undefined,
@@ -92,5 +105,100 @@ suite("parsePattern", () => {
             hasGlobstar: false
         };
         assert.deepStrictEqual(parsed, expected);
+    });
+});
+
+suite("toFullPathPattern", () => {
+    const samplePattern = "(bar|baz)/*.d/**/*asd*";
+
+    const expectedPatternParts = {
+        head: "(bar|baz)",
+        tail: {
+            head: "*.d",
+            tail: undefined
+        },
+    };
+
+    test("empty relative path", () => {
+        const pathGlob = toFullPathPattern(samplePattern, "/home/berni/");
+        assert.equal(pathGlob.basePath, "/home/berni/");
+        assert.equal(pathGlob.fullPattern, "/home/berni/" + samplePattern);
+        assert.deepStrictEqual(pathGlob.beforGlobstarParts, expectedPatternParts);
+        assert(pathGlob.hasGlobstar);
+    });
+
+    test("simple relative path", () => {
+        const pattern = "foo/" + samplePattern;
+        const pathGlob = toFullPathPattern(pattern, "/home/berni");
+        assert.equal(pathGlob.basePath, "/home/berni/foo/");
+        assert.equal(pathGlob.fullPattern, "/home/berni/foo/" + samplePattern);
+        assert.deepStrictEqual(pathGlob.beforGlobstarParts, expectedPatternParts);
+        assert(pathGlob.hasGlobstar);
+    });
+
+    test("single dot relative path", () => {
+        const pattern = "./foo/" + samplePattern;
+        const pathGlob = toFullPathPattern(pattern, "/home/berni/");
+        assert.equal(pathGlob.basePath, "/home/berni/foo/");
+        assert.equal(pathGlob.fullPattern, "/home/berni/foo/" + samplePattern);
+        assert.deepStrictEqual(pathGlob.beforGlobstarParts, expectedPatternParts);
+        assert(pathGlob.hasGlobstar);
+    });
+
+    test("double dot relative path", () => {
+        const pattern = "../foo/" + samplePattern;
+        const pathGlob = toFullPathPattern(pattern, "/home/berni");
+        assert.equal(pathGlob.basePath, "/home/foo/");
+        assert.equal(pathGlob.fullPattern, "/home/foo/" + samplePattern);
+        assert.deepStrictEqual(pathGlob.beforGlobstarParts, expectedPatternParts);
+        assert(pathGlob.hasGlobstar);
+    });
+
+    test("absolute path", () => {
+        const pattern = "/home/berni/foo/" + samplePattern;
+        {
+            const pathGlobNoCwd = toFullPathPattern(pattern, undefined);
+            assert.equal(pathGlobNoCwd.basePath, "/home/berni/foo/");
+            assert.equal(pathGlobNoCwd.fullPattern, "/home/berni/foo/" + samplePattern);
+            assert.deepStrictEqual(pathGlobNoCwd.beforGlobstarParts, expectedPatternParts);
+            assert(pathGlobNoCwd.hasGlobstar);
+        }
+
+        {
+            const pathGlobCwd = toFullPathPattern(pattern, "/other/dir");
+            assert.equal(pathGlobCwd.basePath, "/home/berni/foo/");
+            assert.equal(pathGlobCwd.fullPattern, "/home/berni/foo/" + samplePattern);
+            assert.deepStrictEqual(pathGlobCwd.beforGlobstarParts, expectedPatternParts);
+            assert(pathGlobCwd.hasGlobstar);
+        }
+    });
+
+    test("absolute path, base path is root", () => {
+        const pattern = "/" + samplePattern;
+        {
+            const pathGlobNoCwd = toFullPathPattern(pattern, undefined);
+            assert.equal(pathGlobNoCwd.basePath, "/");
+            assert.equal(pathGlobNoCwd.fullPattern, "/" + samplePattern);
+            assert.deepStrictEqual(pathGlobNoCwd.beforGlobstarParts, expectedPatternParts);
+            assert(pathGlobNoCwd.hasGlobstar);
+        }
+
+        {
+            const pathGlobCwd = toFullPathPattern(pattern, "/other/dir");
+            assert.equal(pathGlobCwd.basePath, "/");
+            assert.equal(pathGlobCwd.fullPattern, "/" + samplePattern);
+            assert.deepStrictEqual(pathGlobCwd.beforGlobstarParts, expectedPatternParts);
+            assert(pathGlobCwd.hasGlobstar);
+        }
+    });
+
+    test("path to file", () => {
+        const pattern = ".gitignore";
+        const pathGlob = toFullPathPattern(pattern, "/home/berni/foo/");
+        const expectedPath = "/home/berni/foo/.gitignore";
+        assert.equal(pathGlob.basePath, expectedPath);
+        assert.equal(pathGlob.fullPattern, expectedPath);
+        assert.equal(pathGlob.beforGlobstarParts, undefined);
+        assert(!pathGlob.hasGlobstar);
     });
 });

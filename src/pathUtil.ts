@@ -12,7 +12,7 @@ const myPath = {
     },
     testSetPathSep(pathSep: PathSep) {
         testStorage.set("TestSep", pathSep);
-    }
+    },
 };
 
 export = myPath;

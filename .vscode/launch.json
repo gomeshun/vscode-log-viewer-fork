@@ -13,8 +13,8 @@
             ],
             "windows": {
                 "args": [
-                    "C:\\repro",
-                    "--extensionDevelopmentPath=${workspaceRoot}"
+                    "--extensionDevelopmentPath=${workspaceRoot}",
+                    "E:\\repro",
                 ]
             },
             "stopOnEntry": false,
