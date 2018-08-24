@@ -1,8 +1,7 @@
 import * as assert from "assert";
-import { testSetConfiguration } from "../../src/config";
-import { testSetPathSep } from "../../src/pathUtil";
 import { parsePattern, toFullPathPattern } from "../../src/pathPattern";
-import { testStorage } from "../../src/util";
+import { clearMocks } from "../requireMock";
+import { testSetConfiguration, testSetPathSep } from "./testUtil";
 
 suite("parsePattern windows", () => {
 
@@ -12,7 +11,7 @@ suite("parsePattern windows", () => {
     });
 
     suiteTeardown(() => {
-        testStorage.clear();
+        clearMocks();
     });
 
     test("escape characters", () => {
@@ -63,6 +62,10 @@ suite("parsePattern windows", () => {
 });
 
 suite("parsePattern", () => {
+
+    suiteSetup(() => {
+        testSetConfiguration({ windows: { allowBackslashAsPathSeparator: false } });
+    });
 
     test("concrete full path", () => {
         const parsed = parsePattern("/home/berni/app/debug.log");

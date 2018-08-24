@@ -195,7 +195,7 @@
         "watch": "tsc -watch -p ./",
         "postinstall": "node ./node_modules/vscode/bin/install",
         "test": "node ./node_modules/vscode/bin/test",
-        "test:vscodefree": "TESTING=1 mocha --ui tdd out/test/vscodefree/**/*.test.js"
+        "test:vscodefree": "mocha --ui tdd out/test/requireMock.js out/test/vscodefree/**/*.test.js"
     },
     "dependencies": {
         "fs-extra": "^7.0.0",

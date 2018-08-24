@@ -1,4 +1,4 @@
-import { testStorage, vscodeModule } from "./util";
+import * as vscode from "vscode";
 
 interface WatchDef {
     readonly title: string | undefined;
@@ -34,7 +34,7 @@ to add to package.json when ready
 }
 */
 
-interface ConfigTypeMap {
+export interface ConfigTypeMap {
     "watch": WatchConfig[] | undefined;
     "options": Partial<WatchOptions> | undefined;
     "useRipgrep": boolean;
@@ -47,15 +47,7 @@ interface WindowsConfig {
 }
 
 export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap[K] {
-    const testConfig = testStorage.get<Partial<ConfigTypeMap>>("TestConfiguration");
-    if (testConfig) {
-        const testConfigVal = testConfig[name];
-        if (typeof testConfigVal !== "undefined") {
-            return testConfigVal;
-        }
-    }
-    // special case to be able to test without vscode
-    const conf = vscodeModule().workspace.getConfiguration("logViewer");
+    const conf = vscode.workspace.getConfiguration("logViewer");
     return conf.get<ConfigTypeMap[K]>(name);
 }
 
@@ -81,8 +73,4 @@ export function getWatches(): Watch[] {
             }
         });
     }
-}
-
-export function testSetConfiguration(config: Partial<ConfigTypeMap>): void {
-    testStorage.set("TestConfiguration", config);
 }

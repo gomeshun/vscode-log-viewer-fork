@@ -1,8 +1,6 @@
 import * as mm from "micromatch";
 import { getConfig } from "./config";
-import { PathSep } from "./pathUtil";
 import * as path from "path";
-
 
 export type FixedPattern = string & { _fixed_pattern_tag_: any };
 
@@ -43,7 +41,7 @@ function append(bgp: BeforeGlostarPartsBuilder | undefined, pattern: FixedPatter
 }
 
 function backslashPathSepAllowed(): boolean {
-    if (PathSep === "/") {
+    if (path.sep === "/") {
         return false;
     }
     return getConfig("windows").allowBackslashAsPathSeparator;
@@ -147,7 +145,7 @@ export function parsePattern(pattern: string): PathPattern {
         basePathParts.push("");
     }
 
-    const basePath = basePathParts.join(PathSep);
+    const basePath = basePathParts.join(path.sep);
     const patternPart = patternParts.length
         ? patternJoin(patternParts)
         : null;
@@ -164,7 +162,7 @@ export function parsePattern(pattern: string): PathPattern {
  * replace with "/" for matching
  */
 export function fixPathSeparators(somePath: string): string {
-    if (PathSep === "\\") {
+    if (path.sep === "\\") {
         return somePath.replace(/\\/g, "/");
     }
     return somePath;

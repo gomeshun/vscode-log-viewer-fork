@@ -1,6 +1,3 @@
-// type only
-import * as _vscode from "vscode";
-
 export function assertNever(x: never): never {
     throw new Error(`${x} is not never`);
 }
@@ -42,38 +39,4 @@ export class Deferred<T> {
             this._resolve = resolve;
         });
     }
-}
-
-function isTest(): boolean {
-    return process.env.TESTING === "1";
-}
-
-class TestStorage {
-    private storage: { [key: string]: any } = {};
-    public get<T>(key: string): T | undefined {
-        if (!isTest()) {
-            return;
-        }
-        return this.storage[key];
-    }
-    public set<T>(key: string, value: T): void {
-        if (!isTest()) {
-            throw new Error("Cannot do this outside of tests");
-        }
-        this.storage[key] = value;
-    }
-
-    public clear(): void {
-        this.storage = {};
-    }
-}
-
-export const testStorage = new TestStorage();
-
-/**
- * Delayed version of "vscode" to avoid "module not found" errors
- * when running "test:vscodefree"
- */
-export function vscodeModule(): typeof _vscode {
-    return require("vscode");
 }
