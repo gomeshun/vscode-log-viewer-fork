@@ -1,12 +1,8 @@
 import * as fs from "fs-extra";
 import * as pth from "path";
 import { delay } from "./util";
-import { log } from "./vscodeUtil";
+import { logger } from "./vscodeUtil";
 import { lsRec, FileInfo } from "./fsUtil";
-
-import { StringDecoder } from "string_decoder";
-
-const decoder = new StringDecoder("utf8");
 
 const src = "/home/berni/Documentos/src/log-viewer/sample-logs/";
 const dest = "/home/berni/Documentos/src/test/sample-logs/the-logs/";
@@ -48,7 +44,7 @@ async function chunksIt(srcFd: number, srcSize: number, destFd: number) {
             await delay(500 + 500 * Math.random());
         }
     } catch (error) {
-        log(error);
+        logger.error(error);
     } finally {
         await fs.close(srcFd);
         await fs.close(destFd);

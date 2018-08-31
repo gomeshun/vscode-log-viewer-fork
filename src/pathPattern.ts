@@ -2,7 +2,7 @@ import * as mm from "micromatch";
 import { getConfig } from "./config";
 import * as path from "path";
 
-export type FixedPattern = string & { _fixed_pattern_tag_: any };
+export type FixedPattern = string & { _fixed_pattern_tag_: unknown };
 
 interface BeforeGlostarPartsBuilder {
     readonly head: FixedPattern;
@@ -61,7 +61,6 @@ function patternJoin(parts: FixedPattern[]): FixedPattern {
 
 function patternResolve(basePath: string, pattern: FixedPattern | null): FixedPattern {
     basePath = fixPathSeparators(basePath)
-        //basePath.replace(PathSep, "/")
         .replace(/\/$/, "");
     let res: string;
     if (pattern) {

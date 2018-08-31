@@ -7,7 +7,7 @@ import * as logExplorer from "./logExplorer";
 import * as statusBarItems from "./statusBarItems";
 import * as logMock from "./logMock";
 import { checkRgPath } from "./rgUtil";
-import { setDevEnv, isDevEnv } from "./vscodeUtil";
+import { setDevEnv, isDevEnv, logger } from "./vscodeUtil";
 import * as path from "path";
 
 // this method is called when your extension is activated
@@ -39,6 +39,8 @@ export function activate(context: vscode.ExtensionContext) {
     statusBarItems.register(logProvider, context.subscriptions);
 
     logExplorer.register(logProvider, context.subscriptions);
+
+    context.subscriptions.push(logger);
 
     if (isDevEnv()) {
         checkRgPath().then(found => {

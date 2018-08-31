@@ -1,7 +1,6 @@
 import * as vscode from "vscode";
 import * as fs from "fs-extra";
 import { LogProvider } from "./logProvider";
-import { log } from "./vscodeUtil";
 import * as path from "path";
 
 const toggleFollowTailCmd = "logviewer.toggleFollowTail";

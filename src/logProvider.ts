@@ -1,16 +1,16 @@
 import * as vscode from "vscode";
 import * as fs from "fs-extra";
-import { StringDecoder } from "string_decoder";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 import { fromLogUri } from "./logUri";
-
-const decoder = new StringDecoder("utf8");
+import { getEffectiveWatchOptions } from "./config";
+import { NodeStringDecoder, StringDecoder } from "string_decoder";
+import { logger } from "./vscodeUtil";
 
 const ChunkSize = 64 * 1024;
 
 let TheBuffer: Buffer | undefined;
 
-async function lastChunk(file: string, offset?: number): Promise<string> {
+async function lastChunk(file: string, decoder: NodeStringDecoder, offset?: number): Promise<string> {
     if (!TheBuffer) {
         TheBuffer = new Buffer(2 * ChunkSize);
     }
@@ -40,8 +40,18 @@ async function lastChunk(file: string, offset?: number): Promise<string> {
     }
 }
 
+function getDecoder(encoding: string): NodeStringDecoder {
+    try {
+        return new StringDecoder(encoding);
+    } catch (error) {
+        logger.error(error);
+        return new StringDecoder("utf8");
+    }
+}
+
 interface WatchState {
     readonly watcher: IGlobWatcher;
+    readonly decoder: NodeStringDecoder;
     lastFileName?: string;
     offset?: number;
 }
@@ -70,8 +80,10 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
             return foundState;
         }
         const w = fromLogUri(uri);
-        const newState = {
-            watcher: new GlobWatcher(w)
+        const options = getEffectiveWatchOptions(w.index);
+        const newState: WatchState = {
+            watcher: new GlobWatcher(options, w),
+            decoder: getDecoder(options.encoding),
         };
         newState.watcher.onChange(e => {
             //check lastfile before triggering event
@@ -99,7 +111,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         const state = await this.watchUri(uri);
         const file = await state.watcher.LastFile();
         if (file) {
-            return await lastChunk(file, state.offset);
+            return await lastChunk(file, state.decoder, state.offset);
         } else {
             return "no matching file found";
         }

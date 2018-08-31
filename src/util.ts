@@ -16,7 +16,7 @@ export function keys<T>(x: T): Keys<T> {
 
 export async function delay(ms: number): Promise<void> {
     return new Promise<void>((res) => {
-        setTimeout(() => res(), ms);
+        setTimeout(res, ms);
     });
 }
 

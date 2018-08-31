@@ -4,7 +4,7 @@ import { spawn } from "child_process";
 import * as path from "path";
 import * as fs from "fs-extra";
 import { FsWalker, FsWalkerOptions, FsWalkerSubscription } from "./fsWalker";
-import { isDevEnv } from "./vscodeUtil";
+import { isDevEnv, logger } from "./vscodeUtil";
 import { getConfig } from "./config";
 
 export interface FsWalkerOptions {
@@ -87,8 +87,7 @@ function rg(
             // ignore??
             if (isDevEnv()) {
                 const errMsg = x.toString().trim();
-                // tslint:disable-next-line:no-console
-                console.info(errMsg);
+                logger.error(errMsg);
             }
         });
         proc.on("exit", () => {

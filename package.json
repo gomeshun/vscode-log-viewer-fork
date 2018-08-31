@@ -2,7 +2,7 @@
     "name": "vscode-log-viewer",
     "displayName": "Log Viewer",
     "description": "Monitors text log files",
-    "version": "0.6.4",
+    "version": "0.6.4-SNAPSHOT",
     "publisher": "berublan",
     "license": "MIT",
     "repository": {
@@ -116,13 +116,24 @@
                                         "description": "logViewer.options for this watch",
                                         "properties": {
                                             "fileCheckInterval": {
-                                                "type": "number"
+                                                "type": "number",
+                                                "default": 500,
+                                                "description": "Interval in ms to check for changes in current file."
                                             },
                                             "fileListInterval": {
-                                                "type": "number"
+                                                "type": "number",
+                                                "default": 2000,
+                                                "description": "Interval in ms to search for new files."
                                             },
                                             "ignorePattern": {
-                                                "type": "string"
+                                                "type": "string",
+                                                "description": "This pattern is matched against each segment in the path. Each directory and the file.",
+                                                "default": "(node_modules|.git)"
+                                            },
+                                            "encoding": {
+                                                "type": "string",
+                                                "description": "Encoding to use when reading the files.",
+                                                "default": "utf8"
                                             }
                                         }
                                     }
@@ -151,8 +162,13 @@
                         },
                         "ignorePattern": {
                             "type": "string",
-                            "description": "This pattern is matched against each segment in the path. Each directory and the file",
+                            "description": "This pattern is matched against each segment in the path. Each directory and the file.",
                             "default": "(node_modules|.git)"
+                        },
+                        "encoding": {
+                            "type": "string",
+                            "description": "Encoding to use when reading the files.",
+                            "default": "utf8"
                         }
                     }
                 },

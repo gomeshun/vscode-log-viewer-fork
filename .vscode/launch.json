@@ -9,7 +9,8 @@
             "runtimeExecutable": "${execPath}",
             "args": [
                 "--extensionDevelopmentPath=${workspaceRoot}",
-                "/home/berni/Documentos/src/test/repro"
+                // "/home/berni/Documentos/src/test/repro"
+                "/home/berni/Documentos/src/test/sample-logs"
             ],
             "windows": {
                 "args": [

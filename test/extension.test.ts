@@ -21,7 +21,7 @@ suite("logUri", () => {
 
         for (const title of titleTestCases) {
             for (const pattern of patternTestCases) {
-                const expected: logUri.Watch = {
+                const expected: logUri.WatchForUri = {
                     index: Math.round(Math.random() * 1000),
                     pattern: pattern,
                     title: title,
@@ -46,7 +46,7 @@ suite("logUri", () => {
             { input: "/foo/bar/**/*a[a]sd*.xml", expected: ".xml" },
         ];
 
-        function verifyExtension(wc: logUri.Watch, expectedExtension: string) {
+        function verifyExtension(wc: logUri.WatchForUri, expectedExtension: string) {
             const uri = logUri.toLogUri(wc);
             assert(uri.path.endsWith(expectedExtension),
                 `Pattern: ${wc.pattern}, "${uri.toString()}" didn't end with "${expectedExtension}"`);

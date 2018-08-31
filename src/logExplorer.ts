@@ -3,6 +3,7 @@ import { LogProvider } from "./logProvider";
 import * as config from "./config";
 import { toLogUri } from "./logUri";
 import * as path from "path";
+import { logger } from "./vscodeUtil";
 
 const openLogResourceCmd = "logviewer.openLogResource";
 const unwatchCmd = "logviewer.unwatchLogResource";
@@ -27,12 +28,15 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     private readonly _onDidChange: vscode.EventEmitter<undefined>;
 
-    constructor(private logProvider: LogProvider) {
+    constructor(private readonly logProvider: LogProvider) {
         this._onDidChange = new vscode.EventEmitter();
 
         this.disposable = vscode.Disposable.from(
             this._onDidChange,
-            vscode.workspace.onDidChangeConfiguration(() => this._onDidChange.fire())
+            vscode.workspace.onDidChangeConfiguration(() => {
+                this.logProvider.unWatchAll(); // ???
+                this._onDidChange.fire();
+            })
         );
     }
 

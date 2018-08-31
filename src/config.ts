@@ -1,22 +1,23 @@
 import * as vscode from "vscode";
 
-interface WatchDef {
+interface WatchConfigObj {
     readonly title: string | undefined;
     readonly pattern: string;
     readonly workspaceName: string | undefined;
     readonly options: Partial<WatchOptions> | undefined;
 }
 
-export interface Watch extends WatchDef {
+export interface Watch extends WatchConfigObj {
     readonly index: number;
 }
 
-type WatchConfig = string | WatchDef;
+type WatchConfig = string | WatchConfigObj;
 
 export interface WatchOptions {
     readonly fileCheckInterval: number;
     readonly fileListInterval: number;
     readonly ignorePattern: string;
+    readonly encoding: string;
 }
 
 /*
@@ -73,4 +74,30 @@ export function getWatches(): Watch[] {
             }
         });
     }
+}
+
+const defaulOptions: Readonly<WatchOptions> = Object.freeze({
+    fileCheckInterval: 500,
+    fileListInterval: 2000,
+    ignorePattern: "(node_modules|.git)",
+    encoding: "utf8",
+});
+
+export function getEffectiveWatchOptions(watchIndex: number): WatchOptions {
+    // copy
+    const resultOpts = Object.assign({}, defaulOptions);
+
+    const watches = getWatches();
+    const globalOpts = getConfig("options");
+
+    if (globalOpts) {
+        Object.assign(resultOpts, globalOpts);
+    }
+
+    const watchFromCfg = watches[watchIndex];
+    if (watchFromCfg) {
+        Object.assign(resultOpts, watchFromCfg.options);
+    }
+
+    return resultOpts;
 }

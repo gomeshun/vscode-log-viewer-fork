@@ -1,14 +1,14 @@
 import * as vscode from "vscode";
 import * as path from "path";
 
-export interface Watch {
+export interface WatchForUri {
     readonly index: number;
     readonly pattern: string;
     readonly title?: string;
     readonly workspaceName: string | undefined;
 }
 
-export function toLogUri(w: Watch): vscode.Uri {
+export function toLogUri(w: WatchForUri): vscode.Uri {
     //the only way I found to control the title of the tab is with the path of the uri
     //so if we have a title use it as the path of the uri
     let tabTitle = w.title || w.pattern;
@@ -30,7 +30,7 @@ export function toLogUri(w: Watch): vscode.Uri {
     return vscode.Uri.parse(uriStr);
 }
 
-export function fromLogUri(logUri: vscode.Uri): Watch {
-    const w: Watch = JSON.parse(logUri.query);
+export function fromLogUri(logUri: vscode.Uri): WatchForUri {
+    const w: WatchForUri = JSON.parse(logUri.query);
     return w;
 }

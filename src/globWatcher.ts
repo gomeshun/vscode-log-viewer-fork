@@ -1,14 +1,13 @@
-// tslint:disable:no-console
 import * as vscode from "vscode";
 import * as fse from "fs-extra";
 import * as path from "path";
 import * as config from "./config";
 import { FileInfo, MyWalker } from "./fsUtil";
 import { toPathMatcher } from "./mmUtil";
-import { Watch } from "./logUri";
+import { WatchForUri } from "./logUri";
 import { FsWalker } from "./fsWalker";
 import { RgWalker, rgPathFound } from "./rgUtil";
-import { isDevEnv } from "./vscodeUtil";
+import { isDevEnv, logger } from "./vscodeUtil";
 import { parsePattern } from "./pathPattern";
 
 export interface GlobChange {
@@ -16,7 +15,7 @@ export interface GlobChange {
 }
 
 export interface IGlobWatcherConstructor {
-    new(watch: Watch): IGlobWatcher;
+    new(options: config.WatchOptions, watch: WatchForUri): IGlobWatcher;
 }
 
 export interface IGlobWatcher extends vscode.Disposable {
@@ -25,32 +24,7 @@ export interface IGlobWatcher extends vscode.Disposable {
     startWatch(): Promise<void>;
 }
 
-const defaulOptions: Readonly<config.WatchOptions> = Object.freeze({
-    fileCheckInterval: 500,
-    fileListInterval: 2000,
-    ignorePattern: "(node_modules|.git)",
-});
-
-function getEffectiveWatchOptions(watch: Watch): config.WatchOptions {
-    // copy
-    const resultOpts = Object.assign({}, defaulOptions);
-
-    const watches = config.getWatches();
-    const globalOpts = config.getConfig("options");
-
-    if (globalOpts) {
-        Object.assign(resultOpts, globalOpts);
-    }
-
-    const watchFromCfg = watches[watch.index];
-    if (watchFromCfg) {
-        Object.assign(resultOpts, watchFromCfg.options);
-    }
-
-    return resultOpts;
-}
-
-function getWatchWorkingDir(watch: Watch): string | undefined {
+function getWatchWorkingDir(watch: WatchForUri): string | undefined {
     if (vscode.workspace.workspaceFolders
         && vscode.workspace.workspaceFolders.length) {
         let workspaceFolder = vscode.workspace.workspaceFolders[0];
@@ -66,8 +40,7 @@ function getWatchWorkingDir(watch: Watch): string | undefined {
     }
 }
 
-function getWalker(watch: Watch, ignorePattern: string | undefined): FsWalker {
-
+function getWalker(watch: WatchForUri, ignorePattern: string | undefined): FsWalker {
     const cwd = getWatchWorkingDir(watch);
     const useRg = config.getConfig("useRipgrep");
     if (useRg && rgPathFound()) {
@@ -92,10 +65,7 @@ function getWalker(watch: Watch, ignorePattern: string | undefined): FsWalker {
 
 class SimpleGlobWatcher implements IGlobWatcher {
 
-    private readonly options: config.WatchOptions;
     private readonly walker: FsWalker;
-
-    private readonly pattern: string;
 
     private fileTimer: NodeJS.Timer | undefined;
     private globTimer: NodeJS.Timer | undefined;
@@ -116,10 +86,10 @@ class SimpleGlobWatcher implements IGlobWatcher {
         }
     }
 
-    constructor(watch: Watch) {
-        this.pattern = watch.pattern;
-
-        this.options = getEffectiveWatchOptions(watch);
+    constructor(
+        private readonly options: config.WatchOptions,
+        readonly watch: WatchForUri,
+    ) {
         this.walker = getWalker(watch, this.options.ignorePattern);
     }
 
@@ -139,7 +109,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
                     });
                 }
             } catch (err) {
-                console.error(err);
+                logger.error(err);
                 this.lastFile = undefined;
                 this._onChange.fire({
                     filename: undefined,
@@ -152,7 +122,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
 
     private onError = (err: Error) => {
         if (isDevEnv()) {
-            console.error(err);
+            logger.error(err);
         }
     }
 
@@ -162,8 +132,9 @@ class SimpleGlobWatcher implements IGlobWatcher {
         let maxFI: FileInfo | undefined;
 
         if (isDevEnv()) {
-            console.time(this.pattern);
+            logger.timeStart(this.watch.pattern);
         }
+
         await this.walker.walk({
             onFile: (fi) => {
                 const mt = fi.stats.mtime.getTime();
@@ -174,8 +145,9 @@ class SimpleGlobWatcher implements IGlobWatcher {
             },
             onError: this.onError
         });
+
         if (isDevEnv()) {
-            console.timeEnd(this.pattern);
+            logger.timeEnd(this.watch.pattern);
         }
 
         if (maxFI) {
