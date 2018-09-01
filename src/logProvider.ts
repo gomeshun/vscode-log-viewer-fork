@@ -40,12 +40,21 @@ async function lastChunk(file: string, decoder: NodeStringDecoder, offset?: numb
     }
 }
 
+const _decoders: { [encoding: string]: NodeStringDecoder | undefined } = {};
 function getDecoder(encoding: string): NodeStringDecoder {
+    let decoder = _decoders[encoding];
+    if (decoder) {
+        // clear internal buffer
+        decoder.end();
+        return decoder;
+    }
     try {
-        return new StringDecoder(encoding);
+        decoder = new StringDecoder(encoding);
+        _decoders[encoding] = decoder;
+        return decoder;
     } catch (error) {
         logger.error(error);
-        return new StringDecoder("utf8");
+        return getDecoder("utf8");
     }
 }
 

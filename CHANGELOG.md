@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.7.0]
+- add encoding option
+
 ## [0.6.4]
 - fix relative patterns on windows
 

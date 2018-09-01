@@ -2,7 +2,7 @@
     "name": "vscode-log-viewer",
     "displayName": "Log Viewer",
     "description": "Monitors text log files",
-    "version": "0.6.4-SNAPSHOT",
+    "version": "0.7.0",
     "publisher": "berublan",
     "license": "MIT",
     "repository": {
@@ -87,6 +87,7 @@
         ],
         "configuration": {
             "title": "Log Viewer Configuration",
+            "type": "object",
             "properties": {
                 "logViewer.watch": {
                     "type": "array",
@@ -132,8 +133,15 @@
                                             },
                                             "encoding": {
                                                 "type": "string",
-                                                "description": "Encoding to use when reading the files.",
-                                                "default": "utf8"
+                                                "description": "Encoding to use when reading the files. (https://nodejs.org/api/buffer.html#buffer_buffers_and_character_encodings)",
+                                                "default": "utf8",
+                                                "enum": [
+                                                    "utf8",
+                                                    "ascii",
+                                                    "ucs2",
+                                                    "utf16le",
+                                                    "latin1"
+                                                ]
                                             }
                                         }
                                     }
@@ -167,8 +175,15 @@
                         },
                         "encoding": {
                             "type": "string",
-                            "description": "Encoding to use when reading the files.",
-                            "default": "utf8"
+                            "description": "Encoding to use when reading the files. (https://nodejs.org/api/buffer.html#buffer_buffers_and_character_encodings)",
+                            "default": "utf8",
+                            "enum": [
+                                "utf8",
+                                "ascii",
+                                "ucs2",
+                                "utf16le",
+                                "latin1"
+                            ]
                         }
                     }
                 },
