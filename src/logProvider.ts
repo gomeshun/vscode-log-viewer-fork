@@ -58,31 +58,59 @@ function getDecoder(encoding: string): NodeStringDecoder {
     }
 }
 
-interface WatchState {
+interface WatchStateInternal {
     readonly watcher: IGlobWatcher;
     readonly decoder: NodeStringDecoder;
-    lastFileName?: string;
-    offset?: number;
+    lastFileName: string | undefined;
+    offset: number | undefined;
+    text: string | undefined;
+    lastChangedOn: Date;
+}
+
+export interface WatchState {
+    uri: vscode.Uri;
+    lastFileName: string | undefined;
+    offset: number | undefined;
+    text: string | undefined;
+    lastChangedOn: Date;
+}
+
+function mapEvent<T, R>(event: vscode.Event<T>, func: (x: T) => R): vscode.Event<R> {
+    return (listener, thisArgs, disposables) => {
+        return event(x => listener(func(x)), thisArgs, disposables);
+    };
 }
 
 export class LogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
 
-    private readonly _onDidChange = new vscode.EventEmitter<vscode.Uri>();
-    private readonly _watchedUris: Map<string, WatchState> = new Map();
+    private readonly _onContentProviderDidChange = new vscode.EventEmitter<vscode.Uri>();
+    private readonly _onChange = new vscode.EventEmitter<WatchState>();
+    private readonly _watchedUris: Map<string, WatchStateInternal> = new Map();
 
     public has(uri: vscode.Uri): boolean {
         return this._watchedUris.has(uri.toString());
     }
 
     public get(uri: vscode.Uri): WatchState | undefined {
-        return this._watchedUris.get(uri.toString());
+        const uriStr = uri.toString();
+        const state = this._watchedUris.get(uriStr);
+        if (!state) {
+            return;
+        }
+        return {
+            uri: uri,
+            lastChangedOn: state.lastChangedOn,
+            lastFileName: state.lastFileName,
+            offset: state.offset,
+            text: state.text,
+        };
     }
 
     public reload(uri: vscode.Uri): void {
-        this._onDidChange.fire(uri);
+        this._onContentProviderDidChange.fire(uri);
     }
 
-    private async watchUri(uri: vscode.Uri): Promise<WatchState> {
+    private async watchUri(uri: vscode.Uri): Promise<WatchStateInternal> {
         const uriStr = uri.toString();
         const foundState = this._watchedUris.get(uriStr);
         if (foundState) {
@@ -90,37 +118,75 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         }
         const w = fromLogUri(uri);
         const options = getEffectiveWatchOptions(w.index);
-        const newState: WatchState = {
+        const newState: WatchStateInternal = {
             watcher: new GlobWatcher(options, w),
             decoder: getDecoder(options.encoding),
+            lastChangedOn: new Date(),
+            lastFileName: undefined,
+            offset: undefined,
+            text: undefined,
         };
         newState.watcher.onChange(e => {
-            //check lastfile before triggering event
-            //so that listeners don't read old filename from the state
-            this.checkLastFileChanged(newState, e.filename);
-            this._onDidChange.fire(uri);
+            this.checkChange(uri, newState, e.filename);
         });
         this._watchedUris.set(uriStr, newState);
+
         await newState.watcher.startWatch();
+        // without this provideTextDocumentContent doesn't get text the first time
+        await this.checkChange(uri, newState, newState.watcher.LastFile());
+
         return newState;
     }
 
-    get onDidChange(): vscode.Event<vscode.Uri> {
-        return this._onDidChange.event;
+    private async checkChange(uri: vscode.Uri, state: WatchStateInternal, filename: string | undefined): Promise<void> {
+        // check if filename changed
+        let didChange = false;
+        if (state.lastFileName !== filename) {
+            state.lastFileName = filename;
+            state.offset = undefined;
+            didChange = true;
+        }
+
+        // check if content changed
+        let text: string | undefined;
+        if (filename) {
+            text = await lastChunk(filename, state.decoder, state.offset);
+        } else {
+            text = undefined;
+        }
+
+        if (state.text !== text) {
+            state.text = text;
+            state.lastChangedOn = new Date();
+            didChange = true;
+        }
+
+        // should this also fire only if content changed?
+        this._onContentProviderDidChange.fire(uri);
+
+        if (didChange) {
+            this._onChange.fire({
+                uri: uri,
+                lastChangedOn: state.lastChangedOn,
+                lastFileName: state.lastFileName,
+                offset: state.offset,
+                text: state.text,
+            });
+        }
     }
 
-    private checkLastFileChanged(state: WatchState, file: string | undefined) {
-        if (file !== state.lastFileName) {
-            state.lastFileName = file;
-            state.offset = undefined;
-        }
+    get onDidChange(): vscode.Event<vscode.Uri> {
+        return this._onContentProviderDidChange.event;
+    }
+
+    get onChange(): vscode.Event<WatchState> {
+        return this._onChange.event;
     }
 
     public async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken): Promise<string> {
         const state = await this.watchUri(uri);
-        const file = await state.watcher.LastFile();
-        if (file) {
-            return await lastChunk(file, state.decoder, state.offset);
+        if (state.text) {
+            return state.text;
         } else {
             return "no matching file found";
         }
@@ -144,6 +210,6 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
 
     public dispose(): void {
         this.unWatchAll();
-        this._onDidChange.dispose();
+        this._onContentProviderDidChange.dispose();
     }
 }

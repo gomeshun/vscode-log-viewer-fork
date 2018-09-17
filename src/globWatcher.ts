@@ -20,7 +20,7 @@ export interface IGlobWatcherConstructor {
 
 export interface IGlobWatcher extends vscode.Disposable {
     readonly onChange: vscode.Event<GlobChange>;
-    LastFile(): string | null;
+    LastFile(): string | undefined;
     startWatch(): Promise<void>;
 }
 
@@ -81,8 +81,6 @@ class SimpleGlobWatcher implements IGlobWatcher {
     public LastFile() {
         if (this.lastFile) {
             return this.lastFile.fullPath;
-        } else {
-            return null;
         }
     }
 

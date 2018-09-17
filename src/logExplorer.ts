@@ -5,7 +5,7 @@ import { toLogUri } from "./logUri";
 import * as path from "path";
 import { logger } from "./vscodeUtil";
 
-const openLogResourceCmd = "logviewer.openLogResource";
+export const openLogResourceCmd = "logviewer.openLogResource";
 const unwatchCmd = "logviewer.unwatchLogResource";
 const unwatchAllCmd = "logviewer.unwatchAll";
 

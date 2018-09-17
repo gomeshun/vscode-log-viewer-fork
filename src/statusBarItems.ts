@@ -1,12 +1,16 @@
 import * as vscode from "vscode";
 import * as fs from "fs-extra";
-import { LogProvider } from "./logProvider";
+import { LogProvider, WatchState } from "./logProvider";
 import * as path from "path";
+import { openLogResourceCmd } from "./logExplorer";
+import { getConfig } from "./config";
+import { fromLogUri } from "./logUri";
 
 const toggleFollowTailCmd = "logviewer.toggleFollowTail";
 const clearCmd = "logviewer.clearLogView";
 const resetCmd = "logviewer.resetLogView";
 const openCurrentFileCmd = "logviewer.openCurrentFile";
+const openLastChangedCmd = "logviewer.openLastChanged";
 
 interface StatusBarComponent {
     show(): void;
@@ -14,24 +18,29 @@ interface StatusBarComponent {
 }
 
 let _statusBarItemPriority = 0;
+
 interface SimpleStatusBarComponentProps {
-    command: string;
-    onCommand: () => void;
+    command?: {
+        name: string;
+        action: () => void;
+    };
     text: string;
     tooltip?: string;
 }
+
 function simpleStatusBarComponent(
     subs: vscode.Disposable[],
     props: SimpleStatusBarComponentProps): vscode.StatusBarItem {
-
     const item = vscode.window.createStatusBarItem(undefined, _statusBarItemPriority++);
     subs.push(item);
-    item.command = props.command;
     item.text = props.text;
     if (props.tooltip) {
         item.tooltip = props.tooltip;
     }
-    subs.push(vscode.commands.registerCommand(props.command, props.onCommand));
+    if (props.command) {
+        item.command = props.command.name;
+        subs.push(vscode.commands.registerCommand(props.command.name, props.command.action));
+    }
     return item;
 }
 
@@ -99,10 +108,8 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
 
 export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
 
-    //watchings
-
-    function setWatchingInfo(uri: vscode.Uri) {
-        const state = logProvider.get(uri);
+    // watch info
+    function setWatchingInfo(state: WatchState | undefined) {
         if (state && state.lastFileName) {
             watchingInfoItem.text = "$(file-text) " + path.basename(state.lastFileName);
             watchingInfoItem.tooltip = state.lastFileName;
@@ -113,18 +120,36 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     }
 
     const watchingInfoItem = simpleStatusBarComponent(subs, {
-        command: openCurrentFileCmd,
         text: "",
         tooltip: "",
-        onCommand: async () => {
-            const activeEditor = vscode.window.activeTextEditor;
-            if (!activeEditor) { return; }
-            const logUri = activeEditor.document.uri;
-            if (logUri.scheme !== "log") { return; }
-            const state = logProvider.get(logUri);
-            if (state && state.lastFileName) {
-                const doc = await vscode.workspace.openTextDocument(state.lastFileName);
-                const _ = await vscode.window.showTextDocument(doc);
+        command: {
+            name: openCurrentFileCmd,
+            action: async () => {
+                const activeEditor = vscode.window.activeTextEditor;
+                if (!activeEditor) { return; }
+                const logUri = activeEditor.document.uri;
+                if (logUri.scheme !== "log") { return; }
+                const state = logProvider.get(logUri);
+                if (state && state.lastFileName) {
+                    const doc = await vscode.workspace.openTextDocument(state.lastFileName);
+                    const _ = await vscode.window.showTextDocument(doc);
+                }
+            }
+        }
+    });
+
+    // last changed watch
+
+    let lastChangedUri: vscode.Uri | undefined;
+    const lastChangeItem = simpleStatusBarComponent(subs, {
+        text: "",
+        command: {
+            name: openLastChangedCmd,
+            action: () => {
+                lastChangeItem.hide();
+                if (lastChangedUri) {
+                    vscode.commands.executeCommand(openLogResourceCmd, [lastChangedUri.toString()]);
+                }
             }
         }
     });
@@ -136,15 +161,17 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     //reset
 
     const resetItem = simpleStatusBarComponent(subs, {
-        command: resetCmd,
         text: "$(history) Reset",
-        onCommand: async () => {
-            if (vscode.window.activeTextEditor) {
-                const uri = vscode.window.activeTextEditor.document.uri;
-                const state = logProvider.get(uri);
-                if (state) {
-                    state.offset = undefined;
-                    logProvider.reload(uri);
+        command: {
+            name: resetCmd,
+            action: async () => {
+                if (vscode.window.activeTextEditor) {
+                    const uri = vscode.window.activeTextEditor.document.uri;
+                    const state = logProvider.get(uri);
+                    if (state) {
+                        state.offset = undefined;
+                        logProvider.reload(uri);
+                    }
                 }
             }
         }
@@ -153,23 +180,26 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     //clear
 
     const clearItem = simpleStatusBarComponent(subs, {
-        command: clearCmd,
         text: "$(x) Clear",
-        onCommand: async () => {
-            if (vscode.window.activeTextEditor) {
-                const uri = vscode.window.activeTextEditor.document.uri;
-                const state = logProvider.get(uri);
-                if (state && state.lastFileName) {
-                    const stat = await fs.stat(state.lastFileName);
-                    state.offset = stat.size;
-                    logProvider.reload(uri);
+        command: {
+            name: clearCmd,
+            action: async () => {
+                if (vscode.window.activeTextEditor) {
+                    const uri = vscode.window.activeTextEditor.document.uri;
+                    const state = logProvider.get(uri);
+                    if (state && state.lastFileName) {
+                        const stat = await fs.stat(state.lastFileName);
+                        state.offset = stat.size;
+                        logProvider.reload(uri);
+                    }
                 }
             }
         }
     });
 
-    //common
+    // common
 
+    // log file contextual items
     const statusBarItems: StatusBarComponent[] = [followTailComponent, clearItem, resetItem, watchingInfoItem];
 
     function checkShow(editor: vscode.TextEditor | undefined) {
@@ -177,7 +207,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
             for (const item of statusBarItems) {
                 item.show();
             }
-            setWatchingInfo(editor.document.uri);
+            setWatchingInfo(logProvider.get(editor.document.uri));
         } else {
             for (const item of statusBarItems) {
                 item.hide();
@@ -190,14 +220,21 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     subs.push(vscode.window.onDidChangeActiveTextEditor(checkShow));
 
     subs.push(
-        logProvider.onDidChange(uri => {
+        logProvider.onChange(change => {
             const editor = vscode.window.activeTextEditor;
-            if (!editor) {
-                return;
-            }
-            if (editor.document.uri.toString() === uri.toString()) {
-                setWatchingInfo(uri);
+            if (editor && editor.document.uri.toString() === change.uri.toString()) {
+                setWatchingInfo(change);
                 followTailComponent.refresh();
+            }
+
+            if (getConfig("showStatusBarItemOnChange")) {
+                lastChangedUri = change.uri;
+                const watch = fromLogUri(change.uri);
+                lastChangeItem.text = watch.title || watch.pattern;
+                lastChangeItem.tooltip = change.lastChangedOn.toString();
+                lastChangeItem.show();
+            } else {
+                lastChangeItem.hide();
             }
         })
     );
