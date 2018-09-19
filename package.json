@@ -94,27 +94,27 @@
                     "items": {
                         "anyOf": [
                             {
-                                "description": "glob pattern",
+                                "description": "Glob pattern.",
                                 "type": "string"
                             },
                             {
                                 "type": "object",
                                 "properties": {
                                     "title": {
-                                        "description": "text to use in the explorer view and for the tab name",
+                                        "description": "Text to use in the explorer view and for the tab name.",
                                         "type": "string"
                                     },
                                     "pattern": {
-                                        "description": "glob pattern",
+                                        "description": "Glob pattern.",
                                         "type": "string"
                                     },
                                     "workspaceName": {
-                                        "description": "When in a multi-root workspace used to resolve relative patterns",
+                                        "description": "When in a multi-root workspace, which workspace should be used to resolve relative patterns.",
                                         "type": "string"
                                     },
                                     "options": {
                                         "type": "object",
-                                        "description": "logViewer.options for this watch",
+                                        "description": "logViewer.options for this watch.",
                                         "properties": {
                                             "fileCheckInterval": {
                                                 "type": "number",
@@ -133,7 +133,7 @@
                                             },
                                             "encoding": {
                                                 "type": "string",
-                                                "description": "Encoding to use when reading the files. (https://nodejs.org/api/buffer.html#buffer_buffers_and_character_encodings)",
+                                                "description": "Encoding to use when reading the files. (https://nodejs.org/api/buffer.html#buffer_buffers_and_character_encodings),",
                                                 "default": "utf8",
                                                 "enum": [
                                                     "utf8",
@@ -153,7 +153,7 @@
                         ]
                     },
                     "default": [],
-                    "description": "glob patterns of files to watch"
+                    "description": "Glob patterns of files to watch."
                 },
                 "logViewer.options": {
                     "type": "object",
@@ -175,7 +175,7 @@
                         },
                         "encoding": {
                             "type": "string",
-                            "description": "Encoding to use when reading the files. (https://nodejs.org/api/buffer.html#buffer_buffers_and_character_encodings)",
+                            "description": "Encoding to use when reading the files. (https://nodejs.org/api/buffer.html#buffer_buffers_and_character_encodings).",
                             "default": "utf8",
                             "enum": [
                                 "utf8",
@@ -191,6 +191,11 @@
                     "type": "boolean",
                     "default": true,
                     "description": "Allow to use \"\\\" (as well as \"/\") as a path separator on windows. Won't be able to escape certain pattern characters when enabled."
+                },
+                "logViewer.showStatusBarItemOnChange": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Show an item in the status bar when a watched pattern changes, to quickly access it."
                 }
             }
         },
