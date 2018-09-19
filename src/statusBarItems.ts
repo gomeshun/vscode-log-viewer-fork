@@ -19,11 +19,13 @@ interface StatusBarComponent {
 
 let _statusBarItemPriority = 0;
 
+interface Command {
+    name: string;
+    action: () => void;
+}
+
 interface SimpleStatusBarComponentProps {
-    command?: {
-        name: string;
-        action: () => void;
-    };
+    command?: Command;
     text: string;
     tooltip?: string;
 }
@@ -47,14 +49,16 @@ function simpleStatusBarComponent(
 class FollowTailStatusBarComponent implements StatusBarComponent {
     private followTail = true;
     private readonly item: vscode.StatusBarItem;
-    constructor(subs: vscode.Disposable[], commandName: string) {
-        this.onCommand = this.onCommand.bind(this);
-        this.onDidChangeTextEditorVisibleRanges = this.onDidChangeTextEditorVisibleRanges.bind(this);
-
-        this.item = vscode.window.createStatusBarItem(undefined, _statusBarItemPriority++);
-        subs.push(this.item);
-        this.item.command = commandName;
-        subs.push(vscode.commands.registerCommand(commandName, this.onCommand));
+    constructor(subs: vscode.Disposable[]) {
+        this.item = simpleStatusBarComponent(subs, {
+            text: "",
+            command: {
+                name: toggleFollowTailCmd,
+                action: () => {
+                    this.setFollowTail(!this.followTail);
+                },
+            },
+        });
         subs.push(vscode.window.onDidChangeTextEditorVisibleRanges(this.onDidChangeTextEditorVisibleRanges));
     }
 
@@ -84,11 +88,7 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
         this.refresh();
     }
 
-    private onCommand() {
-        this.setFollowTail(!this.followTail);
-    }
-
-    private onDidChangeTextEditorVisibleRanges(e: vscode.TextEditorVisibleRangesChangeEvent) {
+    private readonly onDidChangeTextEditorVisibleRanges = (e: vscode.TextEditorVisibleRangesChangeEvent) => {
         if (e.textEditor !== vscode.window.activeTextEditor) {
             return;
         }
@@ -104,9 +104,91 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
     }
 }
 
+class LastChangedStatusBarItem {
+    private readonly item: vscode.StatusBarItem;
+    private lastState: WatchState | undefined;
+    private intervalHandle: NodeJS.Timer | undefined;
+
+    constructor(subs: vscode.Disposable[]) {
+        this.item = simpleStatusBarComponent(subs, {
+            text: "",
+            command: {
+                name: openLastChangedCmd,
+                action: () => {
+                    if (this.lastState) {
+                        vscode.commands.executeCommand(openLogResourceCmd, [this.lastState.uri.toString()]);
+                    }
+                    this.clear();
+                },
+            },
+        });
+
+        subs.push(vscode.window.onDidChangeActiveTextEditor(this.onDidChangeActiveTextEditor));
+    }
+
+    private readonly onDidChangeActiveTextEditor = (editor: vscode.TextEditor | undefined) => {
+        if (!this.lastState) {
+            return;
+        }
+        if (editor && editor.document.uri.toString() === this.lastState.uri.toString()) {
+            this.clear();
+        }
+    }
+
+    private readonly onInterval = () => {
+        if (!this.lastState) {
+            return;
+        }
+        const secs = Math.round((Date.now() - this.lastState.lastChangedOn.getTime()) / 1000);
+        let timeStr;
+        if (secs >= 60) {
+            const mins = Math.floor(secs / 60);
+            timeStr = `${mins}min`;
+        } else {
+            timeStr = `${secs}s`;
+        }
+        this.item.tooltip = `changed ${timeStr} ago`;
+    }
+
+    private clear() {
+        this.lastState = undefined;
+        this.item.hide();
+        this.item.text = "";
+        this.clearInterval();
+    }
+
+    private clearInterval() {
+        this.item.tooltip = "";
+        if (this.intervalHandle) {
+            clearInterval(this.intervalHandle);
+            this.intervalHandle = undefined;
+        }
+    }
+
+    public setLastChanged(state: WatchState): void {
+        if (getConfig("showStatusBarItemOnChange")) {
+            this.lastState = state;
+            if (!this.intervalHandle) {
+                this.intervalHandle = setInterval(this.onInterval, 1000);
+            } else {
+                this.onInterval();
+            }
+            const w = fromLogUri(state.uri);
+            const title = w.title || w.pattern;
+            this.item.text = `$(bell) Changes in: ${title}`;
+            this.item.show();
+        } else {
+            this.clear();
+        }
+    }
+}
+
 //icons in https://octicons.github.com/
 
 export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
+
+    // last changed watch
+    const lastChangeItem = new LastChangedStatusBarItem(subs);
 
     // watch info
     function setWatchingInfo(state: WatchState | undefined) {
@@ -138,25 +220,11 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
         }
     });
 
-    // last changed watch
 
-    let lastChangedUri: vscode.Uri | undefined;
-    const lastChangeItem = simpleStatusBarComponent(subs, {
-        text: "",
-        command: {
-            name: openLastChangedCmd,
-            action: () => {
-                lastChangeItem.hide();
-                if (lastChangedUri) {
-                    vscode.commands.executeCommand(openLogResourceCmd, [lastChangedUri.toString()]);
-                }
-            }
-        }
-    });
 
     //follow tail
 
-    const followTailComponent = new FollowTailStatusBarComponent(subs, toggleFollowTailCmd);
+    const followTailComponent = new FollowTailStatusBarComponent(subs);
 
     //reset
 
@@ -225,17 +293,10 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
             if (editor && editor.document.uri.toString() === change.uri.toString()) {
                 setWatchingInfo(change);
                 followTailComponent.refresh();
+            } else {
+                lastChangeItem.setLastChanged(change);
             }
 
-            if (getConfig("showStatusBarItemOnChange")) {
-                lastChangedUri = change.uri;
-                const watch = fromLogUri(change.uri);
-                lastChangeItem.text = watch.title || watch.pattern;
-                lastChangeItem.tooltip = change.lastChangedOn.toString();
-                lastChangeItem.show();
-            } else {
-                lastChangeItem.hide();
-            }
         })
     );
 }

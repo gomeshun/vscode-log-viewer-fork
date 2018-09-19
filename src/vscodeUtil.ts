@@ -1,10 +1,10 @@
 import * as vscode from "vscode";
 import { performance } from "perf_hooks";
 
-export const MaxRange = new vscode.Range(
-    new vscode.Position(0, 0),
-    new vscode.Position(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER)
-);
+// export const MaxRange = new vscode.Range(
+//     new vscode.Position(0, 0),
+//     new vscode.Position(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER)
+// );
 
 function toStr(x: any): string {
     if (typeof x === "string") {
@@ -14,6 +14,28 @@ function toStr(x: any): string {
     } else {
         return JSON.stringify(x, undefined, "\t");
     }
+}
+
+export function getWorkspaceDir(workspaceName: string | undefined): string | undefined {
+    if (vscode.workspace.workspaceFolders
+        && vscode.workspace.workspaceFolders.length) {
+        let workspaceFolder = vscode.workspace.workspaceFolders[0];
+        if (workspaceName) {
+            const wf = vscode.workspace.workspaceFolders.find(x => x.name === workspaceName);
+            if (wf) {
+                workspaceFolder = wf;
+            }
+        }
+        if (workspaceFolder) {
+            return workspaceFolder.uri.fsPath;
+        }
+    }
+}
+
+export function mapEvent<T, R>(event: vscode.Event<T>, func: (x: T) => R): vscode.Event<R> {
+    return (listener, thisArgs, disposables) => {
+        return event(x => listener(func(x)), thisArgs, disposables);
+    };
 }
 
 class Logger implements vscode.Disposable {

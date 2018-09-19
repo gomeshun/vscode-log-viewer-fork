@@ -7,7 +7,7 @@ import { toPathMatcher } from "./mmUtil";
 import { WatchForUri } from "./logUri";
 import { FsWalker } from "./fsWalker";
 import { RgWalker, rgPathFound } from "./rgUtil";
-import { isDevEnv, logger } from "./vscodeUtil";
+import { isDevEnv, logger, getWorkspaceDir } from "./vscodeUtil";
 import { parsePattern } from "./pathPattern";
 
 export interface GlobChange {
@@ -24,24 +24,8 @@ export interface IGlobWatcher extends vscode.Disposable {
     startWatch(): Promise<void>;
 }
 
-function getWatchWorkingDir(watch: WatchForUri): string | undefined {
-    if (vscode.workspace.workspaceFolders
-        && vscode.workspace.workspaceFolders.length) {
-        let workspaceFolder = vscode.workspace.workspaceFolders[0];
-        if (watch.workspaceName) {
-            const wf = vscode.workspace.workspaceFolders.find(x => x.name === watch.workspaceName);
-            if (wf) {
-                workspaceFolder = wf;
-            }
-        }
-        if (workspaceFolder) {
-            return workspaceFolder.uri.fsPath;
-        }
-    }
-}
-
 function getWalker(watch: WatchForUri, ignorePattern: string | undefined): FsWalker {
-    const cwd = getWatchWorkingDir(watch);
+    const cwd = getWorkspaceDir(watch.workspaceName);
     const useRg = config.getConfig("useRipgrep");
     if (useRg && rgPathFound()) {
         const pat = parsePattern(watch.pattern);

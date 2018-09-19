@@ -75,11 +75,7 @@ export interface WatchState {
     lastChangedOn: Date;
 }
 
-function mapEvent<T, R>(event: vscode.Event<T>, func: (x: T) => R): vscode.Event<R> {
-    return (listener, thisArgs, disposables) => {
-        return event(x => listener(func(x)), thisArgs, disposables);
-    };
-}
+
 
 export class LogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
 
