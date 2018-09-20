@@ -30,7 +30,7 @@ Log file viewer.
 
 * `logViewer.windows.allowBackslashAsPathSeparator` (default=true): Allow to use \"\\\" (as well as \"/\") as a path separator on windows. Won't be able to escape certain pattern characters when enabled.
 
-* `logViewer.showStatusBarItemOnChange`: Show an item in the status bar when a watched pattern changes, to quickly access it.
+* `logViewer.showStatusBarItemOnChange` (default=false): Show an item in the status bar when a watched pattern changes, to quickly access it.
 
 
 ## Example
