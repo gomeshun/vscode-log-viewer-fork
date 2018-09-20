@@ -2,7 +2,7 @@
     "name": "vscode-log-viewer",
     "displayName": "Log Viewer",
     "description": "Monitors text log files",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "publisher": "berublan",
     "license": "MIT",
     "repository": {
@@ -83,6 +83,10 @@
             {
                 "command": "logviewer.openCurrentFile",
                 "title": "Open current log file"
+            },
+            {
+                "command": "logviewer.openLastChanged",
+                "title": "Open the last changed watch"
             }
         ],
         "configuration": {

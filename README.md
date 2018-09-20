@@ -35,20 +35,22 @@ Log file viewer.
 
 ## Example
 ```json
-"logViewer.watch": [
-    {
-        "title": "Demo App",
-        "pattern": "/home/berni/Documentos/src/logger-sample/Logs/*.log"
-    },
-    {
-        "title": "/var/logs",
-        "pattern": "/var/log/**/*log"
-    },
-    {
-        "title": "npm logs",
-        "pattern": "/home/berni/.npm/_logs/*.log"
-    }
-]
+{
+    "logViewer.watch": [
+        {
+            "title": "Demo App",
+            "pattern": "/home/berni/Documentos/src/logger-sample/Logs/*.log"
+        },
+        {
+            "title": "/var/logs",
+            "pattern": "/var/log/**/*log"
+        },
+        {
+            "title": "npm logs",
+            "pattern": "/home/berni/.npm/_logs/*.log"
+        }
+    ]
+}
 ```
 
 ![Screenshot](https://gitlab.com/berublan/vscode-log-viewer/raw/master/images/screenshot1.png)
