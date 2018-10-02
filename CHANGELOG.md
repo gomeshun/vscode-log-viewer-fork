@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.8.2]
+- fix clear/reset
+
 ## [0.8.0]
 - add option to notify on change in the status bar 
 
