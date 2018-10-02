@@ -16,7 +16,7 @@
                 "args": [
                     "--disable-extensions",
                     "--extensionDevelopmentPath=${workspaceRoot}",
-                    "E:\\repro",
+                    "C:\\Users\\Bernardo\\Documents\\src\\misc\\egestiona-logs",
                 ]
             },
             "stopOnEntry": false,

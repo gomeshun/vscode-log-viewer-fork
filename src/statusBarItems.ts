@@ -220,8 +220,6 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
         }
     });
 
-
-
     //follow tail
 
     const followTailComponent = new FollowTailStatusBarComponent(subs);
@@ -235,11 +233,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
             action: async () => {
                 if (vscode.window.activeTextEditor) {
                     const uri = vscode.window.activeTextEditor.document.uri;
-                    const state = logProvider.get(uri);
-                    if (state) {
-                        state.offset = undefined;
-                        logProvider.reload(uri);
-                    }
+                    logProvider.restoreContents(uri);
                 }
             }
         }
@@ -254,12 +248,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
             action: async () => {
                 if (vscode.window.activeTextEditor) {
                     const uri = vscode.window.activeTextEditor.document.uri;
-                    const state = logProvider.get(uri);
-                    if (state && state.lastFileName) {
-                        const stat = await fs.stat(state.lastFileName);
-                        state.offset = stat.size;
-                        logProvider.reload(uri);
-                    }
+                    logProvider.clearContents(uri);
                 }
             }
         }

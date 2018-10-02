@@ -68,14 +68,11 @@ interface WatchStateInternal {
 }
 
 export interface WatchState {
-    uri: vscode.Uri;
-    lastFileName: string | undefined;
-    offset: number | undefined;
-    text: string | undefined;
-    lastChangedOn: Date;
+    readonly uri: vscode.Uri;
+    readonly lastFileName: string | undefined;
+    readonly text: string | undefined;
+    readonly lastChangedOn: Date;
 }
-
-
 
 export class LogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
 
@@ -97,9 +94,25 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
             uri: uri,
             lastChangedOn: state.lastChangedOn,
             lastFileName: state.lastFileName,
-            offset: state.offset,
             text: state.text,
         };
+    }
+
+    public async clearContents(uri: vscode.Uri): Promise<void> {
+        const state = this._watchedUris.get(uri.toString());
+        if (state && state.lastFileName) {
+            const stat = await fs.stat(state.lastFileName);
+            state.offset = stat.size;
+            await this.checkChange(uri, state, state.lastFileName);
+        }
+    }
+
+    public async restoreContents(uri: vscode.Uri): Promise<void> {
+        const state = this._watchedUris.get(uri.toString());
+        if (state && state.lastFileName) {
+            state.offset = undefined;
+            await this.checkChange(uri, state, state.lastFileName);
+        }
     }
 
     public reload(uri: vscode.Uri): void {
@@ -165,7 +178,6 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
                 uri: uri,
                 lastChangedOn: state.lastChangedOn,
                 lastFileName: state.lastFileName,
-                offset: state.offset,
                 text: state.text,
             });
         }
@@ -181,7 +193,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
 
     public async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken): Promise<string> {
         const state = await this.watchUri(uri);
-        if (state.text) {
+        if (typeof state.text !== "undefined") {
             return state.text;
         } else {
             return "no matching file found";
