@@ -238,16 +238,16 @@
         "test:vscodefree": "mocha --ui tdd out/test/requireMock.js out/test/vscodefree/**/*.test.js"
     },
     "dependencies": {
-        "fs-extra": "^7.0.0",
+        "fs-extra": "^7.0.1",
         "micromatch": "^3.1.10"
     },
     "devDependencies": {
         "@types/fs-extra": "^5.0.4",
         "@types/micromatch": "^3.1.0",
         "@types/mocha": "^5.2.5",
-        "@types/node": "8.*",
+        "@types/node": "10.*",
         "mocha": "^5.2.0",
-        "typescript": "^3.0.1",
-        "vscode": "^1.1.21"
+        "typescript": "^3.2.1",
+        "vscode": "^1.1.22"
     }
 }

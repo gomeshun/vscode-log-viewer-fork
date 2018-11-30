@@ -53,7 +53,7 @@ export function activate(context: vscode.ExtensionContext) {
     }
 
     if (isDevEnv()) {
-        logMock.start();
+        // logMock.start();
     }
 }
 

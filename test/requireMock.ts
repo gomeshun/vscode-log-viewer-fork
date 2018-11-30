@@ -1,21 +1,21 @@
 import Module = require("module");
 
 const originalRequire = Module.prototype.require;
-Module.prototype.require = function () {
-    const name = arguments[0];
+Module.prototype.require = function (...args) {
+    const name = args[0];
     if (name === "vscode") {
         if (_withVscode) {
-            const orig = originalRequire.apply(this, arguments);
+            const orig = originalRequire.apply(this, args);
             return getOrAddProxy(name, orig);
         } else {
             const mock = getOrAddMock(name);
             return mock;
         }
     } else if (name === "path") {
-        const orig = originalRequire.apply(this, arguments);
+        const orig = originalRequire.apply(this, args);
         return getOrAddProxy(name, orig);
     } else {
-        return originalRequire.apply(this, arguments);
+        return originalRequire.apply(this, args);
     }
 };
 
