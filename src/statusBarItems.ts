@@ -1,5 +1,4 @@
 import * as vscode from "vscode";
-import * as fs from "fs-extra";
 import { LogProvider, WatchState } from "./logProvider";
 import * as path from "path";
 import { openLogResourceCmd } from "./logExplorer";
@@ -46,6 +45,13 @@ function simpleStatusBarComponent(
     return item;
 }
 
+function shouldHandle(editor: vscode.TextEditor | undefined): editor is vscode.TextEditor {
+    if (!editor) {
+        return false;
+    }
+    return editor.document.uri.scheme === "log";
+}
+
 class FollowTailStatusBarComponent implements StatusBarComponent {
     private followTail = true;
     private readonly item: vscode.StatusBarItem;
@@ -55,55 +61,83 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
             command: {
                 name: toggleFollowTailCmd,
                 action: () => {
-                    this.setFollowTail(!this.followTail);
+                    const editor = vscode.window.activeTextEditor;
+                    if (shouldHandle(editor)) {
+                        this.setFollowTail(!this.followTail, editor);
+                    }
                 },
             },
         });
         subs.push(vscode.window.onDidChangeTextEditorVisibleRanges(this.onDidChangeTextEditorVisibleRanges));
+        subs.push(vscode.workspace.onDidChangeTextDocument(this.onDidChangeTextDocument));
     }
 
     public show(): void {
-        this.refresh();
         this.item.show();
+        const editor = vscode.window.activeTextEditor;
+        if (shouldHandle(editor)) {
+            this.refresh(editor);
+        }
     }
     public hide(): void {
         this.item.hide();
     }
 
-    public refresh() {
+    private refresh(editor: vscode.TextEditor) {
         this.item.text = this.followTail ? "$(flame) Don't Follow Tail" : "$(pulse) Follow Tail";
-
-        if (this.followTail && vscode.window.activeTextEditor) {
-            const editor = vscode.window.activeTextEditor;
-            const lastLineRange = editor.document.lineAt(editor.document.lineCount - 1).range;
-            editor.revealRange(lastLineRange);
+        if (this.followTail) {
+            this.jumpToTail(editor);
         }
     }
 
-    private setFollowTail(value: boolean) {
+    private setFollowTail(value: boolean, editor: vscode.TextEditor) {
         if (value === this.followTail) {
             return;
         }
         this.followTail = value;
-        this.refresh();
+        this.refresh(editor);
+    }
+
+    private jumpToTail(editor: vscode.TextEditor) {
+        const lastLineRange = editor.document.lineAt(editor.document.lineCount - 1).range;
+        editor.revealRange(lastLineRange);
     }
 
     private readonly onDidChangeTextEditorVisibleRanges = (e: vscode.TextEditorVisibleRangesChangeEvent) => {
-        if (e.textEditor !== vscode.window.activeTextEditor) {
+        if (!shouldHandle(e.textEditor)) {
             return;
         }
-        if (e.visibleRanges.length) {
-            const lastLine = e.visibleRanges[e.visibleRanges.length - 1].end.line;
-            const lastDocLine = e.textEditor.document.lineCount - 1;
-            if (lastLine < lastDocLine) {
-                this.setFollowTail(false);
-            } else {
-                this.setFollowTail(true);
-            }
+        if (!e.visibleRanges.length) {
+            return;
         }
+        const lastLine = e.visibleRanges[e.visibleRanges.length - 1].end.line;
+        const lastDocLine = e.textEditor.document.lineCount - 1;
+        if (lastLine < lastDocLine) {
+            this.setFollowTail(false, e.textEditor);
+        } else {
+            this.setFollowTail(true, e.textEditor);
+        }
+    }
+
+    private readonly onDidChangeTextDocument = (e: vscode.TextDocumentChangeEvent) => {
+        if (!this.followTail) {
+            return;
+        }
+        const editor = vscode.window.activeTextEditor;
+        if (!shouldHandle(editor) || editor.document !== e.document) {
+            return;
+        }
+        if (editor.selection.isEmpty) {
+            // hack that prevents text inserted at the end from being selected
+            // when the cursor position is at the end of the document
+            editor.selection = editor.selection;
+        }
+        this.jumpToTail(editor);
     }
 }
 
+// this item is not contextual to the activeTextEditor
+// it's shown whenever a watch changes in the background (if the config is enabled)
 class LastChangedStatusBarItem {
     private readonly item: vscode.StatusBarItem;
     private lastState: WatchState | undefined;
@@ -260,7 +294,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     const statusBarItems: StatusBarComponent[] = [followTailComponent, clearItem, resetItem, watchingInfoItem];
 
     function checkShow(editor: vscode.TextEditor | undefined) {
-        if (editor && editor.document.uri.scheme === "log") {
+        if (shouldHandle(editor)) {
             for (const item of statusBarItems) {
                 item.show();
             }
@@ -279,13 +313,12 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
     subs.push(
         logProvider.onChange(change => {
             const editor = vscode.window.activeTextEditor;
+            // implies shouldHandle == true because change uri should only be a "log://..." uri
             if (editor && editor.document.uri.toString() === change.uri.toString()) {
                 setWatchingInfo(change);
-                followTailComponent.refresh();
             } else {
                 lastChangeItem.setLastChanged(change);
             }
-
         })
     );
 }
