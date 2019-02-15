@@ -14,9 +14,7 @@ export interface GlobChange {
     readonly filename: string | undefined;
 }
 
-export interface IGlobWatcherConstructor {
-    new(options: config.WatchOptions, watch: WatchForUri): IGlobWatcher;
-}
+export type IGlobWatcherConstructor = new (options: config.WatchOptions, watch: WatchForUri) => IGlobWatcher;
 
 export interface IGlobWatcher extends vscode.Disposable {
     readonly onChange: vscode.Event<GlobChange>;

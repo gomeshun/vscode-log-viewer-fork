@@ -168,6 +168,10 @@ export function fixPathSeparators(somePath: string): string {
 }
 
 export function toFullPathPattern(pattern: string, cwd: string | undefined): FullPathPattern {
+    const home = process.env.HOME;
+    if (home) {
+        pattern = pattern.replace(/^(~|\$HOME)(?=\W|$)/, home);
+    }
     const parsed = parsePattern(pattern);
 
     let basePath = parsed.basePath;
