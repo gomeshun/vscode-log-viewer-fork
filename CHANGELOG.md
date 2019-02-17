@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.8.4]
+- support ~ and $HOME at the begining of pattern
+
 ## [0.8.3]
 - improve follow tail
 - prevent new content form being selected after jumping at the end of the document
