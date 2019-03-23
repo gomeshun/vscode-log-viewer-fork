@@ -194,7 +194,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     public async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken): Promise<string> {
         const state = await this.watchUri(uri);
         if (typeof state.text !== "undefined") {
-            return state.text;
+            return state.text || "\n"; // with empty string vscode keeps the previous text
         } else {
             return "no matching file found";
         }
