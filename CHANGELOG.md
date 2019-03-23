@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.8.5]
+- fix clear command
+
 ## [0.8.4]
 - support ~ and $HOME at the begining of pattern
 
