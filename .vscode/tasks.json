@@ -9,48 +9,44 @@
             "command": "rm",
             "args": [
                 "-rf",
-                "${workspaceFolder}/out"
+                "./out",
+                "./dist"
             ],
             "problemMatcher": []
         },
         {
-            "label": "watch",
+            "label": "watch:tsc",
             "type": "shell",
-            "command": "yarn",
+            "command": "tsc",
             "args": [
-                "run",
-                "watch"
+                "-watch",
+                "-p",
+                "./"
             ],
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            },
             "isBackground": true,
+            "group": {
+                "isDefault": true,
+                "kind": "test"
+            },
             "problemMatcher": [
                 "$tsc-watch"
             ]
         },
         {
-            "label": "build",
+            "label": "watch:webpack",
             "type": "shell",
-            "command": "yarn",
+            "command": "webpack",
             "args": [
-                "run",
-                "build"
+                "--mode",
+                "none",
+                "--watch",
             ],
-            "problemMatcher": [
-                "$tsc"
-            ]
-        },
-        {
-            "label": "test:vscodefree",
-            "type": "shell",
-            "command": "clear && yarn",
-            "args": [
-                "run",
-                "test:vscodefree"
-            ],
-            "problemMatcher": []
-        },
+            "isBackground": true,
+            "group": {
+                "isDefault": true,
+                "kind": "build"
+            },
+            "problemMatcher": [],
+        }
     ]
 }

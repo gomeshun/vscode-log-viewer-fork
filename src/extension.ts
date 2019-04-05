@@ -38,7 +38,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     statusBarItems.register(logProvider, context.subscriptions);
 
-    logExplorer.register(logProvider, context.subscriptions);
+    logExplorer.register(logProvider, context);
 
     context.subscriptions.push(logger);
 

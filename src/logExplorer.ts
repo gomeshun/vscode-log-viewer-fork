@@ -15,10 +15,7 @@ interface Item {
     readonly uri: vscode.Uri;
 }
 
-const eyeIconPath = {
-    light: path.join(__dirname, "..", "..", "images", "light", "baseline-visibility-24px.svg"),
-    dark: path.join(__dirname, "..", "..", "images", "dark", "baseline-visibility-24px.svg"),
-};
+// relative from dist/
 
 class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
@@ -28,7 +25,9 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     private readonly _onDidChange: vscode.EventEmitter<undefined>;
 
-    constructor(private readonly logProvider: LogProvider) {
+    private readonly eyeIconPath: Readonly<{ light: string, dark: string }>;
+
+    constructor(private readonly logProvider: LogProvider, context: vscode.ExtensionContext) {
         this._onDidChange = new vscode.EventEmitter();
 
         this.disposable = vscode.Disposable.from(
@@ -38,6 +37,11 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
                 this._onDidChange.fire();
             })
         );
+
+        this.eyeIconPath = {
+            light: path.join(context.extensionPath, "images", "light", "baseline-visibility-24px.svg"),
+            dark: path.join(context.extensionPath, "images", "dark", "baseline-visibility-24px.svg"),
+        };
     }
 
     public get onDidChangeTreeData() {
@@ -53,7 +57,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         const name = element.title || element.pattern;
         const item = new vscode.TreeItem(name);
         if (watching) {
-            item.iconPath = eyeIconPath;
+            item.iconPath = this.eyeIconPath;
             item.contextValue = "watching";
         } else {
             item.iconPath = undefined; //vscode.ThemeIcon.File;
@@ -87,15 +91,16 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     }
 }
 
-export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
+export function register(logProvider: LogProvider, context: vscode.ExtensionContext) {
 
-    const logExplorer = new LogExplorer(logProvider);
-    subs.push(logExplorer);
-    subs.push(
+    const logExplorer = new LogExplorer(logProvider, context);
+
+    context.subscriptions.push(logExplorer);
+    context.subscriptions.push(
         vscode.window.registerTreeDataProvider(LogExplorer.ViewId, logExplorer)
     );
 
-    subs.push(
+    context.subscriptions.push(
         vscode.commands.registerCommand(openLogResourceCmd, async (logUri) => {
             const uri = vscode.Uri.parse(logUri);
             logProvider.reload(uri);
@@ -105,7 +110,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
         })
     );
 
-    subs.push(
+    context.subscriptions.push(
         vscode.commands.registerCommand(unwatchCmd, (x) => {
             let uri: vscode.Uri;
             if (typeof x === "string") {
@@ -120,7 +125,7 @@ export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
         })
     );
 
-    subs.push(
+    context.subscriptions.push(
         vscode.commands.registerCommand(unwatchAllCmd, () => {
             logProvider.unWatchAll();
             logExplorer.reload();

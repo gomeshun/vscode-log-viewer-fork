@@ -25,7 +25,7 @@
     "activationEvents": [
         "onView:logExplorer"
     ],
-    "main": "./out/src/extension",
+    "main": "./dist/extension",
     "contributes": {
         "views": {
             "log-viewer": [
@@ -230,9 +230,8 @@
         ]
     },
     "scripts": {
-        "vscode:prepublish": "tsc -p ./",
-        "build": "tsc -p ./",
-        "watch": "tsc -watch -p ./",
+        "vscode:prepublish": "rm -rf dist/ && webpack --mode production",
+        "build": "rm -rf dist/ out/ && tsc -p ./ && webpack --mode none",
         "postinstall": "node ./node_modules/vscode/bin/install",
         "test": "node ./node_modules/vscode/bin/test",
         "test:vscodefree": "mocha --ui tdd out/test/requireMock.js out/test/vscodefree/**/*.test.js"
@@ -242,12 +241,16 @@
         "micromatch": "^3.1.10"
     },
     "devDependencies": {
-        "@types/fs-extra": "^5.0.4",
+        "@types/fs-extra": "^5.0.5",
         "@types/micromatch": "^3.1.0",
-        "@types/mocha": "^5.2.5",
+        "@types/mocha": "^5.2.6",
         "@types/node": "10.*",
-        "mocha": "^5.2.0",
-        "typescript": "^3.2.1",
-        "vscode": "^1.1.22"
+        "@types/webpack": "^4.4.27",
+        "mocha": "^6.0.2",
+        "typescript": "^3.4.1",
+        "vscode": "^1.1.33",
+        "webpack": "^4.29.6",
+        "webpack-cli": "^3.3.0",
+        "ts-loader": "^5.3.3"
     }
 }

@@ -21,10 +21,7 @@
             },
             "stopOnEntry": false,
             "sourceMaps": true,
-            "outFiles": [
-                "${workspaceRoot}/out/src/**/*.js"
-            ],
-            "preLaunchTask": "watch"
+            "preLaunchTask": "watch:webpack",
         },
         {
             "name": "Launch Tests",
@@ -39,9 +36,9 @@
             "stopOnEntry": false,
             "sourceMaps": true,
             "outFiles": [
-                "${workspaceRoot}/out/**/*.js"
+                "${workspaceFolder}/out/test/**/*.js"
             ],
-            "preLaunchTask": "watch"
+            "preLaunchTask": "watch:tsc",
         },
         {
             "name": "Launch vscodefree Tests",
@@ -60,10 +57,10 @@
             "stopOnEntry": false,
             "sourceMaps": true,
             "outFiles": [
-                "${workspaceRoot}/out/**/*.js"
+                "${workspaceFolder}/out/test/**/*.js"
             ],
+            "preLaunchTask": "watch:tsc",
             "internalConsoleOptions": "openOnSessionStart",
-            "preLaunchTask": "watch"
         }
     ]
 }
