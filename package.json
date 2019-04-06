@@ -116,6 +116,10 @@
                                         "description": "When in a multi-root workspace, which workspace should be used to resolve relative patterns.",
                                         "type": "string"
                                     },
+                                    "groupName": {
+                                        "description": "Visually group watches",
+                                        "type": "string"
+                                    },
                                     "options": {
                                         "type": "object",
                                         "description": "logViewer.options for this watch.",

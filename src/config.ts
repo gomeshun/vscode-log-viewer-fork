@@ -4,6 +4,7 @@ interface WatchConfigObj {
     readonly title: string | undefined;
     readonly pattern: string;
     readonly workspaceName: string | undefined;
+    readonly groupName: string | undefined;
     readonly options: Partial<WatchOptions> | undefined;
 }
 
@@ -65,6 +66,7 @@ export function getWatches(): Watch[] {
                     pattern: x,
                     options: undefined,
                     title: undefined,
+                    groupName: undefined,
                     workspaceName: undefined
                 };
             } else {

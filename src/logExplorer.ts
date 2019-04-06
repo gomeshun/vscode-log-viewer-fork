@@ -9,13 +9,23 @@ export const openLogResourceCmd = "logviewer.openLogResource";
 const unwatchCmd = "logviewer.unwatchLogResource";
 const unwatchAllCmd = "logviewer.unwatchAll";
 
-interface Item {
+interface GroupItem {
+    readonly name: string;
+    readonly watches: WatchItem[];
+}
+
+interface WatchItem {
     readonly title?: string;
     readonly pattern: string;
     readonly uri: vscode.Uri;
 }
 
-// relative from dist/
+type Item = GroupItem | WatchItem;
+
+function isGroupItem(item: Item): item is GroupItem {
+    return "name" in item && typeof item.name === "string"
+        && "watches" in item && Array.isArray(item.watches);
+}
 
 class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
@@ -53,36 +63,62 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     }
 
     public getTreeItem(element: Item) {
-        const watching = this.logProvider.has(element.uri);
-        const name = element.title || element.pattern;
-        const item = new vscode.TreeItem(name);
-        if (watching) {
-            item.iconPath = this.eyeIconPath;
-            item.contextValue = "watching";
+        if (isGroupItem(element)) {
+            return new vscode.TreeItem(element.name, vscode.TreeItemCollapsibleState.Expanded);
         } else {
-            item.iconPath = undefined; //vscode.ThemeIcon.File;
-            item.contextValue = undefined;
+            const watching = this.logProvider.has(element.uri);
+            const name = element.title || element.pattern;
+            const item = new vscode.TreeItem(name);
+            if (watching) {
+                item.iconPath = this.eyeIconPath;
+                item.contextValue = "watching";
+            } else {
+                item.iconPath = undefined; //vscode.ThemeIcon.File;
+                item.contextValue = undefined;
+            }
+            item.command = {
+                command: openLogResourceCmd,
+                arguments: [element.uri.toString()],
+                title: name,
+                tooltip: name
+            };
+            return item;
         }
-        item.command = {
-            command: openLogResourceCmd,
-            arguments: [element.uri.toString()],
-            title: name,
-            tooltip: name
-        };
-        return item;
     }
 
     public getChildren(element?: Item): Item[] | undefined {
         if (element === undefined) {
+            // root
             const watches = config.getWatches();
-            return watches.map(w => {
-                const res: Item = {
+            const items: Item[] = [];
+            const groups: Record<string, WatchItem[]> = {};
+            for (const w of watches) {
+                const watchItem: WatchItem = {
                     title: w.title,
                     pattern: w.pattern,
                     uri: toLogUri(w),
                 };
-                return res;
-            });
+                if (w.groupName) {
+                    let group = groups[w.groupName];
+                    if (!group) {
+                        group = [];
+                        groups[w.groupName] = group;
+                    }
+                    group.push(watchItem);
+                } else {
+                    items.push(watchItem);
+                }
+            }
+
+            for (const groupName of Object.keys(groups)) {
+                items.push({
+                    name: groupName,
+                    watches: groups[groupName],
+                });
+            }
+            return items;
+        } else if (isGroupItem(element)) {
+            return element.watches;
         }
     }
 
