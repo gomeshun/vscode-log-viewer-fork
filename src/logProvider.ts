@@ -126,7 +126,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
             return foundState;
         }
         const w = fromLogUri(uri);
-        const options = getEffectiveWatchOptions(w.index);
+        const options = getEffectiveWatchOptions(w.path);
         const newState: WatchStateInternal = {
             watcher: new GlobWatcher(options, w),
             decoder: getDecoder(options.encoding),

@@ -1,18 +1,32 @@
 import * as vscode from "vscode";
+import { logger } from "./vscodeUtil";
 
-interface WatchConfigObj {
+interface ConfigGroup {
+    readonly groupName: string;
+    readonly watches: ReadonlyArray<ConfigEntry>;
+}
+
+interface ConfigWatch {
     readonly title: string | undefined;
     readonly pattern: string;
     readonly workspaceName: string | undefined;
-    readonly groupName: string | undefined;
     readonly options: Partial<WatchOptions> | undefined;
 }
 
-export interface Watch extends WatchConfigObj {
-    readonly index: number;
+type ConfigEntry = string | ConfigWatch | ConfigGroup;
+
+export interface WatchGroup {
+    kind: "group";
+    readonly groupName: string;
+    readonly watches: ReadonlyArray<WatchEntry>;
 }
 
-type WatchConfig = string | WatchConfigObj;
+export interface Watch extends ConfigWatch {
+    kind: "watch";
+    readonly path: ReadonlyArray<number>;
+}
+
+export type WatchEntry = WatchGroup | Watch;
 
 export interface WatchOptions {
     readonly fileCheckInterval: number;
@@ -37,7 +51,7 @@ to add to package.json when ready
 */
 
 export interface ConfigTypeMap {
-    "watch": WatchConfig[] | undefined;
+    "watch": ConfigEntry[] | undefined;
     "options": Partial<WatchOptions> | undefined;
     "useRipgrep": boolean;
     "ripgrepPath": string | null | undefined;
@@ -54,28 +68,38 @@ export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap
     return conf.get<ConfigTypeMap[K]>(name);
 }
 
-export function getWatches(): Watch[] {
+export function getWatches(): WatchEntry[] {
     const xs = getConfig("watch");
     if (!xs) {
         return [];
     } else {
-        return xs.map((x, i) => {
-            if (typeof x === "string") {
-                return {
-                    index: i,
-                    pattern: x,
-                    options: undefined,
-                    title: undefined,
-                    groupName: undefined,
-                    workspaceName: undefined
-                };
-            } else {
-                return {
-                    index: i,
-                    ...x
-                };
-            }
-        });
+        return xs.map((x, i) => toWatchEntry(x, [i]));
+    }
+}
+
+function toWatchEntry(configEntry: ConfigEntry, path: ReadonlyArray<number>): WatchEntry {
+    if (typeof configEntry === "string") {
+        return {
+            kind: "watch",
+            path: path,
+            options: undefined,
+            pattern: configEntry,
+            title: configEntry,
+            workspaceName: undefined,
+        };
+    } else if ("groupName" in configEntry) {
+
+        return {
+            kind: "group",
+            groupName: configEntry.groupName,
+            watches: configEntry.watches.map((x, i) => toWatchEntry(x, path.concat(i))),
+        };
+    } else {
+        return {
+            kind: "watch",
+            path: path,
+            ...configEntry
+        };
     }
 }
 
@@ -86,20 +110,37 @@ const defaulOptions: Readonly<WatchOptions> = Object.freeze({
     encoding: "utf8",
 });
 
-export function getEffectiveWatchOptions(watchIndex: number): WatchOptions {
+function getByPath(watchPath: ReadonlyArray<number>): Watch | undefined {
+    const watches = getWatches();
+    let watch = watches[watchPath[0]];
+    for (const i in watchPath.slice(1)) {
+        if (watch.kind === "group") {
+            watch = watch.watches[i];
+        } else {
+            logger.error(`Invalid watchPath ${JSON.stringify(watchPath)}`);
+            return;
+        }
+    }
+    if (watch.kind === "watch") {
+        return watch;
+    } else {
+        logger.error(`Invalid watchPath ${JSON.stringify(watchPath)}`);
+    }
+}
+
+export function getEffectiveWatchOptions(watchPath: ReadonlyArray<number>): WatchOptions {
     // copy
     const resultOpts = Object.assign({}, defaulOptions);
 
-    const watches = getWatches();
     const globalOpts = getConfig("options");
 
     if (globalOpts) {
         Object.assign(resultOpts, globalOpts);
     }
 
-    const watchFromCfg = watches[watchIndex];
-    if (watchFromCfg) {
-        Object.assign(resultOpts, watchFromCfg.options);
+    const watch = getByPath(watchPath);
+    if (watch && watch.options) {
+        Object.assign(resultOpts, watch.options);
     }
 
     return resultOpts;

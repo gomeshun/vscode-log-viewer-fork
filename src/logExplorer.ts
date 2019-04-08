@@ -3,18 +3,19 @@ import { LogProvider } from "./logProvider";
 import * as config from "./config";
 import { toLogUri } from "./logUri";
 import * as path from "path";
-import { logger } from "./vscodeUtil";
 
 export const openLogResourceCmd = "logviewer.openLogResource";
 const unwatchCmd = "logviewer.unwatchLogResource";
 const unwatchAllCmd = "logviewer.unwatchAll";
 
 interface GroupItem {
+    kind: "group";
     readonly name: string;
-    readonly watches: WatchItem[];
+    readonly items: Item[];
 }
 
 interface WatchItem {
+    kind: "watch";
     readonly title?: string;
     readonly pattern: string;
     readonly uri: vscode.Uri;
@@ -22,9 +23,21 @@ interface WatchItem {
 
 type Item = GroupItem | WatchItem;
 
-function isGroupItem(item: Item): item is GroupItem {
-    return "name" in item && typeof item.name === "string"
-        && "watches" in item && Array.isArray(item.watches);
+function toItem(x: config.WatchEntry): Item {
+    if (x.kind === "group") {
+        return {
+            kind: "group",
+            name: x.groupName,
+            items: x.watches.map(toItem),
+        };
+    } else {
+        return {
+            kind: "watch",
+            pattern: x.pattern,
+            title: x.title,
+            uri: toLogUri(x)
+        };
+    }
 }
 
 class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
@@ -63,7 +76,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     }
 
     public getTreeItem(element: Item) {
-        if (isGroupItem(element)) {
+        if (element.kind === "group") {
             return new vscode.TreeItem(element.name, vscode.TreeItemCollapsibleState.Expanded);
         } else {
             const watching = this.logProvider.has(element.uri);
@@ -89,36 +102,9 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     public getChildren(element?: Item): Item[] | undefined {
         if (element === undefined) {
             // root
-            const watches = config.getWatches();
-            const items: Item[] = [];
-            const groups: Record<string, WatchItem[]> = {};
-            for (const w of watches) {
-                const watchItem: WatchItem = {
-                    title: w.title,
-                    pattern: w.pattern,
-                    uri: toLogUri(w),
-                };
-                if (w.groupName) {
-                    let group = groups[w.groupName];
-                    if (!group) {
-                        group = [];
-                        groups[w.groupName] = group;
-                    }
-                    group.push(watchItem);
-                } else {
-                    items.push(watchItem);
-                }
-            }
-
-            for (const groupName of Object.keys(groups)) {
-                items.push({
-                    name: groupName,
-                    watches: groups[groupName],
-                });
-            }
-            return items;
-        } else if (isGroupItem(element)) {
-            return element.watches;
+            return config.getWatches().map(toItem);
+        } else if (element.kind === "group") {
+            return element.items;
         }
     }
 

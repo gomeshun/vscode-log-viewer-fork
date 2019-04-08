@@ -22,7 +22,7 @@ suite("logUri", () => {
         for (const title of titleTestCases) {
             for (const pattern of patternTestCases) {
                 const expected: logUri.WatchForUri = {
-                    index: Math.round(Math.random() * 1000),
+                    path: [Math.round(Math.random() * 1000)],
                     pattern: pattern,
                     title: title,
                     workspaceName: `w${title}${pattern}`,
@@ -54,12 +54,12 @@ suite("logUri", () => {
 
         for (const tc of testCases) {
             verifyExtension({
-                index: 134,
+                path: [134],
                 pattern: tc.input,
                 workspaceName: undefined,
             }, tc.expected);
             verifyExtension({
-                index: 556,
+                path: [556],
                 pattern: tc.input,
                 title: "some title",
                 workspaceName: undefined,
