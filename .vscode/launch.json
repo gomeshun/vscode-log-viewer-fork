@@ -8,6 +8,7 @@
             "request": "launch",
             "runtimeExecutable": "${execPath}",
             "args": [
+                "--disable-extensions",
                 "--extensionDevelopmentPath=${workspaceRoot}",
                 // "/home/berni/Documentos/src/test/repro"
                 "/home/berni/Documentos/src/test/sample-logs"
@@ -61,6 +62,15 @@
             ],
             "preLaunchTask": "watch:tsc",
             "internalConsoleOptions": "openOnSessionStart",
+        },
+        {
+            "type": "node",
+            "request": "launch",
+            "name": "Launch build/configuration",
+            "program": "${workspaceFolder}/out/build/configuration.js",
+            "outFiles": [
+                "${workspaceFolder}/out/build/**/*.js"
+            ],
         }
     ]
 }
