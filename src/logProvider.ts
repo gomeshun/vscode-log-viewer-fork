@@ -2,18 +2,29 @@ import * as vscode from "vscode";
 import * as fs from "fs-extra";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 import { fromLogUri } from "./logUri";
-import { getEffectiveWatchOptions } from "./config";
+import { getEffectiveWatchOptions, getConfig } from "./config";
 import { NodeStringDecoder, StringDecoder } from "string_decoder";
 import { logger } from "./vscodeUtil";
 
-const ChunkSize = 64 * 1024;
-
 let TheBuffer: Buffer | undefined;
 
-async function lastChunk(file: string, decoder: NodeStringDecoder, offset?: number): Promise<string> {
-    if (!TheBuffer) {
-        TheBuffer = new Buffer(2 * ChunkSize);
+function getChunkSize() {
+    let chunkSize = getConfig("chunkSizeKb");
+    if (chunkSize <= 0) {
+        chunkSize = 64;
     }
+    return chunkSize * 1024;
+}
+
+async function lastChunk(file: string, decoder: NodeStringDecoder, offset?: number): Promise<string> {
+    const chunkSize = getChunkSize();
+    if (!TheBuffer
+        // buffer created for a different chunkSize
+        || TheBuffer.length !== 2 * chunkSize) {
+
+        TheBuffer = Buffer.alloc(2 * chunkSize);
+    }
+
     if (!offset || offset < 0) {
         offset = 0;
     }
@@ -25,9 +36,9 @@ async function lastChunk(file: string, decoder: NodeStringDecoder, offset?: numb
             return "";
         }
         let res: fs.ReadResult;
-        if (partSize > ChunkSize) {
-            const lastChunkSize = partSize % ChunkSize;
-            const readSize = ChunkSize + lastChunkSize;
+        if (partSize > chunkSize) {
+            const lastChunkSize = partSize % chunkSize;
+            const readSize = chunkSize + lastChunkSize;
             res = await fs.read(fd, TheBuffer, 0, readSize, stat.size - lastChunkSize);
         } else {
             res = await fs.read(fd, TheBuffer, 0, partSize, offset);

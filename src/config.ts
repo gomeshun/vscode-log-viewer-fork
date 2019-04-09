@@ -57,6 +57,7 @@ export interface ConfigTypeMap {
     "ripgrepPath": string | null | undefined;
     "windows": WindowsConfig;
     "showStatusBarItemOnChange": boolean;
+    "chunkSizeKb": number;
 }
 
 interface WindowsConfig {
