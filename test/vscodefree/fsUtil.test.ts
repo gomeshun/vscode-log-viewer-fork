@@ -2,11 +2,10 @@ import * as assert from "assert";
 import * as path from "path";
 import { delay } from "../../src/util";
 import { lsRec } from "../../src/fsUtil";
-import { myWalkerFun, getNodeModulesDir, init } from "./testUtil";
+import { myWalkerFun, getNodeModulesDir, testsInit } from "./testUtil";
 import { FsWalkerSubscription } from "../../src/fsWalker";
 
-// TEMP HACK
-init();
+testsInit();
 
 async function assertTerminates<T>(promise: Promise<T>, timeout?: number, message?: string): Promise<T> {
     let completed = false;

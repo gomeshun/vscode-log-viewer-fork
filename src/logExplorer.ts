@@ -117,7 +117,11 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     }
 }
 
-export function register(logProvider: LogProvider, context: vscode.ExtensionContext, configSvc: config.ConfigService) {
+export function registerLogExplorer(
+    logProvider: LogProvider,
+    context: vscode.ExtensionContext,
+    configSvc: config.ConfigService
+) {
 
     const logExplorer = new LogExplorer(logProvider, context, configSvc);
 

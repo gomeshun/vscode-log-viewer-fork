@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { registerInstance } from "./container";
 
 interface ConfigGroup {
     readonly groupName: string;
@@ -135,6 +136,7 @@ export class ConfigService implements vscode.Disposable, IConfigService {
     private load() {
         this.watches.splice(0);
         this.watchesById.clear();
+        this.seqId = 0;
         this.config = vscode.workspace.getConfiguration("logViewer") as any;
         const configWatches = this.config.watch;
         if (configWatches) {
@@ -173,4 +175,11 @@ export class ConfigService implements vscode.Disposable, IConfigService {
     public dispose() {
         this._onChange.dispose();
     }
+}
+
+export function registerConfigService(subs: vscode.Disposable[]): ConfigService {
+    const configSvc = new ConfigService();
+    subs.push(configSvc);
+    registerInstance("config", configSvc);
+    return configSvc;
 }

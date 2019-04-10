@@ -2,10 +2,9 @@ import { FsWalker } from "../../src/fsWalker";
 import { toPathMatcher } from "../../src/mmUtil";
 import { MyWalker } from "../../src/fsUtil";
 import * as path from "path";
-import { ConfigTypeMap, IConfigService } from "../../src/config";
+import { ConfigTypeMap } from "../../src/config";
 import { setMock } from "../requireMock";
-import { WorkspaceFolder } from "vscode";
-import { registerService } from "../../src/container";
+import { registerInstance } from "../../src/container";
 
 export type FsWalkerFun = (pattern: string) => FsWalker;
 
@@ -20,8 +19,8 @@ export function getNodeModulesDir() {
 
 let _config: Partial<ConfigTypeMap> = {};
 
-export function init() {
-    registerService("config", {
+export function testsInit() {
+    registerInstance("config", {
         get(k: keyof ConfigTypeMap) {
             return _config[k];
         },
@@ -42,14 +41,6 @@ export function testSetPathSep(sep: typeof path.sep) {
     setMock("path", {
         get sep() {
             return sep;
-        }
-    });
-}
-
-export function testSetWorkspaceFolders(workspaceFolders: WorkspaceFolder[] | undefined) {
-    setMock("vscode", {
-        workspace: {
-            workspaceFolders: workspaceFolders
         }
     });
 }

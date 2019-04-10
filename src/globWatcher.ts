@@ -24,7 +24,7 @@ export interface IGlobWatcher extends vscode.Disposable {
 }
 
 function getWalker(watch: WatchForUri, ignorePattern: string | undefined): FsWalker {
-    const cwd = getWorkspaceDir(watch.workspaceName);
+    const cwd = getWorkspaceDir(vscode.workspace.workspaceFolders, watch.workspaceName);
     const useRg = getInstace("config").get("useRipgrep");
     if (useRg && rgPathFound()) {
         const pat = parsePattern(watch.pattern);

@@ -16,12 +16,16 @@ function toStr(x: any): string {
     }
 }
 
-export function getWorkspaceDir(workspaceName: string | undefined): string | undefined {
-    if (vscode.workspace.workspaceFolders
-        && vscode.workspace.workspaceFolders.length) {
-        let workspaceFolder = vscode.workspace.workspaceFolders[0];
+export function getWorkspaceDir(
+    // pass as parameter for easier testing
+    workspaceFolders: vscode.WorkspaceFolder[] | undefined,
+    workspaceName: string | undefined
+): string | undefined {
+
+    if (workspaceFolders && workspaceFolders.length) {
+        let workspaceFolder = workspaceFolders[0];
         if (workspaceName) {
-            const wf = vscode.workspace.workspaceFolders.find(x => x.name === workspaceName);
+            const wf = workspaceFolders.find(x => x.name === workspaceName);
             if (wf) {
                 workspaceFolder = wf;
             }

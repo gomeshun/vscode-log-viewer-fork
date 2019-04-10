@@ -219,7 +219,7 @@ class LastChangedStatusBarItem {
 
 //icons in https://octicons.github.com/
 
-export function register(logProvider: LogProvider, subs: vscode.Disposable[], configSvc: ConfigService) {
+export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Disposable[], configSvc: ConfigService) {
 
     // last changed watch
     const lastChangeItem = new LastChangedStatusBarItem(subs, configSvc);

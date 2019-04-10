@@ -238,3 +238,23 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         this._onContentProviderDidChange.dispose();
     }
 }
+
+export function registerLogProvider(subs: vscode.Disposable[], configSvc: ConfigService): LogProvider {
+
+    const logProvider = new LogProvider(configSvc);
+
+    subs.push(logProvider);
+    subs.push(
+        vscode.workspace.registerTextDocumentContentProvider("log", logProvider)
+    );
+
+    subs.push(
+        vscode.workspace.onDidCloseTextDocument(doc => {
+            if (doc.uri.scheme === "log") {
+                logProvider.unWatch(doc.uri);
+            }
+        })
+    );
+
+    return logProvider;
+}

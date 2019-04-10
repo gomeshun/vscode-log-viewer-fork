@@ -24,10 +24,6 @@
                 "./"
             ],
             "isBackground": true,
-            "group": {
-                "isDefault": true,
-                "kind": "test"
-            },
             "problemMatcher": [
                 "$tsc-watch"
             ]
@@ -42,11 +38,18 @@
                 "--watch",
             ],
             "isBackground": true,
+            "problemMatcher": [],
+        },
+        {
+            "label": "watch",
             "group": {
                 "isDefault": true,
                 "kind": "build"
             },
-            "problemMatcher": [],
+            "dependsOn": [
+                "watch:webpack",
+                "watch:tsc"
+            ],
         }
     ]
 }

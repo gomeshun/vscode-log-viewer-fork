@@ -1,32 +1,27 @@
-import { clearMocks } from "../requireMock";
 import * as assert from "assert";
-import { testSetWorkspaceFolders } from "./testUtil";
 import { getWorkspaceDir } from "../../src/vscodeUtil";
+import { testsInit } from "./testUtil";
+
+testsInit();
 
 suite("vscodeUtil", () => {
 
-    suiteSetup(() => {
-        testSetWorkspaceFolders([
-            {
-                index: 0,
-                name: "main",
-                uri: {
-                    fsPath: "/home/berni/main"
-                } as any
-            },
-            {
-                index: 1,
-                name: "alt",
-                uri: {
-                    fsPath: "/home/berni/alt"
-                } as any
-            }
-        ]);
-    });
-
-    suiteTeardown(() => {
-        clearMocks();
-    });
+    const workspaceFoldersMock = [
+        {
+            index: 0,
+            name: "main",
+            uri: {
+                fsPath: "/home/berni/main"
+            } as any
+        },
+        {
+            index: 1,
+            name: "alt",
+            uri: {
+                fsPath: "/home/berni/alt"
+            } as any
+        }
+    ];
 
     interface TestCase {
         workspaceName: string | undefined;
@@ -54,13 +49,12 @@ suite("vscodeUtil", () => {
         ];
 
         for (const testCase of testCases) {
-            const actualWorkspaceDir = getWorkspaceDir(testCase.workspaceName);
+            const actualWorkspaceDir = getWorkspaceDir(workspaceFoldersMock, testCase.workspaceName);
             assert.equal(actualWorkspaceDir, testCase.expectedWorkspaceDir);
         }
     });
 
     test("getWorkspaceDir without workspaces", () => {
-        testSetWorkspaceFolders(undefined);
-        assert.equal(getWorkspaceDir("main"), undefined);
+        assert.equal(getWorkspaceDir(undefined, "main"), undefined);
     });
 });

@@ -10,8 +10,8 @@
             "args": [
                 "--disable-extensions",
                 "--extensionDevelopmentPath=${workspaceRoot}",
-                // "/home/berni/Documentos/src/test/repro"
-                "/home/berni/Documentos/src/test/sample-logs"
+                "/home/berni/Documentos/src/test/demo-logs",
+                //"/home/berni/Documentos/src/test/sample-logs",
             ],
             "windows": {
                 "args": [

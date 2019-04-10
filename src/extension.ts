@@ -2,15 +2,14 @@
 // Import the module and reference it with the alias vscode in your code below
 import * as vscode from "vscode";
 
-import { LogProvider } from "./logProvider";
-import * as logExplorer from "./logExplorer";
-import * as statusBarItems from "./statusBarItems";
-import * as logMock from "./logMock";
+// import * as logMock from "./logMock";
 import { checkRgPath } from "./rgUtil";
 import { setDevEnv, isDevEnv, logger } from "./vscodeUtil";
 import * as path from "path";
-import { ConfigService } from "./config";
-import { registerService as registerInstance, disposeContainer } from "./container";
+import { registerConfigService } from "./config";
+import { registerLogProvider } from "./logProvider";
+import { registerStatusBarItems } from "./statusBarItems";
+import { registerLogExplorer as registerLogExplorer } from "./logExplorer";
 
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed
@@ -22,30 +21,15 @@ export function activate(context: vscode.ExtensionContext) {
     } else {
         setDevEnv(false);
     }
-    const configSvc = new ConfigService();
 
-    registerInstance("config", configSvc);
+    const subs = context.subscriptions;
 
-    const logProvider = new LogProvider(configSvc);
+    const configSvc = registerConfigService(subs);
+    const logProvider = registerLogProvider(subs, configSvc);
+    registerStatusBarItems(logProvider, subs, configSvc);
+    registerLogExplorer(logProvider, context, configSvc);
 
-    context.subscriptions.push(logProvider);
-    context.subscriptions.push(
-        vscode.workspace.registerTextDocumentContentProvider("log", logProvider)
-    );
-
-    context.subscriptions.push(
-        vscode.workspace.onDidCloseTextDocument(doc => {
-            if (doc.uri.scheme === "log") {
-                logProvider.unWatch(doc.uri);
-            }
-        })
-    );
-
-    statusBarItems.register(logProvider, context.subscriptions, configSvc);
-
-    logExplorer.register(logProvider, context, configSvc);
-
-    context.subscriptions.push(logger);
+    subs.push(logger);
 
     if (isDevEnv()) {
         checkRgPath().then(found => {
@@ -63,6 +47,4 @@ export function activate(context: vscode.ExtensionContext) {
 }
 
 // this method is called when your extension is deactivated
-export function deactivate() {
-    disposeContainer();
-}
+export function deactivate() { }

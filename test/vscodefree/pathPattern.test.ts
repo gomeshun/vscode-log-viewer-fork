@@ -1,7 +1,9 @@
 import * as assert from "assert";
 import { parsePattern, toFullPathPattern } from "../../src/pathPattern";
 import { clearMocks } from "../requireMock";
-import { testSetConfiguration, testSetPathSep } from "./testUtil";
+import { testSetConfiguration, testSetPathSep, testsInit } from "./testUtil";
+
+testsInit();
 
 suite("parsePattern windows", () => {
 
