@@ -1,5 +1,11 @@
 # Change Log
 
+## [0.9.0]
+- watches grouping
+- fix last chunk load
+- configurable chunk size
+- extension bundling for faster loading
+
 ## [0.8.5]
 - fix clear command
 
