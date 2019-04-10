@@ -35,7 +35,7 @@
             }
         },
         "watch": {
-            "anyOf": [
+            "oneOf": [
                 {
                     "description": "Glob pattern.",
                     "type": "string"
@@ -78,7 +78,11 @@
                                 "$ref": "#/definitions/watch"
                             }
                         }
-                    }
+                    },
+                    "required": [
+                        "groupName",
+                        "watches"
+                    ]
                 }
             ]
         }

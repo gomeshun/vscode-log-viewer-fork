@@ -96,7 +96,7 @@
 				"logViewer.watch": {
 					"type": "array",
 					"items": {
-						"anyOf": [
+						"oneOf": [
 							{
 								"description": "Glob pattern.",
 								"type": "string"
@@ -165,7 +165,7 @@
 									"watches": {
 										"type": "array",
 										"items": {
-											"anyOf": [
+											"oneOf": [
 												{
 													"description": "Glob pattern.",
 													"type": "string"
@@ -226,7 +226,11 @@
 											]
 										}
 									}
-								}
+								},
+								"required": [
+									"groupName",
+									"watches"
+								]
 							}
 						]
 					},

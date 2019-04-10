@@ -99,7 +99,7 @@ export class ConfigService implements vscode.Disposable, IConfigService {
         return this.seqId++;
     }
 
-    private toWatchEntry(configEntry: ConfigEntry): WatchEntry {
+    private readonly toWatchEntry = (configEntry: ConfigEntry): WatchEntry => {
         if (typeof configEntry === "string") {
             const watch: Watch = {
                 kind: "watch",
