@@ -42,7 +42,7 @@ async function lastChunk(
         if (partSize > chunkSize) {
             const lastChunkSize = partSize % chunkSize;
             const readSize = chunkSize + lastChunkSize;
-            res = await fs.read(fd, TheBuffer, 0, readSize, stat.size - lastChunkSize);
+            res = await fs.read(fd, TheBuffer, 0, readSize, stat.size - readSize);
         } else {
             res = await fs.read(fd, TheBuffer, 0, partSize, offset);
         }
