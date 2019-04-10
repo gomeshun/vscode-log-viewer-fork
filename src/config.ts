@@ -1,5 +1,4 @@
 import * as vscode from "vscode";
-import { logger } from "./vscodeUtil";
 
 interface ConfigGroup {
     readonly groupName: string;
@@ -23,7 +22,7 @@ export interface WatchGroup {
 
 export interface Watch extends ConfigWatch {
     kind: "watch";
-    readonly path: ReadonlyArray<number>;
+    readonly id: number;
 }
 
 export type WatchEntry = WatchGroup | Watch;
@@ -51,7 +50,6 @@ to add to package.json when ready
 */
 
 export interface ConfigTypeMap {
-    "watch": ConfigEntry[] | undefined;
     "options": Partial<WatchOptions> | undefined;
     "useRipgrep": boolean;
     "ripgrepPath": string | null | undefined;
@@ -60,48 +58,12 @@ export interface ConfigTypeMap {
     "chunkSizeKb": number;
 }
 
+interface InternalConfigTypeMap extends ConfigTypeMap {
+    "watch": ConfigEntry[] | undefined;
+}
+
 interface WindowsConfig {
     "allowBackslashAsPathSeparator": boolean;
-}
-
-export function getConfig<K extends keyof ConfigTypeMap>(name: K): ConfigTypeMap[K] {
-    const conf = vscode.workspace.getConfiguration("logViewer");
-    return conf.get<ConfigTypeMap[K]>(name);
-}
-
-export function getWatches(): WatchEntry[] {
-    const xs = getConfig("watch");
-    if (!xs) {
-        return [];
-    } else {
-        return xs.map((x, i) => toWatchEntry(x, [i]));
-    }
-}
-
-function toWatchEntry(configEntry: ConfigEntry, path: ReadonlyArray<number>): WatchEntry {
-    if (typeof configEntry === "string") {
-        return {
-            kind: "watch",
-            path: path,
-            options: undefined,
-            pattern: configEntry,
-            title: configEntry,
-            workspaceName: undefined,
-        };
-    } else if ("groupName" in configEntry) {
-
-        return {
-            kind: "group",
-            groupName: configEntry.groupName,
-            watches: configEntry.watches.map((x, i) => toWatchEntry(x, path.concat(i))),
-        };
-    } else {
-        return {
-            kind: "watch",
-            path: path,
-            ...configEntry
-        };
-    }
 }
 
 const defaulOptions: Readonly<WatchOptions> = Object.freeze({
@@ -111,38 +73,104 @@ const defaulOptions: Readonly<WatchOptions> = Object.freeze({
     encoding: "utf8",
 });
 
-function getByPath(watchPath: ReadonlyArray<number>): Watch | undefined {
-    const watches = getWatches();
-    let watch = watches[watchPath[0]];
-    for (const i in watchPath.slice(1)) {
-        if (watch.kind === "group") {
-            watch = watch.watches[i];
-        } else {
-            logger.error(`Invalid watchPath ${JSON.stringify(watchPath)}`);
-            return;
-        }
-    }
-    if (watch.kind === "watch") {
-        return watch;
-    } else {
-        logger.error(`Invalid watchPath ${JSON.stringify(watchPath)}`);
-    }
+export interface IConfigService {
+    get<K extends keyof ConfigTypeMap>(key: K): ConfigTypeMap[K];
+    getWatches(): WatchEntry[];
+    getEffectiveWatchOptions(watchId: number): WatchOptions;
 }
 
-export function getEffectiveWatchOptions(watchPath: ReadonlyArray<number>): WatchOptions {
-    // copy
-    const resultOpts = Object.assign({}, defaulOptions);
+export class ConfigService implements vscode.Disposable, IConfigService {
 
-    const globalOpts = getConfig("options");
+    private readonly _onChange = new vscode.EventEmitter<void>();
+    private config!: vscode.WorkspaceConfiguration & InternalConfigTypeMap;
+    private readonly watches: WatchEntry[] = [];
+    private readonly watchesById = new Map<number, Watch>();
+    private seqId = 0;
 
-    if (globalOpts) {
-        Object.assign(resultOpts, globalOpts);
+    constructor() {
+        this.load();
+        vscode.workspace.onDidChangeConfiguration(e => {
+            this.load();
+            this._onChange.fire();
+        });
     }
 
-    const watch = getByPath(watchPath);
-    if (watch && watch.options) {
-        Object.assign(resultOpts, watch.options);
+    private nextId() {
+        return this.seqId++;
     }
 
-    return resultOpts;
+    private toWatchEntry(configEntry: ConfigEntry): WatchEntry {
+        if (typeof configEntry === "string") {
+            const watch: Watch = {
+                kind: "watch",
+                id: this.nextId(),
+                options: undefined,
+                pattern: configEntry,
+                title: configEntry,
+                workspaceName: undefined,
+            };
+            this.watchesById.set(watch.id, watch);
+            return watch;
+        } else if ("groupName" in configEntry) {
+            return {
+                kind: "group",
+                groupName: configEntry.groupName,
+                watches: configEntry.watches.map(this.toWatchEntry),
+            };
+        } else {
+            const watch: Watch = {
+                kind: "watch",
+                id: this.nextId(),
+                ...configEntry
+            };
+            this.watchesById.set(watch.id, watch);
+            return watch;
+        }
+    }
+
+    get onChange(): vscode.Event<void> {
+        return this._onChange.event;
+    }
+
+    private load() {
+        this.watches.splice(0);
+        this.watchesById.clear();
+        this.config = vscode.workspace.getConfiguration("logViewer") as any;
+        const configWatches = this.config.watch;
+        if (configWatches) {
+            for (const w of configWatches) {
+                this.watches.push(this.toWatchEntry(w));
+            }
+        }
+    }
+
+    public get<K extends keyof ConfigTypeMap>(key: K): ConfigTypeMap[K] {
+        return this.config.get(key);
+    }
+
+    public getWatches(): WatchEntry[] {
+        return this.watches;
+    }
+
+    public getEffectiveWatchOptions(watchId: number): WatchOptions {
+        // copy
+        const resultOpts = Object.assign({}, defaulOptions);
+
+        const globalOpts = this.config.options;
+
+        if (globalOpts) {
+            Object.assign(resultOpts, globalOpts);
+        }
+
+        const watch = this.watchesById.get(watchId);
+        if (watch && watch.options) {
+            Object.assign(resultOpts, watch.options);
+        }
+
+        return resultOpts;
+    }
+
+    public dispose() {
+        this._onChange.dispose();
+    }
 }

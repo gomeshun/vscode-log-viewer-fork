@@ -9,6 +9,8 @@ import * as logMock from "./logMock";
 import { checkRgPath } from "./rgUtil";
 import { setDevEnv, isDevEnv, logger } from "./vscodeUtil";
 import * as path from "path";
+import { ConfigService } from "./config";
+import { registerService as registerInstance, disposeContainer } from "./container";
 
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed
@@ -20,8 +22,11 @@ export function activate(context: vscode.ExtensionContext) {
     } else {
         setDevEnv(false);
     }
+    const configSvc = new ConfigService();
 
-    const logProvider = new LogProvider();
+    registerInstance("config", configSvc);
+
+    const logProvider = new LogProvider(configSvc);
 
     context.subscriptions.push(logProvider);
     context.subscriptions.push(
@@ -36,9 +41,9 @@ export function activate(context: vscode.ExtensionContext) {
         })
     );
 
-    statusBarItems.register(logProvider, context.subscriptions);
+    statusBarItems.register(logProvider, context.subscriptions, configSvc);
 
-    logExplorer.register(logProvider, context);
+    logExplorer.register(logProvider, context, configSvc);
 
     context.subscriptions.push(logger);
 
@@ -58,4 +63,6 @@ export function activate(context: vscode.ExtensionContext) {
 }
 
 // this method is called when your extension is deactivated
-export function deactivate() { }
+export function deactivate() {
+    disposeContainer();
+}

@@ -2,8 +2,8 @@ import * as vscode from "vscode";
 import { LogProvider, WatchState } from "./logProvider";
 import * as path from "path";
 import { openLogResourceCmd } from "./logExplorer";
-import { getConfig } from "./config";
 import { fromLogUri } from "./logUri";
+import { ConfigService } from "./config";
 
 const toggleFollowTailCmd = "logviewer.toggleFollowTail";
 const clearCmd = "logviewer.clearLogView";
@@ -143,7 +143,7 @@ class LastChangedStatusBarItem {
     private lastState: WatchState | undefined;
     private intervalHandle: NodeJS.Timer | undefined;
 
-    constructor(subs: vscode.Disposable[]) {
+    constructor(subs: vscode.Disposable[], private readonly configSvc: ConfigService) {
         this.item = simpleStatusBarComponent(subs, {
             text: "",
             command: {
@@ -200,7 +200,7 @@ class LastChangedStatusBarItem {
     }
 
     public setLastChanged(state: WatchState): void {
-        if (getConfig("showStatusBarItemOnChange")) {
+        if (this.configSvc.get("showStatusBarItemOnChange")) {
             this.lastState = state;
             if (!this.intervalHandle) {
                 this.intervalHandle = setInterval(this.onInterval, 1000);
@@ -219,10 +219,10 @@ class LastChangedStatusBarItem {
 
 //icons in https://octicons.github.com/
 
-export function register(logProvider: LogProvider, subs: vscode.Disposable[]) {
+export function register(logProvider: LogProvider, subs: vscode.Disposable[], configSvc: ConfigService) {
 
     // last changed watch
-    const lastChangeItem = new LastChangedStatusBarItem(subs);
+    const lastChangeItem = new LastChangedStatusBarItem(subs, configSvc);
 
     // watch info
     function setWatchingInfo(state: WatchState | undefined) {

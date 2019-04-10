@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import * as path from "path";
 
 export interface WatchForUri {
-    readonly path: ReadonlyArray<number>;
+    readonly id: number;
     readonly pattern: string;
     readonly title?: string;
     readonly workspaceName: string | undefined;

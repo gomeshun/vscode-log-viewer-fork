@@ -1,6 +1,6 @@
 import * as mm from "micromatch";
-import { getConfig } from "./config";
 import * as path from "path";
+import { getInstace } from "./container";
 
 export type FixedPattern = string & { _fixed_pattern_tag_: unknown };
 
@@ -44,7 +44,7 @@ function backslashPathSepAllowed(): boolean {
     if (path.sep === "/") {
         return false;
     }
-    return getConfig("windows").allowBackslashAsPathSeparator;
+    return getInstace("config").get("windows").allowBackslashAsPathSeparator;
 }
 
 function patternSplit(pattern: string): FixedPattern[] {

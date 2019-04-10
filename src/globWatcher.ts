@@ -1,7 +1,6 @@
 import * as vscode from "vscode";
 import * as fse from "fs-extra";
 import * as path from "path";
-import * as config from "./config";
 import { FileInfo, MyWalker } from "./fsUtil";
 import { toPathMatcher } from "./mmUtil";
 import { WatchForUri } from "./logUri";
@@ -9,12 +8,14 @@ import { FsWalker } from "./fsWalker";
 import { RgWalker, rgPathFound } from "./rgUtil";
 import { isDevEnv, logger, getWorkspaceDir } from "./vscodeUtil";
 import { parsePattern } from "./pathPattern";
+import { getInstace } from "./container";
+import { WatchOptions } from "./config";
 
 export interface GlobChange {
     readonly filename: string | undefined;
 }
 
-export type IGlobWatcherConstructor = new (options: config.WatchOptions, watch: WatchForUri) => IGlobWatcher;
+export type IGlobWatcherConstructor = new (options: WatchOptions, watch: WatchForUri) => IGlobWatcher;
 
 export interface IGlobWatcher extends vscode.Disposable {
     readonly onChange: vscode.Event<GlobChange>;
@@ -24,7 +25,7 @@ export interface IGlobWatcher extends vscode.Disposable {
 
 function getWalker(watch: WatchForUri, ignorePattern: string | undefined): FsWalker {
     const cwd = getWorkspaceDir(watch.workspaceName);
-    const useRg = config.getConfig("useRipgrep");
+    const useRg = getInstace("config").get("useRipgrep");
     if (useRg && rgPathFound()) {
         const pat = parsePattern(watch.pattern);
         let basePath = pat.basePath;
@@ -67,7 +68,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
     }
 
     constructor(
-        private readonly options: config.WatchOptions,
+        private readonly options: WatchOptions,
         readonly watch: WatchForUri,
     ) {
         this.walker = getWalker(watch, this.options.ignorePattern);

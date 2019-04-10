@@ -2,22 +2,25 @@ import * as vscode from "vscode";
 import * as fs from "fs-extra";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 import { fromLogUri } from "./logUri";
-import { getEffectiveWatchOptions, getConfig } from "./config";
+import { ConfigService } from "./config";
 import { NodeStringDecoder, StringDecoder } from "string_decoder";
 import { logger } from "./vscodeUtil";
 
 let TheBuffer: Buffer | undefined;
 
-function getChunkSize() {
-    let chunkSize = getConfig("chunkSizeKb");
+function getChunkSize(configSvc: ConfigService) {
+    let chunkSize = configSvc.get("chunkSizeKb");
     if (chunkSize <= 0) {
         chunkSize = 64;
     }
     return chunkSize * 1024;
 }
 
-async function lastChunk(file: string, decoder: NodeStringDecoder, offset?: number): Promise<string> {
-    const chunkSize = getChunkSize();
+async function lastChunk(
+    file: string, decoder: NodeStringDecoder, offset: number | undefined, configSvc: ConfigService
+): Promise<string> {
+
+    const chunkSize = getChunkSize(configSvc);
     if (!TheBuffer
         // buffer created for a different chunkSize
         || TheBuffer.length !== 2 * chunkSize) {
@@ -91,6 +94,9 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     private readonly _onChange = new vscode.EventEmitter<WatchState>();
     private readonly _watchedUris: Map<string, WatchStateInternal> = new Map();
 
+    constructor(private readonly configSvc: ConfigService) {
+    }
+
     public has(uri: vscode.Uri): boolean {
         return this._watchedUris.has(uri.toString());
     }
@@ -137,7 +143,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
             return foundState;
         }
         const w = fromLogUri(uri);
-        const options = getEffectiveWatchOptions(w.path);
+        const options = this.configSvc.getEffectiveWatchOptions(w.id);
         const newState: WatchStateInternal = {
             watcher: new GlobWatcher(options, w),
             decoder: getDecoder(options.encoding),
@@ -170,7 +176,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         // check if content changed
         let text: string | undefined;
         if (filename) {
-            text = await lastChunk(filename, state.decoder, state.offset);
+            text = await lastChunk(filename, state.decoder, state.offset, this.configSvc);
         } else {
             text = undefined;
         }

@@ -50,12 +50,16 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     private readonly eyeIconPath: Readonly<{ light: string, dark: string }>;
 
-    constructor(private readonly logProvider: LogProvider, context: vscode.ExtensionContext) {
+    constructor(
+        private readonly logProvider: LogProvider,
+        context: vscode.ExtensionContext,
+        private readonly configSvc: config.ConfigService
+    ) {
         this._onDidChange = new vscode.EventEmitter();
 
         this.disposable = vscode.Disposable.from(
             this._onDidChange,
-            vscode.workspace.onDidChangeConfiguration(() => {
+            configSvc.onChange(() => {
                 this.logProvider.unWatchAll(); // ???
                 this._onDidChange.fire();
             })
@@ -102,7 +106,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     public getChildren(element?: Item): Item[] | undefined {
         if (element === undefined) {
             // root
-            return config.getWatches().map(toItem);
+            return this.configSvc.getWatches().map(toItem);
         } else if (element.kind === "group") {
             return element.items;
         }
@@ -113,9 +117,9 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     }
 }
 
-export function register(logProvider: LogProvider, context: vscode.ExtensionContext) {
+export function register(logProvider: LogProvider, context: vscode.ExtensionContext, configSvc: config.ConfigService) {
 
-    const logExplorer = new LogExplorer(logProvider, context);
+    const logExplorer = new LogExplorer(logProvider, context, configSvc);
 
     context.subscriptions.push(logExplorer);
     context.subscriptions.push(

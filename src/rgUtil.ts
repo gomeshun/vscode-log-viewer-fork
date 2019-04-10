@@ -5,7 +5,7 @@ import * as path from "path";
 import * as fs from "fs-extra";
 import { FsWalker, FsWalkerOptions, FsWalkerSubscription } from "./fsWalker";
 import { isDevEnv, logger } from "./vscodeUtil";
-import { getConfig } from "./config";
+import { getInstace } from "./container";
 
 export interface FsWalkerOptions {
     readonly basePath: string;
@@ -20,7 +20,7 @@ export async function checkRgPath(): Promise<boolean> {
         "extensions/search-rg/node_modules/vscode-ripgrep/bin/rg"
     ];
 
-    const configRgPath = getConfig("ripgrepPath");
+    const configRgPath = getInstace("config").get("ripgrepPath");
     if (configRgPath) {
         rgPaths.push(configRgPath);
     }
