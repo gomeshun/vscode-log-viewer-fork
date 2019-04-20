@@ -5,4 +5,9 @@ set -eux
 export DISPLAY=:99.0
 Xvfb -ac $DISPLAY &
 
-/bin/sh -c "$@"
+if [ $# -eq 0 ]
+then
+    /bin/bash
+else
+    /bin/bash -c "$@"
+fi

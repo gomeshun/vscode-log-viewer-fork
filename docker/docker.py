@@ -31,7 +31,7 @@ if args.push:
 if args.run:
     repo_dir = path.realpath(path.join(script_dir, ".."))
     subprocess.run(["docker", "run", "--rm", "--interactive", "--tty",
-                    "--volume", f"{repo_dir}:/mnt/src", tag])
+                    "--volume", f"{repo_dir}:/mnt/src", tag, "/run_test.sh"])
 
 
 # interesting images:
