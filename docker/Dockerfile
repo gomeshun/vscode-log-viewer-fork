@@ -7,10 +7,7 @@ RUN apt-get update && \
     libcups2-dev libxtst-dev libxss1 libnss3-dev gcc-multilib g++-multilib
 
 # to avoid downloading vscode every time
-RUN mkdir /home/node/src && cd /home/node/src && \
+RUN mkdir -p /builds/berublan/vscode-log-viewer && cd /builds/berublan/vscode-log-viewer && \
     npm i -g vscode && node /usr/local/lib/node_modules/vscode/bin/test || true
 
-COPY ./entrypoint.sh /entrypoint.sh
 COPY ./run_test.sh ./run_test.sh
-
-# ENTRYPOINT [ "/entrypoint.sh" ]
