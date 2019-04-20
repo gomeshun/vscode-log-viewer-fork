@@ -4,7 +4,7 @@ set -eux
 # this export is required
 export DISPLAY=:99.0
 
-if [ -z "$(pidof /usr/bin/Xvfb)" ]; then
+if ! [ -e /tmp/.X99-lock ]; then
     Xvfb -ac $DISPLAY &
 fi
 
