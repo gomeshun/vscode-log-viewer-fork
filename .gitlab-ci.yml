@@ -3,6 +3,7 @@ image: registry.gitlab.com/berublan/vscode-log-viewer
 cache:
   paths:
     - node_modules/
+    - .vscode-test/
 
 variables:
   DISPLAY: ':99.0'
