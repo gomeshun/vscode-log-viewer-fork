@@ -13,5 +13,6 @@ test:
     - Xvfb -ac $DISPLAY &
     - yarn install
     - yarn run build
-    - ls -la .vscode-test/
+    - pwd
+    - ls -la /builds/berublan/vscode-log-viewer/.vscode-test/
     - yarn run test
