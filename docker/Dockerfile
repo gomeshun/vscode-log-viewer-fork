@@ -13,4 +13,4 @@ RUN mkdir /home/node/src && cd /home/node/src && \
 COPY ./entrypoint.sh /entrypoint.sh
 COPY ./run_test.sh ./run_test.sh
 
-ENTRYPOINT [ "/entrypoint.sh" ]
+# ENTRYPOINT [ "/entrypoint.sh" ]
