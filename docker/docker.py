@@ -10,7 +10,7 @@ parser = argparse.ArgumentParser()
 
 parser.add_argument("--build", default=False, action="store_true")
 parser.add_argument("--push", default=False, action="store_true")
-parser.add_argument("--run", default=False, action="store_true")
+parser.add_argument("--run", default=False, nargs="?", const="./run_test.sh")
 
 args = parser.parse_args()
 
@@ -31,7 +31,7 @@ if args.push:
 if args.run:
     repo_dir = path.realpath(path.join(script_dir, ".."))
     subprocess.run(["docker", "run", "--rm", "--interactive", "--tty",
-                    "--volume", f"{repo_dir}:/mnt/src", tag, "/run_test.sh"])
+                    "--volume", f"{repo_dir}:/mnt/src", tag, args.run])
 
 
 # interesting images:

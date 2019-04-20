@@ -13,4 +13,5 @@ test:
     - Xvfb -ac $DISPLAY &
     - yarn install
     - yarn run build
+    - ls -la .vscode-test/
     - yarn run test
