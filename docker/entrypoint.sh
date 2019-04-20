@@ -3,7 +3,10 @@ set -eux
 
 # this export is required
 export DISPLAY=:99.0
-Xvfb -ac $DISPLAY &
+
+if [ -z "$(pidof /usr/bin/Xvfb)" ]; then
+    Xvfb -ac $DISPLAY &
+fi
 
 if [ $# -eq 0 ]
 then
