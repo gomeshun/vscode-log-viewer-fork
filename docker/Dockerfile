@@ -7,7 +7,7 @@ RUN apt-get update && \
     libcups2-dev libxtst-dev libxss1 libnss3-dev gcc-multilib g++-multilib
 
 # to avoid downloading vscode every time
-RUN mkdir -p /builds/berublan/vscode-log-viewer && cd /builds/berublan/vscode-log-viewer && \
-    npm i -g vscode && node /usr/local/lib/node_modules/vscode/bin/test || true
+# this will download vscode to /.vscode-test/
+RUN npm i -g vscode && node /usr/local/lib/node_modules/vscode/bin/test || true
 
 COPY ./run_test.sh ./run_test.sh
