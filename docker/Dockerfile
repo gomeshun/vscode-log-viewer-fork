@@ -11,5 +11,7 @@ RUN mkdir /home/node/src && cd /home/node/src && \
     npm i -g vscode && node /usr/local/lib/node_modules/vscode/bin/test || true
 
 COPY ./entrypoint.sh /entrypoint.sh
+COPY ./run_test.sh /run_test.sh
 
 ENTRYPOINT [ "/entrypoint.sh" ]
+CMD [ "/run_test.sh" ]

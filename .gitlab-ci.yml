@@ -1,4 +1,4 @@
-image: node:latest
+image: registry.gitlab.com/berublan/vscode-log-viewer
 
 cache:
   paths:
@@ -8,4 +8,4 @@ test:
   script:
     - yarn install
     - yarn run build
-    - yarn run test:vscodefree
+    - yarn run test
