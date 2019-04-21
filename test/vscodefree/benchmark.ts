@@ -1,18 +1,19 @@
 // tslint:disable:no-console
-import * as assert from "assert";
+import "../requireMock";
 import * as path from "path";
-import { delay } from "../../src/util";
 import { lsPattern, lsRec } from "../../src/fsUtil";
-import { toPathMatcher, PathMatcher, myIsMatch } from "../../src/mmUtil";
+import { toPathMatcher } from "../../src/mmUtil";
+import { rgInfos } from "../../src/rgUtil";
 import { performance } from "perf_hooks";
 import * as mm from "micromatch";
+import * as os from "os";
 
 async function bench(fn: (() => Promise<void>)) {
-    const nWarm = 5;
+    const nWarm = 3;
     for (let i = 0; i < nWarm; i++) {
         await fn();
     }
-    const n = 10;
+    const n = 5;
     const t0 = performance.now();
     for (let i = 0; i < n; i++) {
         await fn();
@@ -22,22 +23,39 @@ async function bench(fn: (() => Promise<void>)) {
 }
 
 async function main() {
-    const nodeModulesDir = path.resolve(__dirname, "..", "..", "..", "node_modules");
+    const yarnCache = `${os.homedir()}/.cache/yarn/v4`;
     // const pattern = path.join(nodeModulesDir, "!(@types)", "**", "*.d.ts");
-    const pattern = path.join(nodeModulesDir, "*", "dist", "**", "*");
-    const pg = toPathMatcher(pattern);
+    const pattern = "*/*/*/dist/**/*.map";
+    const pg = toPathMatcher(pattern, { cwd: yarnCache });
 
     const res: string[] = [];
 
     console.log("lsRec + matcher");
-    const mcher = mm.matcher(pattern);
+    const mcher = mm.matcher(path.join(yarnCache, pattern));
     await bench(async () => {
         res.splice(0);
-        await lsRec(nodeModulesDir, f => {
+        await lsRec(yarnCache, f => {
             if (mcher(f.fullPath)) {
                 res.push(f.fullPath);
             }
         }, console.error);
+    });
+    console.log(res.length);
+
+
+    console.log("rg");
+    await bench(async () => {
+        res.splice(0);
+        await rgInfos("rg",
+            {
+                basePath: yarnCache,
+                pattern: pattern,
+            },
+            {
+                onFile: f => res.push(f.fullPath),
+                onError: console.error,
+            }
+        );
     });
     console.log(res.length);
 
@@ -50,19 +68,5 @@ async function main() {
     });
     console.log(res.length);
 
-    // const matcher = mm.matcher(pattern);
-    // res.splice(0);
-    // await lsRec("/home/berni", f => {
-    //     res.push(f.fullPath);
-    // }, console.error);
-    // console.log(res.length);
-
-    // await bench(async () => {
-    //     res.splice(0);
-    //     await lsPattern(pg, undefined, f => {
-    //         res.push(f.fullPath);
-    //     }, console.error);
-    // });
-    // console.log(res.length);
 }
 main();

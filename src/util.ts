@@ -40,3 +40,16 @@ export class Deferred<T> {
         });
     }
 }
+
+// may be usefull to avoid having to mock vscode
+export function optRequire<T>(id: string): T | null {
+    try {
+        return require(id);
+    } catch (error) {
+        if (error.code === "MODULE_NOT_FOUND") {
+            return null;
+        } else {
+            throw error;
+        }
+    }
+}

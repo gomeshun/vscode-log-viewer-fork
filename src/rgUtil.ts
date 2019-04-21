@@ -96,7 +96,7 @@ function rg(
     });
 }
 
-function rgInfos(rgPath: string, opts: FsWalkerOptions, sub: FsWalkerSubscription): Promise<void> {
+export function rgInfos(rgPath: string, opts: FsWalkerOptions, sub: FsWalkerSubscription): Promise<void> {
     return new Promise<void>((res) => {
         let pending = 1;
         function checkResolve() {
