@@ -1,9 +1,9 @@
 import * as assert from "assert";
 import * as path from "path";
-import { delay } from "../../src/util";
-import { lsRec } from "../../src/fsUtil";
+import { delay } from "../../src/common/util";
+import { lsRec } from "../../src/common/fsUtil";
 import { myWalkerFun, getNodeModulesDir, testsInit } from "./testUtil";
-import { FsWalkerSubscription } from "../../src/fsWalker";
+import { FsWalkerSubscription } from "../../src/common/fsWalker";
 
 testsInit();
 

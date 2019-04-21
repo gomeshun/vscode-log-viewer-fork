@@ -1,57 +1,11 @@
-import * as vscode from "vscode";
-import { lsRec } from "./fsUtil";
 import { spawn } from "child_process";
 import * as path from "path";
 import * as fs from "fs-extra";
-import { FsWalker, FsWalkerOptions, FsWalkerSubscription } from "./fsWalker";
-import { isDevEnv, logger } from "./vscodeUtil";
+import { FsWalkerOptions, FsWalkerSubscription } from "./fsWalker";
+import { isDevEnv } from "./util";
 import { getInstace } from "./container";
 
-export interface FsWalkerOptions {
-    readonly basePath: string;
-    readonly pattern: string;
-    readonly ignorePattern: string;
-}
-
-let _rgPath: string | undefined;
-export async function checkRgPath(): Promise<boolean> {
-    const rgPaths = [
-        "node_modules.asar.unpacked/vscode-ripgrep/bin/rg",
-        "extensions/search-rg/node_modules/vscode-ripgrep/bin/rg"
-    ];
-
-    const configRgPath = getInstace("config").get("ripgrepPath");
-    if (configRgPath) {
-        rgPaths.push(configRgPath);
-    }
-
-    for (const rgRelPath of rgPaths) {
-        const rgPath = path.join(vscode.env.appRoot, rgRelPath);
-        const exists = await fs.pathExists(rgPath);
-        if (exists) {
-            _rgPath = rgPath;
-            return true;
-        }
-    }
-
-    // fallback
-    let res = false;
-    await lsRec(vscode.env.appRoot,
-        f => {
-            const name = path.basename(f.fullPath);
-            if (name === "rg" || name === "rg.exe") {
-                _rgPath = f.fullPath;
-                res = true;
-            }
-        });
-    return res;
-}
-
-export function rgPathFound(): boolean {
-    return typeof _rgPath === "string";
-}
-
-function rg(
+export function rg(
     rgPath: string, opts: FsWalkerOptions,
     onLine: (line: string) => void,
     onError: (err: Error) => void
@@ -87,7 +41,7 @@ function rg(
             // ignore??
             if (isDevEnv()) {
                 const errMsg = x.toString().trim();
-                logger.error(errMsg);
+                getInstace("logger").error(errMsg);
             }
         });
         proc.on("exit", () => {
@@ -131,21 +85,4 @@ export function rgInfos(rgPath: string, opts: FsWalkerOptions, sub: FsWalkerSubs
             checkResolve();
         });
     });
-}
-
-export class RgWalker implements FsWalker {
-    public readonly rgPath: string;
-    constructor(private readonly opts: FsWalkerOptions) {
-        if (!_rgPath) {
-            throw new Error("Couldn't find rg");
-        } else {
-            this.rgPath = _rgPath;
-        }
-        const options = this.opts as any;
-        options.pattern = options.pattern;
-    }
-    public walk(sub: FsWalkerSubscription)
-        : Promise<void> {
-        return rgInfos(this.rgPath, this.opts, sub);
-    }
 }

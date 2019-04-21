@@ -3,13 +3,15 @@
 import * as vscode from "vscode";
 
 // import * as logMock from "./logMock";
-import { checkRgPath } from "./rgUtil";
-import { setDevEnv, isDevEnv, logger } from "./vscodeUtil";
+import { checkRgPath } from "./vscode/rgUtil";
+import { setDevEnv, isDevEnv } from "./common/util";
 import * as path from "path";
-import { registerConfigService } from "./config";
-import { registerLogProvider } from "./logProvider";
-import { registerStatusBarItems } from "./statusBarItems";
-import { registerLogExplorer as registerLogExplorer } from "./logExplorer";
+import { ConfigService } from "./vscode/config";
+import { OutputChannelLogger } from "./vscode/logger";
+import { registerLogProvider } from "./vscode/logProvider";
+import { registerStatusBarItems } from "./vscode/statusBarItems";
+import { registerLogExplorer as registerLogExplorer } from "./vscode/logExplorer";
+import { registerInstance } from "./common/container";
 
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed
@@ -24,12 +26,17 @@ export function activate(context: vscode.ExtensionContext) {
 
     const subs = context.subscriptions;
 
-    const configSvc = registerConfigService(subs);
+    const configSvc = new ConfigService();
+    subs.push(configSvc);
+    registerInstance("config", configSvc);
+
+    const logger = new OutputChannelLogger();
+    subs.push(logger);
+    registerInstance("logger", logger);
+
     const logProvider = registerLogProvider(subs, configSvc);
     registerStatusBarItems(logProvider, subs, configSvc);
     registerLogExplorer(logProvider, context, configSvc);
-
-    subs.push(logger);
 
     if (isDevEnv()) {
         checkRgPath().then(found => {

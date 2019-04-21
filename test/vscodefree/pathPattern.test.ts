@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { parsePattern, toFullPathPattern } from "../../src/pathPattern";
+import { parsePattern, toFullPathPattern } from "../../src/common/pathPattern";
 import { clearMocks } from "../requireMock";
 import { testSetConfiguration, testSetPathSep, testsInit } from "./testUtil";
 

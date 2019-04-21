@@ -1,3 +1,5 @@
+import { WorkspaceFolder, Event } from "./vscodeTypes";
+
 export function assertNever(x: never): never {
     throw new Error(`${x} is not never`);
 }
@@ -52,4 +54,39 @@ export function optRequire<T>(id: string): T | null {
             throw error;
         }
     }
+}
+
+export function getWorkspaceDir(
+    // pass as parameter for easier testing
+    workspaceFolders: WorkspaceFolder[] | undefined,
+    workspaceName: string | undefined
+): string | undefined {
+
+    if (workspaceFolders && workspaceFolders.length) {
+        let workspaceFolder = workspaceFolders[0];
+        if (workspaceName) {
+            const wf = workspaceFolders.find(x => x.name === workspaceName);
+            if (wf) {
+                workspaceFolder = wf;
+            }
+        }
+        if (workspaceFolder) {
+            return workspaceFolder.uri.fsPath;
+        }
+    }
+}
+
+export function mapEvent<T, R>(event: Event<T>, func: (x: T) => R): Event<R> {
+    return (listener, thisArgs, disposables) => {
+        return event(x => listener(func(x)), thisArgs, disposables);
+    };
+}
+
+let _devEnv = false;
+export function setDevEnv(val: boolean) {
+    _devEnv = val;
+}
+
+export function isDevEnv() {
+    return _devEnv;
 }

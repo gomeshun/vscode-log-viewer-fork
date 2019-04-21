@@ -1,12 +1,13 @@
 import * as assert from "assert";
-import { getWorkspaceDir } from "../../src/vscodeUtil";
+import { getWorkspaceDir } from "../../src/common/util";
 import { testsInit } from "./testUtil";
+import { WorkspaceFolder } from "../../src/common/vscodeTypes";
 
 testsInit();
 
 suite("vscodeUtil", () => {
 
-    const workspaceFoldersMock = [
+    const workspaceFoldersMock: WorkspaceFolder[] = [
         {
             index: 0,
             name: "main",

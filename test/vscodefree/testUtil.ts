@@ -1,10 +1,10 @@
-import { FsWalker } from "../../src/fsWalker";
-import { toPathMatcher } from "../../src/mmUtil";
-import { MyWalker } from "../../src/fsUtil";
+import { FsWalker } from "../../src/common/fsWalker";
+import { toPathMatcher } from "../../src/common/mmUtil";
+import { MyWalker } from "../../src/common/fsUtil";
 import * as path from "path";
-import { ConfigTypeMap } from "../../src/config";
+import { ConfigTypeMap } from "../../src/common/config";
 import { setMock } from "../requireMock";
-import { registerInstance } from "../../src/container";
+import { registerInstance } from "../../src/common/container";
 
 export type FsWalkerFun = (pattern: string) => FsWalker;
 

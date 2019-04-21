@@ -1,8 +1,9 @@
 import * as vscode from "vscode";
 import { LogProvider } from "./logProvider";
-import * as config from "./config";
 import { toLogUri } from "./logUri";
 import * as path from "path";
+import { WatchEntry } from "../common/config";
+import { ConfigService } from "./config";
 
 export const openLogResourceCmd = "logviewer.openLogResource";
 const unwatchCmd = "logviewer.unwatchLogResource";
@@ -23,7 +24,7 @@ interface WatchItem {
 
 type Item = GroupItem | WatchItem;
 
-function toItem(x: config.WatchEntry): Item {
+function toItem(x: WatchEntry): Item {
     if (x.kind === "group") {
         return {
             kind: "group",
@@ -53,7 +54,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     constructor(
         private readonly logProvider: LogProvider,
         context: vscode.ExtensionContext,
-        private readonly configSvc: config.ConfigService
+        private readonly configSvc: ConfigService
     ) {
         this._onDidChange = new vscode.EventEmitter();
 
@@ -120,7 +121,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 export function registerLogExplorer(
     logProvider: LogProvider,
     context: vscode.ExtensionContext,
-    configSvc: config.ConfigService
+    configSvc: ConfigService
 ) {
 
     const logExplorer = new LogExplorer(logProvider, context, configSvc);

@@ -1,7 +1,9 @@
 import { IConfigService } from "./config";
+import { Logger } from "./logger";
 
 interface Container {
     config: IConfigService;
+    logger: Logger;
 }
 
 const container: Map<string, unknown> = new Map();

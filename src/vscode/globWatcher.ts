@@ -1,15 +1,17 @@
 import * as vscode from "vscode";
 import * as fse from "fs-extra";
 import * as path from "path";
-import { FileInfo, MyWalker } from "./fsUtil";
-import { toPathMatcher } from "./mmUtil";
+import { FileInfo, MyWalker } from "../common/fsUtil";
+import { toPathMatcher } from "../common/mmUtil";
 import { WatchForUri } from "./logUri";
-import { FsWalker } from "./fsWalker";
+import { FsWalker } from "../common/fsWalker";
 import { RgWalker, rgPathFound } from "./rgUtil";
-import { isDevEnv, logger, getWorkspaceDir } from "./vscodeUtil";
-import { parsePattern } from "./pathPattern";
-import { getInstace } from "./container";
-import { WatchOptions } from "./config";
+import { WatchOptions } from "../common/config";
+import { getWorkspaceDir } from "../common/util";
+import { getInstace } from "../common/container";
+import { parsePattern } from "../common/pathPattern";
+import { Logger } from "../common/logger";
+import { isDevEnv } from "../common/util";
 
 export interface GlobChange {
     readonly filename: string | undefined;
@@ -48,6 +50,7 @@ function getWalker(watch: WatchForUri, ignorePattern: string | undefined): FsWal
 
 class SimpleGlobWatcher implements IGlobWatcher {
 
+    private readonly logger: Logger;
     private readonly walker: FsWalker;
 
     private fileTimer: NodeJS.Timer | undefined;
@@ -71,6 +74,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         private readonly options: WatchOptions,
         readonly watch: WatchForUri,
     ) {
+        this.logger = getInstace("logger");
         this.walker = getWalker(watch, this.options.ignorePattern);
     }
 
@@ -90,7 +94,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
                     });
                 }
             } catch (err) {
-                logger.error(err);
+                this.logger.error(err);
                 this.lastFile = undefined;
                 this._onChange.fire({
                     filename: undefined,
@@ -103,7 +107,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
 
     private onError = (err: Error) => {
         if (isDevEnv()) {
-            logger.error(err);
+            this.logger.error(err);
         }
     }
 
@@ -113,7 +117,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         let maxFI: FileInfo | undefined;
 
         if (isDevEnv()) {
-            logger.timeStart(this.watch.pattern);
+            this.logger.timeStart(this.watch.pattern);
         }
 
         await this.walker.walk({
@@ -128,7 +132,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         });
 
         if (isDevEnv()) {
-            logger.timeEnd(this.watch.pattern);
+            this.logger.timeEnd(this.watch.pattern);
         }
 
         if (maxFI) {

@@ -1,6 +1,6 @@
 import * as assert from "assert";
-import * as logUri from "../src/logUri";
-import { checkRgPath } from "../src/rgUtil";
+import * as logUri from "../src/vscode/logUri";
+import { checkRgPath } from "../src/vscode/rgUtil";
 import * as path from "path";
 import { FsWalkerFun, getNodeModulesDir, myWalkerFun } from "./vscodefree/testUtil";
 import { rgWalkerFun } from "./testUtil";

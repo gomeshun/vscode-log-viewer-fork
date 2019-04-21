@@ -1,9 +1,9 @@
 // tslint:disable:no-console
 import "../requireMock";
 import * as path from "path";
-import { lsPattern, lsRec } from "../../src/fsUtil";
-import { toPathMatcher } from "../../src/mmUtil";
-import { rgInfos } from "../../src/rgUtil";
+import { lsPattern, lsRec } from "../../src/common/fsUtil";
+import { toPathMatcher } from "../../src/common/mmUtil";
+import { rgInfos } from "../../src/common/rgUtil";
 import { performance } from "perf_hooks";
 import * as mm from "micromatch";
 import * as os from "os";

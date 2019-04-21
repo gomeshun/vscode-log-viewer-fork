@@ -4,7 +4,7 @@ import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./g
 import { fromLogUri } from "./logUri";
 import { ConfigService } from "./config";
 import { NodeStringDecoder, StringDecoder } from "string_decoder";
-import { logger } from "./vscodeUtil";
+import { getInstace } from "../common/container";
 
 let TheBuffer: Buffer | undefined;
 
@@ -67,7 +67,7 @@ function getDecoder(encoding: string): NodeStringDecoder {
         _decoders[encoding] = decoder;
         return decoder;
     } catch (error) {
-        logger.error(error);
+        getInstace("logger").error(error);
         return getDecoder("utf8");
     }
 }

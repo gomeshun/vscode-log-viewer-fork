@@ -1,5 +1,5 @@
+import { WatchOptions, IConfigService, ConfigTypeMap, WatchEntry, Watch, DefaulOptions } from "../common/config";
 import * as vscode from "vscode";
-import { registerInstance } from "./container";
 
 interface ConfigGroup {
     readonly groupName: string;
@@ -14,26 +14,6 @@ interface ConfigWatch {
 }
 
 type ConfigEntry = string | ConfigWatch | ConfigGroup;
-
-export interface WatchGroup {
-    kind: "group";
-    readonly groupName: string;
-    readonly watches: ReadonlyArray<WatchEntry>;
-}
-
-export interface Watch extends ConfigWatch {
-    kind: "watch";
-    readonly id: number;
-}
-
-export type WatchEntry = WatchGroup | Watch;
-
-export interface WatchOptions {
-    readonly fileCheckInterval: number;
-    readonly fileListInterval: number;
-    readonly ignorePattern: string;
-    readonly encoding: string;
-}
 
 /*
 to add to package.json when ready
@@ -50,34 +30,8 @@ to add to package.json when ready
 }
 */
 
-export interface ConfigTypeMap {
-    "options": Partial<WatchOptions> | undefined;
-    "useRipgrep": boolean;
-    "ripgrepPath": string | null | undefined;
-    "windows": WindowsConfig;
-    "showStatusBarItemOnChange": boolean;
-    "chunkSizeKb": number;
-}
-
 interface InternalConfigTypeMap extends ConfigTypeMap {
     "watch": ConfigEntry[] | undefined;
-}
-
-interface WindowsConfig {
-    "allowBackslashAsPathSeparator": boolean;
-}
-
-const defaulOptions: Readonly<WatchOptions> = Object.freeze({
-    fileCheckInterval: 500,
-    fileListInterval: 2000,
-    ignorePattern: "(node_modules|.git)",
-    encoding: "utf8",
-});
-
-export interface IConfigService {
-    get<K extends keyof ConfigTypeMap>(key: K): ConfigTypeMap[K];
-    getWatches(): WatchEntry[];
-    getEffectiveWatchOptions(watchId: number): WatchOptions;
 }
 
 export class ConfigService implements vscode.Disposable, IConfigService {
@@ -156,7 +110,7 @@ export class ConfigService implements vscode.Disposable, IConfigService {
 
     public getEffectiveWatchOptions(watchId: number): WatchOptions {
         // copy
-        const resultOpts = Object.assign({}, defaulOptions);
+        const resultOpts = Object.assign({}, DefaulOptions);
 
         const globalOpts = this.config.options;
 
@@ -175,11 +129,4 @@ export class ConfigService implements vscode.Disposable, IConfigService {
     public dispose() {
         this._onChange.dispose();
     }
-}
-
-export function registerConfigService(subs: vscode.Disposable[]): ConfigService {
-    const configSvc = new ConfigService();
-    subs.push(configSvc);
-    registerInstance("config", configSvc);
-    return configSvc;
 }
