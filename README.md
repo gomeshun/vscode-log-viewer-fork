@@ -4,7 +4,7 @@ Log file viewer.
 
 ## Features
 
-* Monitor files based on glob pattern ([micromatch](https://github.com/micromatch/micromatch))
+* Monitor files based on glob pattern ([picomatch](https://github.com/micromatch/picomatch))
     * Absolute or relative to workspace
     * Supports windows UNC paths
 * Clear log view (without modifying the file)
