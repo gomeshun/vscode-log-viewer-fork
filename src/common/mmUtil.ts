@@ -1,5 +1,6 @@
 import * as path from "path";
-import * as mm from "micromatch";
+import * as picomatch from "picomatch";
+import * as picomatch_types from "picomatch_types";
 import {
     BeforeGlobstarParts, FixedPattern, fixPathSeparators,
     fixPatternPathSeparators, toFullPathPattern
@@ -18,18 +19,18 @@ export interface PathMatcherOptions {
     nameIgnorePattern?: string;
 }
 
-const myMmOptions: mm.Options = {
+const myMmOptions: picomatch_types.Options = {
     dot: true,
     unixify: false,
 };
 
 export function myIsMatch(somePath: string, pattern: FixedPattern): boolean {
     somePath = fixPathSeparators(somePath);
-    return mm.isMatch(somePath, pattern, myMmOptions);
+    return picomatch.isMatch(somePath, pattern, myMmOptions);
 }
 
 export function myMatcher(pattern: FixedPattern): (str: string) => boolean {
-    const matcher = mm.matcher(pattern, myMmOptions);
+    const matcher = picomatch(pattern, myMmOptions);
     if (path.sep === "\\") {
         //micromatch doesn't work properly with "\" as directory separator
         //replace with "/" for matching

@@ -1,4 +1,5 @@
-import * as mm from "micromatch";
+import * as picomatch from "picomatch";
+import * as picomatch_types from "picomatch_types";
 import * as path from "path";
 import { getInstace } from "./container";
 
@@ -84,17 +85,19 @@ export function fixPatternPathSeparators(pattern: string): FixedPattern {
     return pattern as FixedPattern;
 }
 
-function getUnescapedPathSegment(ast: AstRoot): string | null {
+function getUnescapedPathSegment(ast: picomatch_types.Ast): string | null {
     let sb = "";
-    for (const node of ast.nodes) {
+    for (const node of ast.tokens) {
         switch (node.type) {
             // basePathOkNodes
             case "bos":
-            case "eos":
-            case "text":
-            case "escape":
             case "dot":
-                sb += node.val;
+            case "comma":
+                sb += node.value;
+                break;
+            case "text":
+                // unescape
+                sb += node.value.replace(/\\/g, "");
                 break;
             default:
                 return null;
@@ -114,8 +117,11 @@ export function parsePattern(pattern: string): PathPattern {
 
     for (const part of parts) {
         if (kind !== "afterGlobstar") {
-            const ast = mm.parse(part) as AstRoot;
-            if (ast.nodes.some(n => n.type === "globstar")) {
+            const ast = picomatch.parse(part, {
+                // otherwise in some cases there are missing tokens
+                fastpaths: false
+            });
+            if (ast.tokens.some(n => n.type === "globstar")) {
                 kind = "afterGlobstar";
             } else if (kind === "inBasePath") {
                 const pathPart = getUnescapedPathSegment(ast);

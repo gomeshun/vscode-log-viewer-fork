@@ -5,7 +5,7 @@ import { lsPattern, lsRec } from "../../src/common/fsUtil";
 import { toPathMatcher } from "../../src/common/mmUtil";
 import { rgInfos } from "../../src/common/rgUtil";
 import { performance } from "perf_hooks";
-import * as mm from "micromatch";
+import * as picomatch from "picomatch";
 import * as os from "os";
 
 async function bench(fn: (() => Promise<void>)) {
@@ -31,7 +31,7 @@ async function main() {
     const res: string[] = [];
 
     console.log("lsRec + matcher");
-    const mcher = mm.matcher(path.join(yarnCache, pattern));
+    const mcher = picomatch(path.join(yarnCache, pattern));
     await bench(async () => {
         res.splice(0);
         await lsRec(yarnCache, f => {
@@ -41,7 +41,6 @@ async function main() {
         }, console.error);
     });
     console.log(res.length);
-
 
     console.log("rg");
     await bench(async () => {
