@@ -1,21 +1,31 @@
 // tslint:disable: no-console
 import * as path from "path";
-import * as fs from "fs-extra";
+import * as fs from "../src/common/fsExtra";
 import * as assert from "assert";
 
 const baseDir = path.resolve(__dirname, "..", "..");
+
+async function readJSON(filepath: string): Promise<any> {
+    const text = await fs.readFile(filepath, { encoding: "utf8" });
+    return JSON.parse(text);
+}
+
+async function writeJSON(filepath: string, obj: any): Promise<void> {
+    const text = JSON.stringify(obj, undefined, "\t");
+    await fs.writeFile(filepath, text, { encoding: "utf8" });
+}
 
 async function main() {
     const schemaPath = path.resolve(baseDir, "log-viewer.schema.json");
     const packageJsonPath = path.resolve(baseDir, "package.json");
 
-    const schema = new Schema(await fs.readJSON(schemaPath));
+    const schema = new Schema(await readJSON(schemaPath));
     const configuration = schema.toConfig();
 
-    const packageJson = await fs.readJSON(packageJsonPath);
+    const packageJson = await readJSON(packageJsonPath);
     packageJson.contributes.configuration = configuration;
 
-    await fs.writeJSON(packageJsonPath, packageJson, { spaces: "\t" });
+    await writeJSON(packageJsonPath, packageJson);
 }
 
 function clone<T>(x: T): T {

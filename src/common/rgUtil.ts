@@ -1,6 +1,6 @@
 import { spawn } from "child_process";
 import * as path from "path";
-import * as fs from "fs-extra";
+import * as fs from "fs";
 import { FsWalkerOptions, FsWalkerSubscription } from "./fsWalker";
 import { isDevEnv } from "./util";
 import { getInstace } from "./container";

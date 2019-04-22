@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import * as fs from "fs-extra";
+import * as fse from "../common/fsExtra";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 import { fromLogUri } from "./logUri";
 import { ConfigService } from "./config";
@@ -31,26 +31,26 @@ async function lastChunk(
     if (!offset || offset < 0) {
         offset = 0;
     }
-    const fd = await fs.open(file, "r");
+    const fd = await fse.open(file, "r");
     try {
-        const stat = await fs.stat(file);
+        const stat = await fse.stat(file);
         const partSize = stat.size - offset;
         if (partSize <= 0) {
             return "";
         }
-        let res: fs.ReadResult;
+        let res: fse.ReadResult;
         if (partSize > chunkSize) {
             const lastChunkSize = partSize % chunkSize;
             const readSize = chunkSize + lastChunkSize;
-            res = await fs.read(fd, TheBuffer, 0, readSize, stat.size - readSize);
+            res = await fse.read(fd, TheBuffer, 0, readSize, stat.size - readSize);
         } else {
-            res = await fs.read(fd, TheBuffer, 0, partSize, offset);
+            res = await fse.read(fd, TheBuffer, 0, partSize, offset);
         }
         const buff = res.buffer.slice(0, res.bytesRead);
         const text = decoder.write(buff);
         return text;
     } finally {
-        await fs.close(fd);
+        await fse.close(fd);
     }
 }
 
@@ -118,7 +118,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     public async clearContents(uri: vscode.Uri): Promise<void> {
         const state = this._watchedUris.get(uri.toString());
         if (state && state.lastFileName) {
-            const stat = await fs.stat(state.lastFileName);
+            const stat = await fse.stat(state.lastFileName);
             state.offset = stat.size;
             await this.checkChange(uri, state, state.lastFileName);
         }

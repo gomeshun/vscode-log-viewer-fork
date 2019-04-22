@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import * as fse from "fs-extra";
+import * as fse from "../common/fsExtra";
 import * as path from "path";
 import { FileInfo, MyWalker } from "../common/fsUtil";
 import { toPathMatcher } from "../common/mmUtil";
