@@ -2,8 +2,8 @@
 
 set -euxo pipefail
 
-rm ./*.vsix
-#yarn
+rm -f ./*.vsix
+yarn
 vsce package
 
 code --install-extension vscode-log-viewer-*.vsix --force
