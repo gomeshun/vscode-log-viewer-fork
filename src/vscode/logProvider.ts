@@ -10,7 +10,7 @@ let TheBuffer: Buffer | undefined;
 
 function getChunkSize(configSvc: ConfigService) {
     let chunkSize = configSvc.get("chunkSizeKb");
-    if (chunkSize <= 0) {
+    if (!chunkSize || chunkSize <= 0) {
         chunkSize = 64;
     }
     return chunkSize * 1024;

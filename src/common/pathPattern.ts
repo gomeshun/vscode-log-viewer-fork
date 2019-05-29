@@ -45,7 +45,12 @@ function backslashPathSepAllowed(): boolean {
     if (path.sep === "/") {
         return false;
     }
-    return getInstace("config").get("windows").allowBackslashAsPathSeparator;
+    const windowsCfg = getInstace("config").get("windows");
+    if (windowsCfg) {
+        return windowsCfg.allowBackslashAsPathSeparator;
+    } else {
+        return false;
+    }
 }
 
 function patternSplit(pattern: string): FixedPattern[] {

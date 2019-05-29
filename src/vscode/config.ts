@@ -100,7 +100,7 @@ export class ConfigService implements vscode.Disposable, IConfigService {
         }
     }
 
-    public get<K extends keyof ConfigTypeMap>(key: K): ConfigTypeMap[K] {
+    public get<K extends keyof ConfigTypeMap>(key: K): ConfigTypeMap[K] | undefined {
         return this.config.get(key);
     }
 

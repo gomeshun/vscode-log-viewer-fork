@@ -23,9 +23,9 @@ export interface WatchOptions {
 }
 
 export interface ConfigTypeMap {
-    "options": Partial<WatchOptions> | undefined;
+    "options": Partial<WatchOptions>;
     "useRipgrep": boolean;
-    "ripgrepPath": string | null | undefined;
+    "ripgrepPath": string;
     "windows": WindowsConfig;
     "showStatusBarItemOnChange": boolean;
     "chunkSizeKb": number;
@@ -36,7 +36,7 @@ interface WindowsConfig {
 }
 
 export interface IConfigService {
-    get<K extends keyof ConfigTypeMap>(key: K): ConfigTypeMap[K];
+    get<K extends keyof ConfigTypeMap>(key: K): ConfigTypeMap[K] | undefined;
     getWatches(): WatchEntry[];
     getEffectiveWatchOptions(watchId: number): WatchOptions;
 }

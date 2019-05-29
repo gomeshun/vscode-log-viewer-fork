@@ -25,7 +25,7 @@ export function lsRec(
             }
         }
 
-        const onStats = (path: string) => (err: NodeJS.ErrnoException, stats: fs.Stats) => {
+        const onStats = (path: string) => (err: NodeJS.ErrnoException | null, stats: fs.Stats) => {
             if (err) {
                 onErr(err);
                 decPending();
@@ -40,7 +40,7 @@ export function lsRec(
             }
         };
 
-        const onReaddir = (path: string) => (err: NodeJS.ErrnoException, names: string[]) => {
+        const onReaddir = (path: string) => (err: NodeJS.ErrnoException | null, names: string[]) => {
             if (err) {
                 onErr(err);
             } else {
@@ -81,7 +81,7 @@ export function lsPattern(
         }
 
         const onStats = (path: string, patternParts: BeforeGlobstarParts | undefined) =>
-            (err: NodeJS.ErrnoException, stats: fs.Stats) => {
+            (err: NodeJS.ErrnoException | null, stats: fs.Stats) => {
                 if (err) {
                     onErr(err);
                     decPending();
@@ -106,7 +106,7 @@ export function lsPattern(
             };
 
         const onReaddir = (path: string, patternParts: BeforeGlobstarParts | undefined) =>
-            (err: NodeJS.ErrnoException, names: string[]) => {
+            (err: NodeJS.ErrnoException | null, names: string[]) => {
                 if (err) {
                     onErr(err);
                 } else {
