@@ -65,9 +65,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
     }
 
     public LastFile() {
-        if (this.lastFile) {
-            return this.lastFile.fullPath;
-        }
+        return this.lastFile?.fullPath;
     }
 
     constructor(

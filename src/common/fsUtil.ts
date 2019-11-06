@@ -13,7 +13,7 @@ export function lsRec(
     onFile: (fi: FileInfo) => void,
     onError?: (err: NodeJS.ErrnoException) => void,
 ): Promise<void> {
-    const onErr = onError || (() => { });
+    const onErr = onError ?? (() => { });
     return new Promise<void>((resolve) => {
 
         let pending = 1;
@@ -67,7 +67,7 @@ export function lsPattern(
     onError?: (err: NodeJS.ErrnoException) => void)
     : Promise<void> {
 
-    const onErr = onError || (() => { });
+    const onErr = onError ?? (() => { });
 
     return new Promise<void>((resolve) => {
 
@@ -110,7 +110,7 @@ export function lsPattern(
                 if (err) {
                     onErr(err);
                 } else {
-                    const restParts = patternParts && patternParts.tail;
+                    const restParts = patternParts?.tail;
                     for (const name of names) {
                         if (pathMatcher.nameIgnoreMatcher(name)) {
                             continue;

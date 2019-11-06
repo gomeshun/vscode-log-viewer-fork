@@ -226,7 +226,7 @@ export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Di
 
     // watch info
     function setWatchingInfo(state: WatchState | undefined) {
-        if (state && state.lastFileName) {
+        if (state?.lastFileName) {
             watchingInfoItem.text = "$(file-text) " + path.basename(state.lastFileName);
             watchingInfoItem.tooltip = state.lastFileName;
         } else {
@@ -246,7 +246,7 @@ export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Di
                 const logUri = activeEditor.document.uri;
                 if (logUri.scheme !== "log") { return; }
                 const state = logProvider.get(logUri);
-                if (state && state.lastFileName) {
+                if (state?.lastFileName) {
                     const doc = await vscode.workspace.openTextDocument(state.lastFileName);
                     const _ = await vscode.window.showTextDocument(doc);
                 }

@@ -41,11 +41,11 @@ export function myMatcher(pattern: FixedPattern): (str: string) => boolean {
 }
 
 export function toPathMatcher(pattern: string, options?: PathMatcherOptions): PathMatcher {
-    const p = toFullPathPattern(pattern, options && options.cwd);
+    const p = toFullPathPattern(pattern, options?.cwd);
 
     const fullPathMatcher = myMatcher(p.fullPattern);
     let nameIgnoreMatcher: (name: string) => boolean;
-    if (options && options.nameIgnorePattern) {
+    if (options?.nameIgnorePattern) {
         const nameIgnorePattern = fixPatternPathSeparators(options.nameIgnorePattern);
         nameIgnoreMatcher = myMatcher(nameIgnorePattern);
     } else {

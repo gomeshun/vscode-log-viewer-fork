@@ -119,7 +119,7 @@ export class ConfigService implements vscode.Disposable, IConfigService {
         }
 
         const watch = this.watchesById.get(watchId);
-        if (watch && watch.options) {
+        if (watch?.options) {
             Object.assign(resultOpts, watch.options);
         }
 

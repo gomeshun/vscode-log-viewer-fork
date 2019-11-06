@@ -117,7 +117,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
 
     public async clearContents(uri: vscode.Uri): Promise<void> {
         const state = this._watchedUris.get(uri.toString());
-        if (state && state.lastFileName) {
+        if (state?.lastFileName) {
             const stat = await fse.stat(state.lastFileName);
             state.offset = stat.size;
             await this.checkChange(uri, state, state.lastFileName);
@@ -126,7 +126,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
 
     public async restoreContents(uri: vscode.Uri): Promise<void> {
         const state = this._watchedUris.get(uri.toString());
-        if (state && state.lastFileName) {
+        if (state?.lastFileName) {
             state.offset = undefined;
             await this.checkChange(uri, state, state.lastFileName);
         }

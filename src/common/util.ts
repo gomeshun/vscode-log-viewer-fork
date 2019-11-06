@@ -62,7 +62,7 @@ export function getWorkspaceDir(
     workspaceName: string | undefined
 ): string | undefined {
 
-    if (workspaceFolders && workspaceFolders.length) {
+    if (workspaceFolders?.length) {
         let workspaceFolder = workspaceFolders[0];
         if (workspaceName) {
             const wf = workspaceFolders.find(x => x.name === workspaceName);
