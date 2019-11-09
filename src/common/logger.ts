@@ -1,23 +1,53 @@
 import { performance } from "perf_hooks";
+import { LogLevel, IConfigService } from "./config";
 import { isDevEnv } from "./util";
 
+function getLogLevel(config: IConfigService): LogLevel {
+    const logLevelKey = config.get("logLevel");
+    if (logLevelKey != null) {
+        const logLevel = LogLevel[logLevelKey];
+        if (logLevel != null) {
+            return logLevel;
+        }
+    }
+    if (isDevEnv()) {
+        return LogLevel.debug;
+    } else {
+        return LogLevel.error;
+    }
+}
+
 export abstract class Logger {
+    constructor(config: IConfigService) {
+        this.logLevel = getLogLevel(config);
+    }
+    private readonly logLevel: LogLevel;
     private readonly _times: { [label: string]: number } = {};
     protected abstract log(level: string, x: any): void;
     public error(x: any): void {
+        if (this.logLevel > LogLevel.error) {
+            return;
+        }
         this.log("[ERROR]", x);
     }
 
     public debug(x: any): void {
-        if (isDevEnv()) {
-            this.log("[DEBUG]", x);
+        if (this.logLevel > LogLevel.debug) {
+            return;
         }
+        this.log("[DEBUG]", x);
     }
 
     public timeStart(label: string) {
+        if (this.logLevel > LogLevel.debug) {
+            return;
+        }
         this._times[label] = performance.now();
     }
     public timeEnd(label: string) {
+        if (this.logLevel > LogLevel.debug) {
+            return;
+        }
         const t0 = this._times[label];
         if (t0) {
             const t1 = performance.now();

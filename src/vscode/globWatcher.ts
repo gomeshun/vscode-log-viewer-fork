@@ -11,7 +11,6 @@ import { getWorkspaceDir } from "../common/util";
 import { getInstace } from "../common/container";
 import { parsePattern } from "../common/pathPattern";
 import { Logger } from "../common/logger";
-import { isDevEnv } from "../common/util";
 
 export interface GlobChange {
     readonly filename: string | undefined;
@@ -104,9 +103,10 @@ class SimpleGlobWatcher implements IGlobWatcher {
     }
 
     private onError = (err: Error) => {
-        if (isDevEnv()) {
-            this.logger.error(err);
-        }
+        // debug, because this can happen when trying to access
+        // folders for which we don't have permissions,
+        // and that should not be considered an error
+        this.logger.debug(err);
     }
 
     private globTick = async () => {
@@ -114,9 +114,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         let maxMTime = 0;
         let maxFI: FileInfo | undefined;
 
-        if (isDevEnv()) {
-            this.logger.timeStart(this.watch.pattern);
-        }
+        this.logger.timeStart(this.watch.pattern);
 
         await this.walker.walk({
             onFile: (fi) => {
@@ -129,9 +127,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
             onError: this.onError
         });
 
-        if (isDevEnv()) {
-            this.logger.timeEnd(this.watch.pattern);
-        }
+        this.logger.timeEnd(this.watch.pattern);
 
         if (maxFI) {
             let newLastFile = false;

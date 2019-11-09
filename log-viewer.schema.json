@@ -115,6 +115,14 @@
             "type": "number",
             "default": 64,
             "description": "Chunk size in kilobytes used to calculate the size of the last chunk to load in the viewer. The loaded last chunk will always be less than 2 * chunkSizeKb."
+        },
+        "logViewer.logLevel": {
+            "description": "Logging level.",
+            "enum": [
+                "debug",
+                "errror"
+            ],
+            "default": "error"
         }
     }
 }

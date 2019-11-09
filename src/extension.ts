@@ -30,7 +30,7 @@ export function activate(context: vscode.ExtensionContext) {
     subs.push(configSvc);
     registerInstance("config", configSvc);
 
-    const logger = new OutputChannelLogger();
+    const logger = new OutputChannelLogger(configSvc);
     subs.push(logger);
     registerInstance("logger", logger);
 

@@ -1,3 +1,8 @@
+export enum LogLevel {
+    debug = 0,
+    error = 1
+}
+
 export interface WatchGroup {
     kind: "group";
     readonly groupName: string;
@@ -29,6 +34,7 @@ export interface ConfigTypeMap {
     "windows": WindowsConfig;
     "showStatusBarItemOnChange": boolean;
     "chunkSizeKb": number;
+    "logLevel": keyof typeof LogLevel;
 }
 
 interface WindowsConfig {

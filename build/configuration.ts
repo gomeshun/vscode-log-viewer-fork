@@ -3,7 +3,7 @@ import * as path from "path";
 import * as fs from "../src/common/fsExtra";
 import * as assert from "assert";
 
-const baseDir = path.resolve(__dirname, "..", "..");
+const baseDir = path.resolve(__dirname, "..");
 
 async function readJSON(filepath: string): Promise<any> {
     const text = await fs.readFile(filepath, { encoding: "utf8" });
