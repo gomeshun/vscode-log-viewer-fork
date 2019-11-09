@@ -37,6 +37,8 @@ Log file viewer.
 
 * `logViewer.chunkSizeKb` (default=64): Chunk size in kilobytes used to calculate the size of the last chunk to load in the viewer. The loaded last chunk will always be less than 2 * chunkSizeKb.
 
+* `logViewer.logLevel` (default="error"): Logging level.
+
 
 ## Example
 ```json
