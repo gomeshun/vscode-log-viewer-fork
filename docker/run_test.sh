@@ -9,13 +9,14 @@ then
     Xvfb -ac $DISPLAY &
 fi
 
-mkdir -p /builds/berublan/vscode-log-viewer
-cd /builds/berublan/vscode-log-viewer
+rm -rf ~/vscode-log-viewer
+mkdir ~/vscode-log-viewer
+cd ~/vscode-log-viewer
 # copy to avoid modifying in source
 cp -r /mnt/src/. .
-if [ -d /.vscode-test ]
+if [ -d ~/.vscode-test ]
 then
-    mv /.vscode-test .
+    mv ~/.vscode-test .
 fi
 
 yarn install

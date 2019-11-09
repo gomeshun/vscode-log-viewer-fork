@@ -10,6 +10,7 @@ parser = argparse.ArgumentParser()
 
 subparsers = parser.add_subparsers(help="commands", dest="command")
 build_parser = subparsers.add_parser("build")
+build_parser.add_argument("--force", action="store_true")
 push_parser = subparsers.add_parser("push")
 run_parser = subparsers.add_parser("run")
 run_parser.add_argument("run_args", nargs="*", help="run args")
@@ -27,7 +28,10 @@ tag = "log-viewer-docker:latest"
 registry = "registry.gitlab.com/berublan/vscode-log-viewer"
 
 if args.command == 'build':
-    subprocess.run(["docker", "build", "-t", tag, "."])
+    run_args = ["docker", "build", "-t", tag, "."]
+    if args.force:
+        run_args.append("--no-cache")
+    subprocess.run(run_args)
 
 if args.command == 'push':
     subprocess.run(["docker", "tag", tag, registry])
