@@ -29,10 +29,6 @@ interface FilesAndDirectories {
 
 async function createSomeFilesAndDirectories(rootDir: string): Promise<FilesAndDirectories> {
 
-    if (!(await exists(rootDir))) {
-        await mkdir(rootDir);
-    }
-
     const step = async (dir: string, num: number, accDirs: string[], accFiles: string[]) => {
         // folders
         for (let i = 0; i < num; i++) {
@@ -73,7 +69,11 @@ suite("E2E", () => {
         const workspaceRoot = vscode.workspace.workspaceFolders?.[0];
         assertTruthy(workspaceRoot);
         const logDir = path.resolve(workspaceRoot.uri.fsPath, "log");
-        await deleteContents(logDir);
+        if (await exists(logDir)) {
+            await deleteContents(logDir);
+        } else {
+            await mkdir(logDir);
+        }
 
         // makes logExplorer set __logViewer$logExplorerAndTreeView
         (globalThis as any).__logViewer$testing = true;
