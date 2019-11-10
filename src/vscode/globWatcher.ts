@@ -91,7 +91,8 @@ class SimpleGlobWatcher implements IGlobWatcher {
                     });
                 }
             } catch (err) {
-                this.logger.error(err);
+                // debug, because may have been removed
+                this.logger.debug(err);
                 this.lastFile = undefined;
                 this._onChange.fire({
                     filename: undefined,
