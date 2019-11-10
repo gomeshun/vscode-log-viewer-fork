@@ -99,7 +99,8 @@ suite("FsWalker", () => {
         }
     }
 
-    test("compare MyWalter and RgWalker", async () => {
+    test("compare MyWalter and RgWalker", async function () {
+        this.timeout(5000);
         await checkRgPath();
         await compareWalkers(myWalkerFun, rgWalkerFun);
     });

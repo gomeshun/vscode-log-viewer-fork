@@ -65,7 +65,7 @@ async function deleteContents(dir: string): Promise<void> {
 }
 
 suite("E2E", () => {
-    test("Smoke test", async () => {
+    test("Smoke test", async function () {
         const workspaceRoot = vscode.workspace.workspaceFolders?.[0];
         assertTruthy(workspaceRoot);
         const logDir = path.resolve(workspaceRoot.uri.fsPath, "log");
@@ -99,7 +99,14 @@ suite("E2E", () => {
 
         const filesAndDirs = await createSomeFilesAndDirectories(logDir);
 
-        const waitIntervalMs = 300;
+        let waitIntervalMs: number;
+        if (process.env.CI) {
+            waitIntervalMs = 1000;
+            this.timeout(20000);
+        } else {
+            waitIntervalMs = 200;
+            this.timeout(5000);
+        }
 
         for (let i = 0; i < 10; i++) {
             const someFile = filesAndDirs.files[Math.floor(Math.random() * filesAndDirs.files.length)];
@@ -107,7 +114,7 @@ suite("E2E", () => {
             await appendFile(someFile, lastAppended);
             await delay(waitIntervalMs);
             const documentText = textEditor.document.getText();
-            assert(documentText.endsWith(lastAppended), `"${documentText}" didn't end with ${lastAppended}`);
+            assert(documentText.endsWith(lastAppended), `"${documentText}" didn't end with "${lastAppended}"`);
         }
 
         await deleteContents(logDir);
