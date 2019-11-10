@@ -120,7 +120,7 @@
             "description": "Logging level.",
             "enum": [
                 "debug",
-                "errror"
+                "error"
             ],
             "default": "error"
         }
