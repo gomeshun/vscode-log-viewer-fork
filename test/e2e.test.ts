@@ -99,7 +99,7 @@ suite("E2E", () => {
 
         const filesAndDirs = await createSomeFilesAndDirectories(logDir);
 
-        const waitIntervalMs = 200;
+        const waitIntervalMs = 300;
 
         for (let i = 0; i < 10; i++) {
             const someFile = filesAndDirs.files[Math.floor(Math.random() * filesAndDirs.files.length)];
