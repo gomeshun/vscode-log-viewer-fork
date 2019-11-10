@@ -50,6 +50,7 @@
                 "watch:webpack",
                 "watch:tsc"
             ],
+            "problemMatcher": [],
         }
     ]
 }

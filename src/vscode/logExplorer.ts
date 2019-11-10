@@ -10,13 +10,15 @@ const unwatchCmd = "logviewer.unwatchLogResource";
 const unwatchAllCmd = "logviewer.unwatchAll";
 
 interface GroupItem {
-    kind: "group";
+    readonly kind: "group";
+    readonly parent: GroupItem | undefined;
     readonly name: string;
     readonly items: Item[];
 }
 
 interface WatchItem {
-    kind: "watch";
+    readonly kind: "watch";
+    readonly parent: GroupItem | undefined;
     readonly title?: string;
     readonly pattern: string;
     readonly uri: vscode.Uri;
@@ -24,19 +26,26 @@ interface WatchItem {
 
 type Item = GroupItem | WatchItem;
 
-function toItem(x: WatchEntry): Item {
-    if (x.kind === "group") {
-        return {
+function toItem(entry: WatchEntry, parent: GroupItem | undefined): Item {
+    if (entry.kind === "group") {
+        const items: Item[] = [];
+        const groupItem: GroupItem = {
             kind: "group",
-            name: x.groupName,
-            items: x.watches.map(toItem),
+            parent,
+            name: entry.groupName,
+            items,
         };
+        for (const x of entry.watches) {
+            items.push(toItem(x, groupItem));
+        }
+        return groupItem;
     } else {
         return {
             kind: "watch",
-            pattern: x.pattern,
-            title: x.title,
-            uri: toLogUri(x)
+            parent,
+            pattern: entry.pattern,
+            title: entry.title,
+            uri: toLogUri(entry)
         };
     }
 }
@@ -104,10 +113,14 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         }
     }
 
+    public getParent(element: Item): GroupItem | undefined {
+        return element.parent;
+    }
+
     public getChildren(element?: Item): Item[] | undefined {
         if (element === undefined) {
             // root
-            return this.configSvc.getWatches().map(toItem);
+            return this.configSvc.getWatches().map(x => toItem(x, undefined));
         } else if (element.kind === "group") {
             return element.items;
         }
@@ -118,18 +131,31 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     }
 }
 
+export interface LogExplorerAndTreeView {
+    logExplorer: LogExplorer;
+    treeView: vscode.TreeView<Item>;
+}
+
 export function registerLogExplorer(
     logProvider: LogProvider,
     context: vscode.ExtensionContext,
     configSvc: ConfigService
 ) {
-
     const logExplorer = new LogExplorer(logProvider, context, configSvc);
-
     context.subscriptions.push(logExplorer);
-    context.subscriptions.push(
-        vscode.window.registerTreeDataProvider(LogExplorer.ViewId, logExplorer)
-    );
+
+    const treeView = vscode.window.createTreeView(LogExplorer.ViewId, {
+        treeDataProvider: logExplorer
+    });
+    context.subscriptions.push(treeView);
+
+    if ((globalThis as any).__logViewer$testing) {
+        const logExplorerAndTreeView: LogExplorerAndTreeView = {
+            logExplorer,
+            treeView
+        };
+        (globalThis as any).__logViewer$logExplorerAndTreeView = logExplorerAndTreeView;
+    }
 
     context.subscriptions.push(
         vscode.commands.registerCommand(openLogResourceCmd, async (logUri) => {

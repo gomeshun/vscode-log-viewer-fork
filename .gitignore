@@ -4,3 +4,4 @@ node_modules/
 sample-logs/
 *.vsix
 .vscode-test/
+log/

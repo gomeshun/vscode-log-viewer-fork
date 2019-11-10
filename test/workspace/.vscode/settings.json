@@ -1,0 +1,9 @@
+{
+    "logViewer.watch": [
+        "log/**/*.log"
+    ],
+    "logViewer.options": {
+        "fileListInterval": 100,
+        "fileCheckInterval": 50,
+    }
+}

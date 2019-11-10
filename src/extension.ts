@@ -2,7 +2,6 @@
 // Import the module and reference it with the alias vscode in your code below
 import * as vscode from "vscode";
 
-// import * as logMock from "./logMock";
 import { checkRgPath } from "./vscode/rgUtil";
 import { setDevEnv, isDevEnv } from "./common/util";
 import * as path from "path";
@@ -10,7 +9,7 @@ import { ConfigService } from "./vscode/config";
 import { OutputChannelLogger } from "./vscode/logger";
 import { registerLogProvider } from "./vscode/logProvider";
 import { registerStatusBarItems } from "./vscode/statusBarItems";
-import { registerLogExplorer as registerLogExplorer } from "./vscode/logExplorer";
+import { registerLogExplorer } from "./vscode/logExplorer";
 import { registerInstance } from "./common/container";
 
 // this method is called when your extension is activated
@@ -46,10 +45,6 @@ export function activate(context: vscode.ExtensionContext) {
                 vscode.window.showInformationMessage("rg found");
             }
         });
-    }
-
-    if (isDevEnv()) {
-        // logMock.start();
     }
 }
 

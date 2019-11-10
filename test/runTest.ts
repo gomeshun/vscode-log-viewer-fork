@@ -12,11 +12,16 @@ async function main() {
         // Passed to --extensionTestsPath
         const extensionTestsPath = path.resolve(__dirname, "./index");
 
+        const testWorkspace = path.resolve(__dirname, "../../test/workspace");
+
         // Download VS Code, unzip it and run the integration test
         await runTests({
             extensionDevelopmentPath,
             extensionTestsPath,
-            launchArgs: ["--no-sandbox"], //without this it doesn't work in docker
+            launchArgs: [
+                testWorkspace,
+                "--no-sandbox", //without this it doesn't work in docker
+            ],
         });
     } catch (err) {
         // tslint:disable-next-line: no-console

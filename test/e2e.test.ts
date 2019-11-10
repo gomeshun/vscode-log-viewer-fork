@@ -1,0 +1,117 @@
+import * as assert from "assert";
+import * as vscode from "vscode";
+import { delay } from "../src/common/util";
+import { LogExplorerAndTreeView } from "../src/vscode/logExplorer";
+import * as fs from "fs";
+import * as path from "path";
+import * as util from "util";
+
+const exists = util.promisify(fs.exists);
+const mkdir = util.promisify(fs.mkdir);
+const unlink = util.promisify(fs.unlink);
+const rmdir = util.promisify(fs.rmdir);
+const stat = util.promisify(fs.stat);
+const readdir = util.promisify(fs.readdir);
+const appendFile = util.promisify(fs.appendFile);
+
+function assertTruthy(x: any): asserts x {
+    assert(x);
+}
+
+function randomString() {
+    return Math.random().toString(36).substr(2);
+}
+
+interface FilesAndDirectories {
+    files: string[];
+    directories: string[];
+}
+
+async function createSomeFilesAndDirectories(rootDir: string): Promise<FilesAndDirectories> {
+
+    if (!(await exists(rootDir))) {
+        await mkdir(rootDir);
+    }
+
+    const step = async (dir: string, num: number, accDirs: string[], accFiles: string[]) => {
+        // folders
+        for (let i = 0; i < num; i++) {
+            const subDir = path.join(dir, randomString());
+            await mkdir(subDir);
+            accDirs.push(subDir);
+            step(subDir, num - 1, accDirs, accFiles);
+        }
+
+        // one file per level
+        const file = path.join(dir, randomString() + ".log");
+        accFiles.push(file);
+    };
+    const files: string[] = [];
+    const directories: string[] = [];
+    await step(rootDir, 3, directories, files);
+    return {
+        files,
+        directories,
+    };
+}
+
+async function deleteContents(dir: string): Promise<void> {
+    for (const name of await readdir(dir)) {
+        const x = path.join(dir, name);
+        const s = await stat(x);
+        if (s.isDirectory()) {
+            await deleteContents(x);
+            await rmdir(x);
+        } else {
+            await unlink(x);
+        }
+    }
+}
+
+suite("E2E", () => {
+    test("Smoke test", async () => {
+        assertTruthy(vscode.workspace.rootPath);
+        const logDir = path.resolve(vscode.workspace.rootPath, "log");
+        await deleteContents(logDir);
+
+        // makes logExplorer set __logViewer$logExplorerAndTreeView
+        (globalThis as any).__logViewer$testing = true;
+
+        const extension = vscode.extensions.getExtension("berublan.vscode-log-viewer");
+        assertTruthy(extension);
+        await extension.activate();
+
+        const { logExplorer, treeView }: LogExplorerAndTreeView =
+            (globalThis as any).__logViewer$logExplorerAndTreeView;
+
+        const first = logExplorer.getChildren()?.[0];
+        assertTruthy(first);
+        treeView.reveal(first, { select: true, expand: true });
+
+        const command = logExplorer.getTreeItem(first).command;
+        assertTruthy(command);
+        await vscode.commands.executeCommand(command.command, command.arguments);
+
+        const textEditor = vscode.window.activeTextEditor;
+        assertTruthy(textEditor);
+        assert.equal(textEditor.document.getText(), "no matching file found");
+
+        const filesAndDirs = await createSomeFilesAndDirectories(logDir);
+
+        const waitIntervalMs = 200;
+
+        for (let i = 0; i < 10; i++) {
+            const someFile = filesAndDirs.files[Math.floor(Math.random() * filesAndDirs.files.length)];
+            const lastAppended = randomString() + "\n";
+            await appendFile(someFile, lastAppended);
+            await delay(waitIntervalMs);
+            const documentText = textEditor.document.getText();
+            assert(documentText.endsWith(lastAppended), `"${documentText}" didn't end with ${lastAppended}`);
+        }
+
+        await deleteContents(logDir);
+        await delay(waitIntervalMs);
+
+        assert.equal(textEditor.document.getText(), "no matching file found");
+    });
+});

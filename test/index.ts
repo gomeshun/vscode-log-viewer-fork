@@ -9,7 +9,8 @@ export async function run(): Promise<void> {
     const mocha = new Mocha({
         ui: "tdd",
         useColors: true,
-        // grep: "parsePattern"
+        timeout: 10000,
+        // grep: "E2E",
     });
     mocha.useColors(true);
 
