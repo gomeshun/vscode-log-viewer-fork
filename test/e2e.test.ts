@@ -70,8 +70,9 @@ async function deleteContents(dir: string): Promise<void> {
 
 suite("E2E", () => {
     test("Smoke test", async () => {
-        assertTruthy(vscode.workspace.rootPath);
-        const logDir = path.resolve(vscode.workspace.rootPath, "log");
+        const workspaceRoot = vscode.workspace.workspaceFolders?.[0];
+        assertTruthy(workspaceRoot);
+        const logDir = path.resolve(workspaceRoot.uri.fsPath, "log");
         await deleteContents(logDir);
 
         // makes logExplorer set __logViewer$logExplorerAndTreeView
