@@ -1,5 +1,9 @@
 # Change Log
 
+## [0.10.0]
+- added `logViewer.logLevel` option
+- replaced micromatch with picomatch, reducing runtime dependencies to just one
+
 ## [0.9.0]
 - watches grouping
 - fix last chunk load
