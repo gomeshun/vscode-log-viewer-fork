@@ -13,4 +13,4 @@ test:
     - yarn install
     - yarn run build
     - mv ~/.vscode-test .    
-    - export CI=1; yarn run test
+    - yarn run test
