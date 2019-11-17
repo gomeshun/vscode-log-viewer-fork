@@ -6,7 +6,7 @@ src/
 out/
 *.vsix
 dist/tests.*
-
+build/
 docker/
 sample-logs/
 images/screenshot1.png

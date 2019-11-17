@@ -1,9 +1,9 @@
 import * as vscode from "vscode";
-import * as fse from "../common/fsExtra";
+import * as fs from "fs";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 import { fromLogUri } from "./logUri";
 import { ConfigService } from "./config";
-import { NodeStringDecoder, StringDecoder } from "string_decoder";
+import { StringDecoder } from "string_decoder";
 import { getInstace } from "../common/container";
 
 let TheBuffer: Buffer | undefined;
@@ -17,7 +17,7 @@ function getChunkSize(configSvc: ConfigService) {
 }
 
 async function lastChunk(
-    file: string, decoder: NodeStringDecoder, offset: number | undefined, configSvc: ConfigService
+    file: string, decoder: StringDecoder, offset: number | undefined, configSvc: ConfigService
 ): Promise<string> {
 
     const chunkSize = getChunkSize(configSvc);
@@ -31,31 +31,40 @@ async function lastChunk(
     if (!offset || offset < 0) {
         offset = 0;
     }
-    const fd = await fse.open(file, "r");
+    const fd = await fs.promises.open(file, "r");
     try {
-        const stat = await fse.stat(file);
+        const stat = await fd.stat();
         const partSize = stat.size - offset;
         if (partSize <= 0) {
             return "";
         }
-        let res: fse.ReadResult;
+        let res;
         if (partSize > chunkSize) {
             const lastChunkSize = partSize % chunkSize;
             const readSize = chunkSize + lastChunkSize;
-            res = await fse.read(fd, TheBuffer, 0, readSize, stat.size - readSize);
+            res = await fd.read(TheBuffer, 0, readSize, stat.size - readSize);
         } else {
-            res = await fse.read(fd, TheBuffer, 0, partSize, offset);
+            res = await fd.read(TheBuffer, 0, partSize, offset);
+        }
+        if (!res || !res.buffer) {
+            const logger = getInstace("logger");
+            let msg = `fd.read returned: ${res}(${typeof res})`;
+            if (res != null && typeof res === "object") {
+                msg += " with keys: " + JSON.stringify(Object.keys(res));
+            }
+            logger.error(msg);
+            return "";
         }
         const buff = res.buffer.slice(0, res.bytesRead);
         const text = decoder.write(buff);
         return text;
     } finally {
-        await fse.close(fd);
+        await fd.close();
     }
 }
 
-const _decoders: { [encoding: string]: NodeStringDecoder | undefined } = {};
-function getDecoder(encoding: string): NodeStringDecoder {
+const _decoders: { [encoding: string]: StringDecoder | undefined } = {};
+function getDecoder(encoding: string): StringDecoder {
     let decoder = _decoders[encoding];
     if (decoder) {
         // clear internal buffer
@@ -74,7 +83,7 @@ function getDecoder(encoding: string): NodeStringDecoder {
 
 interface WatchStateInternal {
     readonly watcher: IGlobWatcher;
-    readonly decoder: NodeStringDecoder;
+    readonly decoder: StringDecoder;
     lastFileName: string | undefined;
     offset: number | undefined;
     text: string | undefined;
@@ -118,7 +127,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     public async clearContents(uri: vscode.Uri): Promise<void> {
         const state = this._watchedUris.get(uri.toString());
         if (state?.lastFileName) {
-            const stat = await fse.stat(state.lastFileName);
+            const stat = await fs.promises.stat(state.lastFileName);
             state.offset = stat.size;
             await this.checkChange(uri, state, state.lastFileName);
         }

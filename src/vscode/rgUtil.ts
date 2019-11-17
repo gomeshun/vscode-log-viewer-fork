@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import * as path from "path";
-import * as fse from "../common/fsExtra";
+import * as fs from "fs";
 import { getInstace } from "../common/container";
 import { lsRec } from "../common/fsUtil";
 import { FsWalker, FsWalkerSubscription, FsWalkerOptions } from "../common/fsWalker";
@@ -20,10 +20,12 @@ export async function checkRgPath(): Promise<boolean> {
 
     for (const rgRelPath of rgPaths) {
         const rgPath = path.join(vscode.env.appRoot, rgRelPath);
-        const exists = await fse.exists(rgPath);
-        if (exists) {
+        try {
+            await fs.promises.access(rgPath, fs.constants.F_OK);
             _rgPath = rgPath;
             return true;
+        } catch (error) {
+            // file doesn't exsist
         }
     }
 

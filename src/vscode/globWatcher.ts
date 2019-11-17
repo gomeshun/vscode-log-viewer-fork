@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import * as fse from "../common/fsExtra";
+import * as fs from "fs";
 import * as path from "path";
 import { FileInfo, MyWalker } from "../common/fsUtil";
 import { toPathMatcher } from "../common/mmUtil";
@@ -83,7 +83,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
     private fileTick = async () => {
         if (this.lastFile) {
             try {
-                const newStat = await fse.stat(this.lastFile.fullPath);
+                const newStat = await fs.promises.stat(this.lastFile.fullPath);
                 if (newStat.mtime.getTime() !== this.lastFile.stats.mtime.getTime()
                     || newStat.size !== this.lastFile.stats.size) {
                     this._onChange.fire({
