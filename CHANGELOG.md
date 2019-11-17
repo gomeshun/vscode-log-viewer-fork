@@ -1,5 +1,9 @@
 # Change Log
 
+## [0.10.1]
+- fix for issue with `util.promisify(fs.read)` [#12](https://gitlab.com/berublan/vscode-log-viewer/issues/12)
+- fix follow tail in side-by-side mode [#11](https://gitlab.com/berublan/vscode-log-viewer/issues/11)
+
 ## [0.10.0]
 - added `logViewer.logLevel` option
 - replaced micromatch with picomatch, reducing runtime dependencies to just one
