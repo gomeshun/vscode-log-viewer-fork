@@ -46,15 +46,6 @@ async function lastChunk(
         } else {
             res = await fd.read(TheBuffer, 0, partSize, offset);
         }
-        if (!res || !res.buffer) {
-            const logger = getInstace("logger");
-            let msg = `fd.read returned: ${res}(${typeof res})`;
-            if (res != null && typeof res === "object") {
-                msg += " with keys: " + JSON.stringify(Object.keys(res));
-            }
-            logger.error(msg);
-            return "";
-        }
         const buff = res.buffer.slice(0, res.bytesRead);
         const text = decoder.write(buff);
         return text;
