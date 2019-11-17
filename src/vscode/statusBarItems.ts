@@ -53,7 +53,7 @@ function shouldHandle(editor: vscode.TextEditor | undefined): editor is vscode.T
 }
 
 class FollowTailStatusBarComponent implements StatusBarComponent {
-    private followTail = true;
+    private followTailState = new WeakMap<vscode.TextEditor, boolean>();
     private readonly item: vscode.StatusBarItem;
     constructor(subs: vscode.Disposable[]) {
         this.item = simpleStatusBarComponent(subs, {
@@ -63,7 +63,8 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
                 action: () => {
                     const editor = vscode.window.activeTextEditor;
                     if (shouldHandle(editor)) {
-                        this.setFollowTail(!this.followTail, editor);
+                        const followTail = this.getFollowTail(editor);
+                        this.setFollowTail(editor, !followTail);
                     }
                 },
             },
@@ -84,17 +85,25 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
     }
 
     private refresh(editor: vscode.TextEditor) {
-        this.item.text = this.followTail ? "$(flame) Don't Follow Tail" : "$(pulse) Follow Tail";
-        if (this.followTail) {
+        const followTail = this.getFollowTail(editor);
+        if (editor === vscode.window.activeTextEditor) {
+            this.item.text = followTail ? "$(flame) Don't Follow Tail" : "$(pulse) Follow Tail";
+        }
+        if (followTail) {
             this.jumpToTail(editor);
         }
     }
 
-    private setFollowTail(value: boolean, editor: vscode.TextEditor) {
-        if (value === this.followTail) {
+    private getFollowTail(editor: vscode.TextEditor): boolean {
+        // deault to true
+        return this.followTailState.get(editor) ?? true;
+    }
+
+    private setFollowTail(editor: vscode.TextEditor, value: boolean) {
+        if (value === this.getFollowTail(editor)) {
             return;
         }
-        this.followTail = value;
+        this.followTailState.set(editor, value);
         this.refresh(editor);
     }
 
@@ -113,18 +122,19 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
         const lastLine = e.visibleRanges[e.visibleRanges.length - 1].end.line;
         const lastDocLine = e.textEditor.document.lineCount - 1;
         if (lastLine < lastDocLine) {
-            this.setFollowTail(false, e.textEditor);
+            this.setFollowTail(e.textEditor, false);
         } else {
-            this.setFollowTail(true, e.textEditor);
+            this.setFollowTail(e.textEditor, true);
         }
     }
 
     private readonly onDidChangeTextDocument = (e: vscode.TextDocumentChangeEvent) => {
-        if (!this.followTail) {
+        const editor = vscode.window.visibleTextEditors
+            .find(vte => vte.document === e.document);
+        if (!shouldHandle(editor)) {
             return;
         }
-        const editor = vscode.window.activeTextEditor;
-        if (!shouldHandle(editor) || editor.document !== e.document) {
+        if (!this.getFollowTail(editor)) {
             return;
         }
         if (editor.selection.isEmpty) {
