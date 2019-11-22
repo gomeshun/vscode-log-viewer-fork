@@ -2,6 +2,7 @@ import * as picomatch from "picomatch";
 import * as picomatch_types from "picomatch_types";
 import * as path from "path";
 import { getInstace } from "./container";
+import { homedir } from "os";
 
 export type FixedPattern = string & { _fixed_pattern_tag_: unknown };
 
@@ -179,7 +180,7 @@ export function fixPathSeparators(somePath: string): string {
 }
 
 export function toFullPathPattern(pattern: string, cwd: string | undefined): FullPathPattern {
-    const home = process.env.HOME;
+    const home = homedir();
     if (home) {
         pattern = pattern.replace(/^(~|\$HOME)(?=\W|$)/, home);
     }
