@@ -1,5 +1,9 @@
 # Change Log
 
+## [0.10.2]
+- fix [#13](https://gitlab.com/berublan/vscode-log-viewer/issues/13) (`globalThis` is not defined in older versions of vscode)
+- use [`homedir`](https://nodejs.org/docs/latest-v12.x/api/os.html#os_os_homedir) to get user home directory
+
 ## [0.10.1]
 - fix for issue with `util.promisify(fs.read)` [#12](https://gitlab.com/berublan/vscode-log-viewer/issues/12)
 - fix follow tail in side-by-side mode [#11](https://gitlab.com/berublan/vscode-log-viewer/issues/11)

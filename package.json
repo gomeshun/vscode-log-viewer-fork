@@ -2,7 +2,7 @@
     "name": "vscode-log-viewer",
     "displayName": "Log Viewer",
     "description": "Monitors text log files",
-    "version": "0.10.1",
+    "version": "0.10.2",
     "publisher": "berublan",
     "license": "MIT",
     "repository": {
