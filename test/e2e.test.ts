@@ -76,14 +76,14 @@ suite("E2E", () => {
         }
 
         // makes logExplorer set __logViewer$logExplorerAndTreeView
-        (globalThis as any).__logViewer$testing = true;
+        (global as any).__logViewer$testing = true;
 
         const extension = vscode.extensions.getExtension("berublan.vscode-log-viewer");
         assertTruthy(extension);
         await extension.activate();
 
         const { logExplorer, treeView }: LogExplorerAndTreeView =
-            (globalThis as any).__logViewer$logExplorerAndTreeView;
+            (global as any).__logViewer$logExplorerAndTreeView;
 
         const first = logExplorer.getChildren()?.[0];
         assertTruthy(first);

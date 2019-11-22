@@ -149,12 +149,12 @@ export function registerLogExplorer(
     });
     context.subscriptions.push(treeView);
 
-    if ((globalThis as any).__logViewer$testing) {
+    if ((global as any).__logViewer$testing) {
         const logExplorerAndTreeView: LogExplorerAndTreeView = {
             logExplorer,
             treeView
         };
-        (globalThis as any).__logViewer$logExplorerAndTreeView = logExplorerAndTreeView;
+        (global as any).__logViewer$logExplorerAndTreeView = logExplorerAndTreeView;
     }
 
     context.subscriptions.push(
