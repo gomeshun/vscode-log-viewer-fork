@@ -2,7 +2,8 @@ image: registry.gitlab.com/berublan/vscode-log-viewer
 
 cache:
   paths:
-    - node_modules/    
+    - node_modules/
+    - .vscode-test/
 
 variables:
   DISPLAY: ':99.0'
@@ -12,5 +13,4 @@ test:
     - Xvfb -ac $DISPLAY &
     - yarn install
     - yarn run build
-    - mv ~/.vscode-test .    
     - yarn run test

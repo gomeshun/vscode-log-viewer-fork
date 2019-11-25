@@ -5,3 +5,4 @@ sample-logs/
 *.vsix
 .vscode-test/
 log/
+docker/workspace/
