@@ -43,11 +43,7 @@ if ($run) {
     
     $worspace_repo_dir = [Path]::Join($PSScriptRoot, "workspace")
     if ($clean) {
-        $reply = Read-Host -Prompt "run: 'sudo rm -rf $worspace_repo_dir'?y/[n]"
-        if ($reply -ieq "y") {            
-            # how to elevate on powershell?
-            sudo rm -rf $worspace_repo_dir
-        }
+        Remove-Item -Recurse -Force -Confirm $worspace_repo_dir        
     }
 
     $repo_dir = Join-Path $PSScriptRoot ".." -Resolve
@@ -62,7 +58,9 @@ if ($run) {
     }
     Pop-Location
 
-    docker run --rm --interactive --tty --volume "$($worspace_repo_dir):/mnt/src" $tag bash
+    # 1000 is my user id and the user id of the node user in the container
+    docker run --rm --interactive --tty --volume "$($worspace_repo_dir):/mnt/src" `
+        --user "1000:1000" $tag bash
 }
 
 Pop-Location

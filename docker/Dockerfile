@@ -7,13 +7,10 @@ RUN apt-get update && \
     libcups2-dev libxtst-dev libxss1 libnss3-dev gcc-multilib g++-multilib && \
     apt-get clean
 
-# RUN useradd --create-home --shell /bin/bash vscode_test
-# USER vscode_test
-# WORKDIR /home/vscode_test
+# use node user because it's uid is 1000
+USER node
+WORKDIR /home/node
 
-# this only really makes sense when not running as root
-# leave it in case we try to make that work in the future
-# RUN mkdir ~/.npm-global & npm config set prefix '~/.npm-global'
-
+RUN mkdir ~/.npm-global & npm config set prefix '~/.npm-global'
 
 COPY ./run_test.sh ./
