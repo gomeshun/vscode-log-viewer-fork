@@ -8,9 +8,21 @@ cache:
 variables:
   DISPLAY: ':99.0'
 
-test:
+stages:
+  - test
+
+test stable:
+  stage: test
   script:
     - Xvfb -ac $DISPLAY &
     - yarn install
     - yarn run build
     - yarn run test
+
+test insiders:
+  stage: test
+  script:
+    - Xvfb -ac $DISPLAY &
+    - yarn install
+    - yarn run build
+    - yarn run test insiders

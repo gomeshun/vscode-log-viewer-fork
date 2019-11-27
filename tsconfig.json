@@ -5,5 +5,10 @@
         "outDir": "out",
         "sourceMap": true,
         "strict": true
-    }
+    },
+    "include": [
+        "src/",
+        "test/",
+        "build/",
+    ]
 }

@@ -14,14 +14,18 @@ async function main() {
 
         const testWorkspace = path.resolve(__dirname, "../../test/workspace");
 
+        const vscodeVersion = process.argv[2] || "stable";
+
         // Download VS Code, unzip it and run the integration test
         await runTests({
             extensionDevelopmentPath,
             extensionTestsPath,
             launchArgs: [
                 testWorkspace,
-                "--no-sandbox", //without this it doesn't work in docker
+                "--disable-extensions", // for running locally
+                "--no-sandbox", // without this it doesn't work in docker
             ],
+            version: vscodeVersion,
         });
     } catch (err) {
         // tslint:disable-next-line: no-console
