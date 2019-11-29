@@ -11,6 +11,7 @@ RUN apt-get update && \
 USER node
 WORKDIR /home/node
 
-RUN mkdir ~/.npm-global & npm config set prefix '~/.npm-global'
+# output of yarn global bin
+ENV PATH "$PATH:/home/node/.yarn/bin"
 
 COPY ./run_test.sh ./

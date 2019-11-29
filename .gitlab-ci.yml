@@ -9,20 +9,32 @@ variables:
   DISPLAY: ':99.0'
 
 stages:
+  - build
   - test
+
+build:
+  stage: build
+  script:
+    - yarn install
+    - yarn global add vsce
+    - vsce package
+    - yarn run build
+  artifacts:
+    paths:
+      - node_modules/
+      - out/
+      - dist/
+      - "*.vsix"
+    expire_in: 15 mins
 
 test stable:
   stage: test
   script:
     - Xvfb -ac $DISPLAY &
-    - yarn install
-    - yarn run build
     - yarn run test
 
 test insiders:
   stage: test
   script:
     - Xvfb -ac $DISPLAY &
-    - yarn install
-    - yarn run build
     - yarn run test insiders
