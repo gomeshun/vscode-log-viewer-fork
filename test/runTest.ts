@@ -1,20 +1,33 @@
 import * as path from "path";
+import { promises as fs } from "fs";
 
 import { runTests } from "vscode-test";
 
+// The folder containing the Extension Manifest package.json
+// Passed to `--extensionDevelopmentPath`
+const extensionDevelopmentPath = path.resolve(__dirname, "../../");
+
+async function getVscodeVersion() {
+    const vscodeVersion = process.argv[2] || "stable";
+    if (vscodeVersion !== "minimum") {
+        return vscodeVersion;
+    }
+    const packageJson = JSON.parse(await fs.readFile(
+        path.join(extensionDevelopmentPath, "package.json"),
+        { encoding: "utf8" }
+    ));
+    return (packageJson.engines.vscode as string).replace(/^\^/, "");
+}
+
 async function main() {
     try {
-        // The folder containing the Extension Manifest package.json
-        // Passed to `--extensionDevelopmentPath`
-        const extensionDevelopmentPath = path.resolve(__dirname, "../../");
-
         // The path to the extension test script
         // Passed to --extensionTestsPath
         const extensionTestsPath = path.resolve(__dirname, "./index");
 
         const testWorkspace = path.resolve(__dirname, "../../test/workspace");
 
-        const vscodeVersion = process.argv[2] || "stable";
+        const vscodeVersion = await getVscodeVersion();
 
         // Download VS Code, unzip it and run the integration test
         await runTests({

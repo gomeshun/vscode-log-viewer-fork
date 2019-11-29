@@ -27,11 +27,17 @@ build:
       - "*.vsix"
     expire_in: 15 mins
 
+test minimum:
+  stage: test
+  script:
+    - Xvfb -ac $DISPLAY &
+    - yarn run test minimum
+
 test stable:
   stage: test
   script:
     - Xvfb -ac $DISPLAY &
-    - yarn run test
+    - yarn run test stable
 
 test insiders:
   stage: test
