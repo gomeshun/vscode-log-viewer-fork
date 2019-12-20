@@ -34,11 +34,11 @@ suite("lsPattern", () => {
 
         const lsRecPromise = lsRec(nodeModulesDir,
             (fi) => {
-                if (/\.d\.ts$/.test(fi.fullPath)) {
+                if (fi.fullPath.endsWith(".d.ts")) {
                     expectedFiles.push(fi.fullPath);
                 }
             },
-            (err) => {
+            (_err) => {
                 // assert.fail(err.toString());
             });
 
@@ -51,7 +51,7 @@ suite("lsPattern", () => {
             onFile: (fi) => {
                 foundFiles.push(fi.fullPath);
             },
-            onError: (err) => {
+            onError: (_err) => {
                 // assert.fail(err.toString()); TODO?
             }
         });

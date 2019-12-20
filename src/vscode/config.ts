@@ -44,7 +44,7 @@ export class ConfigService implements vscode.Disposable, IConfigService {
 
     constructor() {
         this.load();
-        vscode.workspace.onDidChangeConfiguration(e => {
+        vscode.workspace.onDidChangeConfiguration(_e => {
             this.load();
             this._onChange.fire();
         });

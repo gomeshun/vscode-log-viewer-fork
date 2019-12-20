@@ -324,6 +324,7 @@
     "scripts": {
         "vscode:prepublish": "rm -rf dist/ && webpack --mode production",
         "build": "rm -rf dist/ out/ && tsc -p ./ && webpack --mode none",
+        "lint": "eslint . --ext .js,.ts",
         "test": "node ./out/test/runTest.js",
         "test:vscodefree": "mocha --ui tdd out/test/requireMock.js out/test/vscodefree/**/*.test.js"
     },
@@ -335,6 +336,9 @@
         "@types/node": "12.*",
         "@types/vscode": "^1.36.0",
         "@types/webpack": "^4.4.34",
+        "@typescript-eslint/eslint-plugin": "^2.12.0",
+        "@typescript-eslint/parser": "^2.12.0",
+        "eslint": "^6.7.2",
         "fast-glob": "^3.0.3",
         "mocha": "^6.1.4",
         "ts-loader": "^6.0.4",

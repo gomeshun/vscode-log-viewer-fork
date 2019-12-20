@@ -1,4 +1,3 @@
-// tslint:disable:no-console
 import "../requireMock";
 import * as path from "path";
 import { lsPattern, lsRec } from "../../src/common/fsUtil";
@@ -38,7 +37,7 @@ async function main() {
             if (mcher(f.fullPath)) {
                 res.push(f.fullPath);
             }
-        }, console.error);
+        }, e => console.error(e));
     });
     console.log(res.length);
 
@@ -52,7 +51,7 @@ async function main() {
             },
             {
                 onFile: f => res.push(f.fullPath),
-                onError: console.error,
+                onError: e => console.error(e),
             }
         );
     });
@@ -63,7 +62,7 @@ async function main() {
         res.splice(0);
         await lsPattern(pg, f => {
             res.push(f.fullPath);
-        }, console.error);
+        }, e => console.error(e));
     });
     console.log(res.length);
 

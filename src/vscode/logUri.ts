@@ -15,7 +15,7 @@ export function toLogUri(w: WatchForUri): vscode.Uri {
 
     //add extension so that is asociated with appropiate syntax highlighting
     const ext = path.extname(w.pattern);
-    if (ext && ext !== "." && ext.indexOf("*") === -1) {
+    if (ext && ext !== "." && !ext.includes("*")) {
         if (!tabTitle.endsWith(ext)) {
             tabTitle = tabTitle + ext;
         }

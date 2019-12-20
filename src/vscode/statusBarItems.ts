@@ -140,6 +140,7 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
         if (editor.selection.isEmpty) {
             // hack that prevents text inserted at the end from being selected
             // when the cursor position is at the end of the document
+            // eslint-disable-next-line no-self-assign
             editor.selection = editor.selection;
         }
         this.jumpToTail(editor);
@@ -258,7 +259,7 @@ export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Di
                 const state = logProvider.get(logUri);
                 if (state?.lastFileName) {
                     const doc = await vscode.workspace.openTextDocument(state.lastFileName);
-                    const _ = await vscode.window.showTextDocument(doc);
+                    await vscode.window.showTextDocument(doc);
                 }
             }
         }
@@ -277,7 +278,7 @@ export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Di
             action: async () => {
                 if (vscode.window.activeTextEditor) {
                     const uri = vscode.window.activeTextEditor.document.uri;
-                    logProvider.restoreContents(uri);
+                    await logProvider.restoreContents(uri);
                 }
             }
         }
@@ -292,7 +293,7 @@ export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Di
             action: async () => {
                 if (vscode.window.activeTextEditor) {
                     const uri = vscode.window.activeTextEditor.document.uri;
-                    logProvider.clearContents(uri);
+                    await logProvider.clearContents(uri);
                 }
             }
         }

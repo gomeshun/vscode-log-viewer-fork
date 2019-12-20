@@ -58,7 +58,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     private readonly _onDidChange: vscode.EventEmitter<undefined>;
 
-    private readonly eyeIconPath: Readonly<{ light: string, dark: string }>;
+    private readonly eyeIconPath: Readonly<{ light: string; dark: string }>;
 
     constructor(
         private readonly logProvider: LogProvider,
@@ -163,7 +163,7 @@ export function registerLogExplorer(
             logProvider.reload(uri);
             const doc = await vscode.workspace.openTextDocument(uri);
             logExplorer.reload();
-            const _ = await vscode.window.showTextDocument(doc, { preview: false });
+            await vscode.window.showTextDocument(doc, { preview: false });
         })
     );
 

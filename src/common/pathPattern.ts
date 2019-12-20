@@ -1,5 +1,5 @@
 import * as picomatch from "picomatch";
-import * as picomatch_types from "picomatch_types";
+import * as picomatchTypes from "picomatch_types";
 import * as path from "path";
 import { getInstace } from "./container";
 import { homedir } from "os";
@@ -57,7 +57,7 @@ function backslashPathSepAllowed(): boolean {
 function patternSplit(pattern: string): FixedPattern[] {
     let sep: string | RegExp = "/";
     if (backslashPathSepAllowed()) {
-        sep = /[\/\\]/;
+        sep = /[/\\]/;
     }
     return pattern.split(sep) as FixedPattern[];
 }
@@ -91,7 +91,7 @@ export function fixPatternPathSeparators(pattern: string): FixedPattern {
     return pattern as FixedPattern;
 }
 
-function getUnescapedPathSegment(ast: picomatch_types.Ast): string | null {
+function getUnescapedPathSegment(ast: picomatchTypes.Ast): string | null {
     let sb = "";
     for (const node of ast.tokens) {
         switch (node.type) {

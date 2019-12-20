@@ -1,6 +1,6 @@
 import * as path from "path";
 import * as picomatch from "picomatch";
-import * as picomatch_types from "picomatch_types";
+import * as picomatchTypes from "picomatch_types";
 import {
     BeforeGlobstarParts, FixedPattern, fixPathSeparators,
     fixPatternPathSeparators, toFullPathPattern
@@ -19,7 +19,7 @@ export interface PathMatcherOptions {
     nameIgnorePattern?: string;
 }
 
-const myMmOptions: picomatch_types.Options = {
+const myMmOptions: picomatchTypes.Options = {
     dot: true,
     unixify: false,
 };

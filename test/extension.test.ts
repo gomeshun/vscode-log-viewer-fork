@@ -37,7 +37,7 @@ suite("logUri", () => {
 
     test(`picks right extension`, () => {
 
-        const testCases: Array<{ input: string, expected: string }> = [
+        const testCases: Array<{ input: string; expected: string }> = [
             { input: "/foo/bar/**/*.log", expected: ".log" },
             { input: "/foo/bar{1,3}/**/*.log*", expected: ".log-viewer" },
             { input: "/foo/bar/**/*asd*txt", expected: ".log-viewer" },

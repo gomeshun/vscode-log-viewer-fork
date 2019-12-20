@@ -1,4 +1,4 @@
-import * as vscode from "vscode";
+// import * as vscode from "vscode";
 
 // export const MaxRange = new vscode.Range(
 //     new vscode.Position(0, 0),

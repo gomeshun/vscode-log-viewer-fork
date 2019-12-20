@@ -10,7 +10,7 @@ export function rg(
     onLine: (line: string) => void,
     onError: (err: Error) => void
 ): Promise<void> {
-    return new Promise<void>((res, rej) => {
+    return new Promise<void>((res) => {
         const args: string[] = [
             "--files",
             "--no-ignore",

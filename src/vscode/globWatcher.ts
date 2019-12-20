@@ -100,6 +100,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
             }
         }
 
+        // eslint-disable-next-line @typescript-eslint/no-misused-promises
         this.fileTimer = setTimeout(this.fileTick, this.options.fileCheckInterval);
     }
 
@@ -154,6 +155,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
             }
         }
 
+        // eslint-disable-next-line @typescript-eslint/no-misused-promises
         this.globTimer = setTimeout(this.globTick, this.options.fileListInterval);
     }
 

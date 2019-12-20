@@ -54,11 +54,8 @@ export class RgWalker implements FsWalker {
         } else {
             this.rgPath = _rgPath;
         }
-        const options = this.opts as any;
-        options.pattern = options.pattern;
     }
-    public walk(sub: FsWalkerSubscription)
-        : Promise<void> {
+    public walk(sub: FsWalkerSubscription): Promise<void> {
         return rgInfos(this.rgPath, this.opts, sub);
     }
 }

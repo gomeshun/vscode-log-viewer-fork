@@ -64,8 +64,8 @@ export function lsRec(
 export function lsPattern(
     pathMatcher: PathMatcher,
     onFile: (fi: FileInfo) => void,
-    onError?: (err: NodeJS.ErrnoException) => void)
-    : Promise<void> {
+    onError?: (err: NodeJS.ErrnoException) => void
+): Promise<void> {
 
     const onErr = onError ?? (() => { });
 

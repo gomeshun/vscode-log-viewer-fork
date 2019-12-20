@@ -164,7 +164,10 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         return newState;
     }
 
-    private async checkChange(uri: vscode.Uri, state: WatchStateInternal, filename: string | undefined): Promise<void> {
+    private async checkChange(uri: vscode.Uri, _state: WatchStateInternal, filename: string | undefined): Promise<void> {
+        // otherwise assigning to state below triggers require-atomic-updates eslint rule
+        const state = _state;
+
         // check if filename changed
         let didChange = false;
         if (state.lastFileName !== filename) {
@@ -208,7 +211,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         return this._onChange.event;
     }
 
-    public async provideTextDocumentContent(uri: vscode.Uri, token: vscode.CancellationToken): Promise<string> {
+    public async provideTextDocumentContent(uri: vscode.Uri, _token: vscode.CancellationToken): Promise<string> {
         const state = await this.watchUri(uri);
         if (typeof state.text !== "undefined") {
             return state.text || "\n"; // with empty string vscode keeps the previous text

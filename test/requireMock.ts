@@ -37,9 +37,6 @@ function getOrAddProxy(name: string, orig: object): object {
                     return (target as any)[prop];
                 }
             },
-            apply() {
-
-            }
         };
         p = new Proxy(orig, ph);
         _proxies[name] = p;
