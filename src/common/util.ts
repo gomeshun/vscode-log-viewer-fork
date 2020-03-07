@@ -46,6 +46,7 @@ export class Deferred<T> {
 // may be usefull to avoid having to mock vscode
 export function optRequire<T>(id: string): T | null {
     try {
+        // for this to work with webpack it has to be __non_webpack_require__
         return require(id);
     } catch (error) {
         if (error.code === "MODULE_NOT_FOUND") {
