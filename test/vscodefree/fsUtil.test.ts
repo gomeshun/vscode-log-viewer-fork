@@ -56,8 +56,8 @@ suite("lsPattern", () => {
             }
         });
 
-        await assertTerminates(lsPatternPromise, 1000, "lsPatternPromise < 1000ms");
-        await assertTerminates(lsRecPromise, 1000, "lsRecPromise < 1000ms");
+        await assertTerminates(lsPatternPromise, 10_000, "lsPatternPromise < 10_000ms");
+        await assertTerminates(lsRecPromise, 10_000, "lsRecPromise < 10_000ms");
 
         assert(foundFiles.length);
 
