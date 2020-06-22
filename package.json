@@ -340,7 +340,7 @@
         "@typescript-eslint/parser": "^3.3.0",
         "eslint": "^7.3.0",
         "fast-glob": "^3.2.4",
-        "mocha": "^8.0.1",
+        "mocha": "7.*",
         "ts-loader": "^7.0.5",
         "typescript": "^3.9.5",
         "vscode-test": "^1.4.0",
