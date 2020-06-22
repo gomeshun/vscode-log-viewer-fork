@@ -1,6 +1,7 @@
 import { WorkspaceFolder, Event } from "./vscodeTypes";
 
 export function assertNever(x: never): never {
+    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
     throw new Error(`${x} is not never`);
 }
 
@@ -27,11 +28,11 @@ export class Deferred<T> {
     private _resolve!: (x: T) => void;
     private _reject!: (reason?: any) => void;
 
-    public get resolve() {
+    public get resolve(): (x: T) => void {
         return this._resolve;
     }
 
-    public get reject() {
+    public get reject(): (reason?: any) => void {
         return this._reject;
     }
 
@@ -47,9 +48,10 @@ export class Deferred<T> {
 export function optRequire<T>(id: string): T | null {
     try {
         // for this to work with webpack it has to be __non_webpack_require__
-        return require(id);
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        return require(id) as T;
     } catch (error) {
-        if (error.code === "MODULE_NOT_FOUND") {
+        if ((error as { code: string }).code === "MODULE_NOT_FOUND") {
             return null;
         } else {
             throw error;
@@ -79,15 +81,16 @@ export function getWorkspaceDir(
 
 export function mapEvent<T, R>(event: Event<T>, func: (x: T) => R): Event<R> {
     return (listener, thisArgs, disposables) => {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return event(x => listener(func(x)), thisArgs, disposables);
     };
 }
 
 let _devEnv = false;
-export function setDevEnv(val: boolean) {
+export function setDevEnv(val: boolean): void {
     _devEnv = val;
 }
 
-export function isDevEnv() {
+export function isDevEnv(): boolean {
     return _devEnv;
 }

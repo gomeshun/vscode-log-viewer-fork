@@ -1,40 +1,44 @@
 import Module = require("module");
 
+type Obj = Record<string, unknown>
+
 const originalRequire = Module.prototype.require;
 Module.prototype.require = function (...args) {
     const name = args[0];
     if (name === "vscode") {
         if (_withVscode) {
-            const orig = originalRequire.apply(this, args);
+            const orig = originalRequire.apply(this, args) as Obj;
             return getOrAddProxy(name, orig);
         } else {
             const mock = getOrAddMock(name);
             return mock;
         }
     } else if (name === "path") {
-        const orig = originalRequire.apply(this, args);
+        const orig = originalRequire.apply(this, args) as Obj;
         return getOrAddProxy(name, orig);
     } else {
-        return originalRequire.apply(this, args);
+        return originalRequire.apply(this, args) as Obj;
     }
 };
 
 let _withVscode = false;
-export function withVscode() {
+export function withVscode(): void {
     _withVscode = true;
 }
 
-const _proxies: { [name: string]: object } = {};
-function getOrAddProxy(name: string, orig: object): object {
+
+const _proxies: { [name: string]: Obj } = {};
+function getOrAddProxy(name: string, orig: Obj): Obj {
     let p = _proxies[name];
     if (!p) {
-        const ph: ProxyHandler<object> = {
-            get(target, prop) {
+        const ph: ProxyHandler<Obj> = {
+            get(target, prop_) {
+                const prop = prop_ as string;
                 const mock = _mocks[name];
-                if (mock && (mock as any)[prop]) {
-                    return (mock as any)[prop];
+                if (mock && mock[prop]) {
+                    return mock[prop];
                 } else {
-                    return (target as any)[prop];
+                    return target[prop];
                 }
             },
         };
@@ -44,8 +48,8 @@ function getOrAddProxy(name: string, orig: object): object {
     return p;
 }
 
-const _mocks: { [name: string]: object } = {};
-function getOrAddMock(name: string): object {
+const _mocks: { [name: string]: Obj } = {};
+function getOrAddMock(name: string): Obj {
     let mock = _mocks[name];
     if (typeof mock !== "object") {
         mock = {};
@@ -53,17 +57,17 @@ function getOrAddMock(name: string): object {
     }
     return mock;
 }
-export function setMock(moduleName: string, mock: object): void {
+export function setMock(moduleName: string, mock: Obj): void {
     const curMock = getOrAddMock(moduleName);
     Object.assign(curMock, mock);
 }
 
-export function clearMocks() {
+export function clearMocks(): void {
     for (const name of Object.keys(_mocks)) {
         const mock = _mocks[name];
         if (typeof mock === "object") {
             for (const key of Object.keys(mock)) {
-                delete (mock as any)[key];
+                delete mock[key];
             }
         }
     }

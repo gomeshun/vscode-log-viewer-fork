@@ -71,7 +71,7 @@ function patternResolve(basePath: string, pattern: FixedPattern | null): FixedPa
         .replace(/\/$/, "");
     let res: string;
     if (pattern) {
-        res = basePath + "/" + pattern;
+        res = `${basePath}/${pattern}`;
     } else {
         res = basePath;
     }

@@ -1,7 +1,8 @@
 import * as assert from "assert";
 import * as vscode from "vscode";
 import { delay } from "../src/common/util";
-import { LogExplorerAndTreeView } from "../src/vscode/logExplorer";
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+import type { LogExplorerAndTreeView } from "../src/vscode/logExplorer";
 import * as fs from "fs";
 import * as path from "path";
 import * as util from "util";
@@ -35,7 +36,7 @@ async function createSomeFilesAndDirectories(rootDir: string): Promise<FilesAndD
             const subDir = path.join(dir, randomString());
             await mkdir(subDir);
             accDirs.push(subDir);
-            step(subDir, num - 1, accDirs, accFiles);
+            void step(subDir, num - 1, accDirs, accFiles);
         }
 
         // one file per level
@@ -64,6 +65,7 @@ async function deleteContents(dir: string): Promise<void> {
     }
 }
 
+
 suite("E2E", () => {
     test("Smoke test", async function () {
         const workspaceRoot = vscode.workspace.workspaceFolders?.[0];
@@ -76,18 +78,17 @@ suite("E2E", () => {
         }
 
         // makes logExplorer set __logViewer$logExplorerAndTreeView
-        (global as any).__logViewer$testing = true;
+        global.__logViewer$testing = true;
 
         const extension = vscode.extensions.getExtension("berublan.vscode-log-viewer");
         assertTruthy(extension);
         await extension.activate();
 
-        const { logExplorer, treeView }: LogExplorerAndTreeView =
-            (global as any).__logViewer$logExplorerAndTreeView;
+        const { logExplorer, treeView } = global.__logViewer$logExplorerAndTreeView;
 
         const first = logExplorer.getChildren()?.[0];
         assertTruthy(first);
-        treeView.reveal(first, { select: true, expand: true });
+        await treeView.reveal(first, { select: true, expand: true });
 
         const command = logExplorer.getTreeItem(first).command;
         assertTruthy(command);

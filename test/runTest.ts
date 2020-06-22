@@ -15,8 +15,8 @@ async function getVscodeVersion() {
     const packageJson = JSON.parse(await fs.readFile(
         path.join(extensionDevelopmentPath, "package.json"),
         { encoding: "utf8" }
-    ));
-    return (packageJson.engines.vscode as string).replace(/^\^/, "");
+    )) as { engines: { vscode: string } };
+    return packageJson.engines.vscode.replace(/^\^/, "");
 }
 
 async function main() {
@@ -47,4 +47,4 @@ async function main() {
     }
 }
 
-main();
+void main();

@@ -2,6 +2,7 @@ import * as assert from "assert";
 import { getWorkspaceDir } from "../../src/common/util";
 import { testsInit } from "./testUtil";
 import { WorkspaceFolder } from "../../src/common/vscodeTypes";
+import type { Uri } from "vscode"
 
 testsInit();
 
@@ -13,14 +14,14 @@ suite("vscodeUtil", () => {
             name: "main",
             uri: {
                 fsPath: "/home/berni/main"
-            } as any
+            } as Uri
         },
         {
             index: 1,
             name: "alt",
             uri: {
                 fsPath: "/home/berni/alt"
-            } as any
+            } as Uri
         }
     ];
 

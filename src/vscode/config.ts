@@ -91,7 +91,7 @@ export class ConfigService implements vscode.Disposable, IConfigService {
         this.watches.splice(0);
         this.watchesById.clear();
         this.seqId = 0;
-        this.config = vscode.workspace.getConfiguration("logViewer") as any;
+        this.config = vscode.workspace.getConfiguration("logViewer") as ConfigService["config"];
         const configWatches = this.config.watch;
         if (configWatches) {
             for (const w of configWatches) {
@@ -126,7 +126,7 @@ export class ConfigService implements vscode.Disposable, IConfigService {
         return resultOpts;
     }
 
-    public dispose() {
+    public dispose(): void {
         this._onChange.dispose();
     }
 }

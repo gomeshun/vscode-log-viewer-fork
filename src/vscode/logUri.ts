@@ -31,6 +31,6 @@ export function toLogUri(w: WatchForUri): vscode.Uri {
 }
 
 export function fromLogUri(logUri: vscode.Uri): WatchForUri {
-    const w: WatchForUri = JSON.parse(logUri.query);
+    const w = JSON.parse(logUri.query) as WatchForUri;
     return w;
 }

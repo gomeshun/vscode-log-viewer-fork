@@ -6,9 +6,9 @@ interface Container {
     logger: Logger;
 }
 
-const container: Map<string, unknown> = new Map();
+const container: Map<string, unknown> = new Map<string, unknown>();
 
-export function registerInstance<K extends keyof Container>(k: K, instance: Container[K]) {
+export function registerInstance<K extends keyof Container>(k: K, instance: Container[K]): void {
     container.set(k, instance);
 }
 

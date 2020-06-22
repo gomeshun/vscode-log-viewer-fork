@@ -63,7 +63,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         return this._onChange.event;
     }
 
-    public LastFile() {
+    public LastFile(): string | undefined {
         return this.lastFile?.fullPath;
     }
 
@@ -75,8 +75,8 @@ class SimpleGlobWatcher implements IGlobWatcher {
         this.walker = getWalker(watch, this.options.ignorePattern);
     }
 
-    public async startWatch() {
-        this.fileTick();
+    public async startWatch(): Promise<void> {
+        void this.fileTick();
         await this.globTick();
     }
 
@@ -159,7 +159,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         this.globTimer = setTimeout(this.globTick, this.options.fileListInterval);
     }
 
-    public dispose() {
+    public dispose(): void {
         if (this.fileTimer) {
             clearTimeout(this.fileTimer);
         }

@@ -4,8 +4,6 @@ import * as vscode from "vscode";
 function toStr(x: any): string {
     if (typeof x === "string") {
         return x;
-    } else if (typeof x.toString === "function") {
-        return x.toString();
     } else {
         return JSON.stringify(x, undefined, "\t");
     }
@@ -13,7 +11,7 @@ function toStr(x: any): string {
 
 export class OutputChannelLogger extends Logger implements vscode.Disposable {
     private _outputChannel: vscode.OutputChannel | undefined;
-    protected log(level: string, x: any): void {
+    protected log(level: string, x: unknown): void {
         if (!this._outputChannel) {
             this._outputChannel = vscode.window.createOutputChannel("log-viewer");
             this._outputChannel.show();
@@ -22,7 +20,7 @@ export class OutputChannelLogger extends Logger implements vscode.Disposable {
         this._outputChannel.appendLine(str);
     }
 
-    public dispose() {
+    public dispose(): void {
         if (this._outputChannel) {
             this._outputChannel.dispose();
         }

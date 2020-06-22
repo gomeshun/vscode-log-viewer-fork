@@ -23,28 +23,28 @@ export abstract class Logger {
     }
     private readonly logLevel: LogLevel;
     private readonly _times: { [label: string]: number } = {};
-    protected abstract log(level: string, x: any): void;
-    public error(x: any): void {
+    protected abstract log(level: string, x: unknown): void;
+    public error(x: unknown): void {
         if (this.logLevel > LogLevel.error) {
             return;
         }
         this.log("[ERROR]", x);
     }
 
-    public debug(x: any): void {
+    public debug(x: unknown): void {
         if (this.logLevel > LogLevel.debug) {
             return;
         }
         this.log("[DEBUG]", x);
     }
 
-    public timeStart(label: string) {
+    public timeStart(label: string): void {
         if (this.logLevel > LogLevel.debug) {
             return;
         }
         this._times[label] = performance.now();
     }
-    public timeEnd(label: string) {
+    public timeEnd(label: string): void {
         if (this.logLevel > LogLevel.debug) {
             return;
         }

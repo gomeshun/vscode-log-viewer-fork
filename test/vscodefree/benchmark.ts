@@ -67,4 +67,4 @@ async function main() {
     console.log(res.length);
 
 }
-main();
+void main();

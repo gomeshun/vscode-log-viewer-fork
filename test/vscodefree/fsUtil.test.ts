@@ -9,7 +9,11 @@ testsInit();
 
 async function assertTerminates<T>(promise: Promise<T>, timeout?: number, message?: string): Promise<T> {
     let completed = false;
-    promise.then(() => completed = true);
+    promise
+        .then(() => completed = true)
+        .catch(e => {
+            assert.fail(e)
+        });
     const res = await Promise.race([promise, delay(timeout || 10)]);
     assert(completed, message || "didn't complete in time");
     return res as T;

@@ -14,7 +14,7 @@ import { registerInstance } from "./common/container";
 
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed
-export function activate(context: vscode.ExtensionContext) {
+export function activate(context: vscode.ExtensionContext): void {
     // HACK
     const extDirName = path.basename(context.extensionPath);
     if (extDirName === "log-viewer" || extDirName === "vscode-log-viewer") {
@@ -40,13 +40,15 @@ export function activate(context: vscode.ExtensionContext) {
     if (isDevEnv()) {
         checkRgPath().then(found => {
             if (!found) {
-                vscode.window.showWarningMessage("rg could not be found");
+                void vscode.window.showWarningMessage("rg could not be found");
             } else {
-                vscode.window.showInformationMessage("rg found");
+                void vscode.window.showInformationMessage("rg found");
             }
+        }).catch(e => {
+            logger.error(e);
         });
     }
 }
 
 // this method is called when your extension is deactivated
-export function deactivate() { }
+export function deactivate(): void { }

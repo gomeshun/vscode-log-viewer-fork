@@ -159,9 +159,9 @@ class LastChangedStatusBarItem {
             text: "",
             command: {
                 name: openLastChangedCmd,
-                action: () => {
+                action: async () => {
                     if (this.lastState) {
-                        vscode.commands.executeCommand(openLogResourceCmd, [this.lastState.uri.toString()]);
+                        await vscode.commands.executeCommand(openLogResourceCmd, [this.lastState.uri.toString()]);
                     }
                     this.clear();
                 },
@@ -230,7 +230,7 @@ class LastChangedStatusBarItem {
 
 //icons in https://octicons.github.com/
 
-export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Disposable[], configSvc: ConfigService) {
+export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Disposable[], configSvc: ConfigService): void {
 
     // last changed watch
     const lastChangeItem = new LastChangedStatusBarItem(subs, configSvc);

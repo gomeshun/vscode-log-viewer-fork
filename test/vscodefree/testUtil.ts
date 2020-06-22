@@ -13,13 +13,13 @@ export const myWalkerFun: FsWalkerFun = (pattern) => {
     return new MyWalker(pm);
 };
 
-export function getNodeModulesDir() {
+export function getNodeModulesDir(): string {
     return path.resolve(__dirname, "..", "..", "..", "node_modules");
 }
 
 let _config: Partial<ConfigTypeMap> = {};
 
-export function testsInit() {
+export function testsInit(): void {
     registerInstance("config", {
         get(k) {
             // HACK compiler bug maybe?
@@ -34,11 +34,11 @@ export function testsInit() {
     });
 }
 
-export function testSetConfiguration(config: Partial<ConfigTypeMap>) {
+export function testSetConfiguration(config: Partial<ConfigTypeMap>): void {
     _config = config;
 }
 
-export function testSetPathSep(sep: typeof path.sep) {
+export function testSetPathSep(sep: typeof path.sep): void {
     setMock("path", {
         get sep() {
             return sep;

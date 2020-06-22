@@ -29,7 +29,7 @@ export function rg(
         proc.on("error", e => {
             onError(e);
         });
-        proc.stdout.on("data", (x) => {
+        proc.stdout.on("data", (x: Buffer) => {
             const lines = x.toString().split(/\r?\n/);
             for (const line of lines) {
                 if (line) {
@@ -37,7 +37,7 @@ export function rg(
                 }
             }
         });
-        proc.stderr.on("data", (x) => {
+        proc.stderr.on("data", (x: Buffer) => {
             // ignore??
             if (isDevEnv()) {
                 const errMsg = x.toString().trim();

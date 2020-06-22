@@ -92,7 +92,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
 
     private readonly _onContentProviderDidChange = new vscode.EventEmitter<vscode.Uri>();
     private readonly _onChange = new vscode.EventEmitter<WatchState>();
-    private readonly _watchedUris: Map<string, WatchStateInternal> = new Map();
+    private readonly _watchedUris: Map<string, WatchStateInternal> = new Map<string, WatchStateInternal>();
 
     constructor(private readonly configSvc: ConfigService) {
     }
@@ -153,7 +153,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
             text: undefined,
         };
         newState.watcher.onChange(e => {
-            this.checkChange(uri, newState, e.filename);
+            void this.checkChange(uri, newState, e.filename);
         });
         this._watchedUris.set(uriStr, newState);
 

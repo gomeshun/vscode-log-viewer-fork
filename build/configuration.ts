@@ -3,11 +3,13 @@ import * as path from "path";
 import * as fs from "fs";
 import * as assert from "assert";
 
+type Obj = Record<string, unknown>;
+
 const baseDir = path.resolve(__dirname, "..", "..");
 
-async function readJSON(filepath: string): Promise<any> {
+async function readJSON(filepath: string): Promise<unknown> {
     const text = await fs.promises.readFile(filepath, { encoding: "utf8" });
-    return JSON.parse(text);
+    return JSON.parse(text) as unknown;
 }
 
 async function writeJSON(filepath: string, obj: any): Promise<void> {
@@ -19,25 +21,25 @@ async function main() {
     const schemaPath = path.resolve(baseDir, "log-viewer.schema.json");
     const packageJsonPath = path.resolve(baseDir, "package.json");
 
-    const schema = new Schema(await readJSON(schemaPath));
+    const schema = new Schema(await readJSON(schemaPath) as Obj);
     const configuration = schema.toConfig();
 
-    const packageJson = await readJSON(packageJsonPath);
+    const packageJson = await readJSON(packageJsonPath) as { contributes: { configuration: Obj } };
     packageJson.contributes.configuration = configuration;
 
     await writeJSON(packageJsonPath, packageJson);
 }
 
 function clone<T>(x: T): T {
-    return JSON.parse(JSON.stringify(x));
+    return JSON.parse(JSON.stringify(x)) as T;
 }
 
-function isObj(x: unknown): x is Record<string, unknown> {
+function isObj(x: unknown): x is Obj {
     return x != null && typeof x === "object";
 }
 
 class Schema {
-    constructor(private readonly schema: any) {
+    constructor(private readonly schema: Obj) {
     }
 
     private getRef(ref: string) {
@@ -45,7 +47,7 @@ class Schema {
         assert(parts[0], "#");
         let dest = this.schema;
         for (let i = 1; i < parts.length; i++) {
-            dest = dest[parts[i]];
+            dest = dest[parts[i]] as Obj;
         }
         return clone(dest);
     }
@@ -106,4 +108,4 @@ class Schema {
     }
 }
 
-main();
+void main();
