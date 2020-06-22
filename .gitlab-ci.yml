@@ -19,6 +19,7 @@ build:
     - yarn global add vsce
     - vsce package
     - yarn run build
+    - yarn run lint
   artifacts:
     paths:
       - node_modules/
