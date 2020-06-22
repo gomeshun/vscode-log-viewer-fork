@@ -87,7 +87,7 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
     private refresh(editor: vscode.TextEditor) {
         const followTail = this.getFollowTail(editor);
         if (editor === vscode.window.activeTextEditor) {
-            this.item.text = followTail ? "$(flame) Don't Follow Tail" : "$(pulse) Follow Tail";
+            this.item.text = followTail ? "Follow Tail: On" : "Follow Tail: Off";
         }
         if (followTail) {
             this.jumpToTail(editor);
