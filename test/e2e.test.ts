@@ -1,8 +1,6 @@
 import * as assert from "assert";
 import * as vscode from "vscode";
 import { delay } from "../src/common/util";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import type { LogExplorerAndTreeView } from "../src/vscode/logExplorer";
 import * as fs from "fs";
 import * as path from "path";
 import * as util from "util";

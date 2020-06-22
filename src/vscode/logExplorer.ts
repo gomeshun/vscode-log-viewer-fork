@@ -1,7 +1,6 @@
 import * as vscode from "vscode";
 import { LogProvider } from "./logProvider";
 import { toLogUri } from "./logUri";
-import * as path from "path";
 import { WatchEntry } from "../common/config";
 import { ConfigService } from "./config";
 
@@ -58,11 +57,8 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     private readonly _onDidChange: vscode.EventEmitter<undefined>;
 
-    private readonly eyeIconPath: Readonly<{ light: string; dark: string }>;
-
     constructor(
         private readonly logProvider: LogProvider,
-        context: vscode.ExtensionContext,
         private readonly configSvc: ConfigService
     ) {
         this._onDidChange = new vscode.EventEmitter();
@@ -74,11 +70,6 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
                 this._onDidChange.fire();
             })
         );
-
-        this.eyeIconPath = {
-            light: path.join(context.extensionPath, "images", "light", "baseline-visibility-24px.svg"),
-            dark: path.join(context.extensionPath, "images", "dark", "baseline-visibility-24px.svg"),
-        };
     }
 
     public get onDidChangeTreeData() {
@@ -97,7 +88,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
             const name = element.title || element.pattern;
             const item = new vscode.TreeItem(name);
             if (watching) {
-                item.iconPath = this.eyeIconPath;
+                item.iconPath = new vscode.ThemeIcon("eye");
                 item.contextValue = "watching";
             } else {
                 item.iconPath = undefined; //vscode.ThemeIcon.File;
@@ -141,7 +132,7 @@ export function registerLogExplorer(
     context: vscode.ExtensionContext,
     configSvc: ConfigService
 ): void {
-    const logExplorer = new LogExplorer(logProvider, context, configSvc);
+    const logExplorer = new LogExplorer(logProvider, configSvc);
     context.subscriptions.push(logExplorer);
 
     const treeView = vscode.window.createTreeView(LogExplorer.ViewId, {
