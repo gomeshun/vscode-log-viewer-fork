@@ -1,5 +1,11 @@
 # Change Log
 
+## [0.10.3]
+- implement [#18](https://gitlab.com/berublan/vscode-log-viewer/issues/18) (Follow Tail / Don't Follow Tail icon is confusing)
+    - Now the text shows "Follow Tail: On/Off"
+- use codeicons instead of custom icons
+- dependency updates
+
 ## [0.10.2]
 - fix [#13](https://gitlab.com/berublan/vscode-log-viewer/issues/13) (`globalThis` is not defined in older versions of vscode)
 - use [`homedir`](https://nodejs.org/docs/latest-v12.x/api/os.html#os_os_homedir) to get user home directory
