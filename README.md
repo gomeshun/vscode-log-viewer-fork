@@ -63,3 +63,27 @@ Log file viewer.
 ![Screenshot](https://gitlab.com/berublan/vscode-log-viewer/raw/master/images/screenshot1.png)
 
 ![Screenshot](https://gitlab.com/berublan/vscode-log-viewer/raw/master/images/screenshot2.png)
+
+## FAQ
+
+### ¿How to configure coloring/syntax highlighting?
+
+The coloring is provided by VSCode based on the extension of the pattern.
+
+If the pattern doesn't include an extension, the syntax highlighting for `*.log-viewer` files that is included in this extension will be used.
+
+Examples:
+
+- `/app/logs/*.xml`: will use syntax highlighting for `*.xml`
+- `/app/logs/*.log`: will use syntax highlighting for `*.log`
+- `/app/logs/*`: will use syntax highlighting for `*.log-viewer`
+
+To configure syntax highlighting rules for `*.log` you can use another extesions like [Log File Highlighter](https://marketplace.visualstudio.com/items?itemName=emilast.LogFileHighlighter).
+
+To make patterns without extension use same highlighting as `*.log` files, you can add this to your user settings:
+
+```json
+"files.associations": {
+    "*.log-viewer": "log"
+},
+```
