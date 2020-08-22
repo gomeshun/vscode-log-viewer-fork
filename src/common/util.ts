@@ -61,7 +61,7 @@ export function optRequire<T>(id: string): T | null {
 
 export function getWorkspaceDir(
     // pass as parameter for easier testing
-    workspaceFolders: WorkspaceFolder[] | undefined,
+    workspaceFolders: readonly WorkspaceFolder[] | undefined,
     workspaceName: string | undefined
 ): string | undefined {
 

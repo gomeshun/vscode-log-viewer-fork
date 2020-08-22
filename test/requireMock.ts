@@ -3,7 +3,7 @@ import Module = require("module");
 type Obj = Record<string, unknown>
 
 const originalRequire = Module.prototype.require;
-Module.prototype.require = function (...args) {
+Module.prototype.require = function (this: NodeJS.Require, ...args) {
     const name = args[0];
     if (name === "vscode") {
         if (_withVscode) {
@@ -19,7 +19,7 @@ Module.prototype.require = function (...args) {
     } else {
         return originalRequire.apply(this, args) as Obj;
     }
-};
+} as NodeJS.Require;
 
 let _withVscode = false;
 export function withVscode(): void {

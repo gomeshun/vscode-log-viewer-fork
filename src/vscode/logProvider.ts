@@ -63,7 +63,7 @@ function getDecoder(encoding: string): StringDecoder {
         return decoder;
     }
     try {
-        decoder = new StringDecoder(encoding);
+        decoder = new StringDecoder(encoding as any);
         _decoders[encoding] = decoder;
         return decoder;
     } catch (error) {

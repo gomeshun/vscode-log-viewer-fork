@@ -8,10 +8,9 @@ export async function run(): Promise<void> {
     // Create the mocha test
     const mocha = new Mocha({
         ui: "tdd",
-        useColors: true,
+        color: true,
         // grep: "E2E",
     });
-    mocha.useColors(true);
 
     const testsRoot = path.resolve(__dirname);
 
