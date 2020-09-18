@@ -11,7 +11,7 @@ Log file viewer.
 * Automatically follow and unfollow tail based on scroll position
 * Support for large log files (only loads last 64KB)
 * Log highlighting (log4net)
-* A large number of encodings ([iconv-lite](https://github.com/ashtuchkin/iconv-lite))
+* A large number of supported encodings ([iconv-lite](https://github.com/ashtuchkin/iconv-lite))
 
 ## Configuration
 
