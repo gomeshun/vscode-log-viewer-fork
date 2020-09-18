@@ -2,7 +2,7 @@
     "name": "vscode-log-viewer",
     "displayName": "Log Viewer",
     "description": "Monitors text log files",
-    "version": "0.10.3",
+    "version": "0.10.4",
     "publisher": "berublan",
     "license": "MIT",
     "repository": {
@@ -137,14 +137,15 @@
                                             },
                                             "encoding": {
                                                 "type": "string",
-                                                "description": "Encoding to use when reading the files. (https://nodejs.org/api/buffer.html#buffer_buffers_and_character_encodings).",
+                                                "description": "Encoding to use when reading the files. (https://github.com/ashtuchkin/iconv-lite/wiki/Supported-Encodings).",
                                                 "default": "utf8",
                                                 "enum": [
                                                     "utf8",
                                                     "ascii",
                                                     "ucs2",
                                                     "utf16le",
-                                                    "latin1"
+                                                    "latin1",
+                                                    "cp1251"
                                                 ]
                                             }
                                         }
@@ -206,14 +207,15 @@
                                                                 },
                                                                 "encoding": {
                                                                     "type": "string",
-                                                                    "description": "Encoding to use when reading the files. (https://nodejs.org/api/buffer.html#buffer_buffers_and_character_encodings).",
+                                                                    "description": "Encoding to use when reading the files. (https://github.com/ashtuchkin/iconv-lite/wiki/Supported-Encodings).",
                                                                     "default": "utf8",
                                                                     "enum": [
                                                                         "utf8",
                                                                         "ascii",
                                                                         "ucs2",
                                                                         "utf16le",
-                                                                        "latin1"
+                                                                        "latin1",
+                                                                        "cp1251"
                                                                     ]
                                                                 }
                                                             }
@@ -258,14 +260,15 @@
                         },
                         "encoding": {
                             "type": "string",
-                            "description": "Encoding to use when reading the files. (https://nodejs.org/api/buffer.html#buffer_buffers_and_character_encodings).",
+                            "description": "Encoding to use when reading the files. (https://github.com/ashtuchkin/iconv-lite/wiki/Supported-Encodings).",
                             "default": "utf8",
                             "enum": [
                                 "utf8",
                                 "ascii",
                                 "ucs2",
                                 "utf16le",
-                                "latin1"
+                                "latin1",
+                                "cp1251"
                             ]
                         }
                     }
@@ -329,6 +332,7 @@
         "test:vscodefree": "mocha --ui tdd out/test/requireMock.js out/test/vscodefree/**/*.test.js"
     },
     "dependencies": {
+        "iconv-lite": "^0.6.2",
         "picomatch": "^2.2.2"
     },
     "devDependencies": {

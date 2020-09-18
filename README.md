@@ -11,6 +11,7 @@ Log file viewer.
 * Automatically follow and unfollow tail based on scroll position
 * Support for large log files (only loads last 64KB)
 * Log highlighting (log4net)
+* A large number of encodings ([iconv-lite](https://github.com/ashtuchkin/iconv-lite))
 
 ## Configuration
 
@@ -29,7 +30,7 @@ Log file viewer.
     * `fileCheckInterval` (default=500): Interval in ms to check for changes in current file.
     * `fileListInterval` (default=2000): Interval in ms to search for new files.
     * `ignorePattern` (default="(node_modules|.git)"): This pattern is matched against each segment in the path. Each directory and the file.
-    * `encoding` (default="utf8"): Encoding to use when reading the files. (https://nodejs.org/api/buffer.html#buffer_buffers_and_character_encodings).
+    * `encoding` (default="utf8"): Encoding to use when reading the files. (https://github.com/ashtuchkin/iconv-lite/wiki/Supported-Encodings).
 
 * `logViewer.windows.allowBackslashAsPathSeparator` (default=true): Allow to use \"\\\" (as well as \"/\") as a path separator on windows. Won't be able to escape certain pattern characters when enabled.
 

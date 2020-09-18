@@ -22,14 +22,15 @@
                 },
                 "encoding": {
                     "type": "string",
-                    "description": "Encoding to use when reading the files. (https://nodejs.org/api/buffer.html#buffer_buffers_and_character_encodings).",
+                    "description": "Encoding to use when reading the files. (https://github.com/ashtuchkin/iconv-lite/wiki/Supported-Encodings).",
                     "default": "utf8",
                     "enum": [
                         "utf8",
                         "ascii",
                         "ucs2",
                         "utf16le",
-                        "latin1"
+                        "latin1",
+                        "cp1251"
                     ]
                 }
             }

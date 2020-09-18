@@ -1,10 +1,11 @@
 import * as vscode from "vscode";
 import * as fs from "fs";
+import * as iconv from "iconv-lite";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 import { fromLogUri } from "./logUri";
 import { ConfigService } from "./config";
-import { StringDecoder } from "string_decoder";
 import { getInstace } from "../common/container";
+
 
 let TheBuffer: Buffer | undefined;
 
@@ -17,7 +18,7 @@ function getChunkSize(configSvc: ConfigService) {
 }
 
 async function lastChunk(
-    file: string, decoder: StringDecoder, offset: number | undefined, configSvc: ConfigService
+    file: string, decoder: iconv.DecoderStream, offset: number | undefined, configSvc: ConfigService
 ): Promise<string> {
 
     const chunkSize = getChunkSize(configSvc);
@@ -54,8 +55,8 @@ async function lastChunk(
     }
 }
 
-const _decoders: { [encoding: string]: StringDecoder | undefined } = {};
-function getDecoder(encoding: string): StringDecoder {
+const _decoders: { [encoding: string]: iconv.DecoderStream | undefined } = {};
+function getDecoder(encoding: string): iconv.DecoderStream {
     let decoder = _decoders[encoding];
     if (decoder) {
         // clear internal buffer
@@ -63,7 +64,7 @@ function getDecoder(encoding: string): StringDecoder {
         return decoder;
     }
     try {
-        decoder = new StringDecoder(encoding as any);
+        decoder = iconv.getDecoder(encoding as string);
         _decoders[encoding] = decoder;
         return decoder;
     } catch (error) {
@@ -74,7 +75,7 @@ function getDecoder(encoding: string): StringDecoder {
 
 interface WatchStateInternal {
     readonly watcher: IGlobWatcher;
-    readonly decoder: StringDecoder;
+    readonly decoder: iconv.DecoderStream;
     lastFileName: string | undefined;
     offset: number | undefined;
     text: string | undefined;
