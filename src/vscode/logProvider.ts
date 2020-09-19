@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import * as fs from "fs";
-import * as iconv from "iconv-lite";
+import { DecoderStream, getDecoder as getIconvDecoder } from "iconv-lite";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 import { fromLogUri } from "./logUri";
 import { ConfigService } from "./config";
@@ -18,7 +18,7 @@ function getChunkSize(configSvc: ConfigService) {
 }
 
 async function lastChunk(
-    file: string, decoder: iconv.DecoderStream, offset: number | undefined, configSvc: ConfigService
+    file: string, decoder: DecoderStream, offset: number | undefined, configSvc: ConfigService
 ): Promise<string> {
 
     const chunkSize = getChunkSize(configSvc);
@@ -55,8 +55,8 @@ async function lastChunk(
     }
 }
 
-const _decoders: { [encoding: string]: iconv.DecoderStream | undefined } = {};
-function getDecoder(encoding: string): iconv.DecoderStream {
+const _decoders: { [encoding: string]: DecoderStream | undefined } = {};
+function getDecoder(encoding: string): DecoderStream {
     let decoder = _decoders[encoding];
     if (decoder) {
         // clear internal buffer
@@ -64,7 +64,7 @@ function getDecoder(encoding: string): iconv.DecoderStream {
         return decoder;
     }
     try {
-        decoder = iconv.getDecoder(encoding as string);
+        decoder = getIconvDecoder(encoding);
         _decoders[encoding] = decoder;
         return decoder;
     } catch (error) {
@@ -75,7 +75,7 @@ function getDecoder(encoding: string): iconv.DecoderStream {
 
 interface WatchStateInternal {
     readonly watcher: IGlobWatcher;
-    readonly decoder: iconv.DecoderStream;
+    readonly decoder: DecoderStream;
     lastFileName: string | undefined;
     offset: number | undefined;
     text: string | undefined;
