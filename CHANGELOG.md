@@ -1,7 +1,7 @@
 # Change Log
 
-## [0.10.4]
-- implement [iconv-lite](https://github.com/ashtuchkin/iconv-lite) to support more encodings
+## [0.11.0]
+- use [iconv-lite](https://github.com/ashtuchkin/iconv-lite) to support more encodings
 
 ## [0.10.3]
 - implement [#18](https://gitlab.com/berublan/vscode-log-viewer/issues/18) (Follow Tail / Don't Follow Tail icon is confusing)
