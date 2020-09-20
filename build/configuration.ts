@@ -13,7 +13,7 @@ async function readJSON(filepath: string): Promise<unknown> {
 }
 
 async function writeJSON(filepath: string, obj: any): Promise<void> {
-    const text = JSON.stringify(obj, undefined, "\t");
+    const text = JSON.stringify(obj, undefined, "    ");
     await fs.promises.writeFile(filepath, text, { encoding: "utf8" });
 }
 
