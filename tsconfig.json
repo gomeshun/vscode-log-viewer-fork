@@ -3,6 +3,7 @@
         "module": "commonjs",
         "target": "es2018",
         "outDir": "out",
+        "incremental": true,
         "sourceMap": true,
         "strict": true
     },
