@@ -12,6 +12,11 @@ fi
 
 cd /mnt/src/
 
+yarn run clean
 yarn install
+yarn global add vsce
+vsce package
 yarn run build
-yarn run test
+yarn run lint
+
+yarn run test "${1:-""}"

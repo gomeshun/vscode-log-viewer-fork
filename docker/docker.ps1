@@ -27,11 +27,11 @@ $tag = "log-viewer-docker:latest"
 $registry = "registry.gitlab.com/berublan/vscode-log-viewer"
 
 if ($build) {
-    $args = @("build", "-t", $tag, ".")
+    $dockerArgs = @("build", "-t", $tag, ".")
     if ($force) {
-        $args += "--no-cache"
+        $dockerArgs += "--no-cache"
     }
-    docker $args
+    docker $dockerArgs
 }
 
 if ($push) {
