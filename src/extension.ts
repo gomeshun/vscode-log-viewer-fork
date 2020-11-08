@@ -6,7 +6,7 @@ import { checkRgPath } from "./vscode/rgUtil";
 import { setDevEnv, isDevEnv } from "./common/util";
 import * as path from "path";
 import { ConfigService } from "./vscode/config";
-import { OutputChannelLogger } from "./vscode/logger";
+import { registerLogger } from "./vscode/logger";
 import { registerLogProvider } from "./vscode/logProvider";
 import { registerStatusBarItems } from "./vscode/statusBarItems";
 import { registerLogExplorer } from "./vscode/logExplorer";
@@ -29,10 +29,7 @@ export function activate(context: vscode.ExtensionContext): void {
     subs.push(configSvc);
     registerInstance("config", configSvc);
 
-    const logger = new OutputChannelLogger(configSvc);
-    subs.push(logger);
-    registerInstance("logger", logger);
-
+    const logger = registerLogger(subs, configSvc);
     const logProvider = registerLogProvider(subs, configSvc);
     registerStatusBarItems(logProvider, subs, configSvc);
     registerLogExplorer(logProvider, subs, configSvc);

@@ -62,31 +62,35 @@
         "commands": [
             {
                 "command": "logviewer.toggleFollowTail",
-                "title": "Toggle follow tail"
+                "title": "Log Viewer: Toggle follow tail"
             },
             {
                 "command": "logviewer.clearLogView",
-                "title": "Clear log view"
+                "title": "Log Viewer: Clear log view"
             },
             {
                 "command": "logviewer.resetLogView",
-                "title": "Reset log view"
+                "title": "Log Viewer: Reset log view"
             },
             {
                 "command": "logviewer.unwatchAll",
-                "title": "Unwatch all"
+                "title": "Log Viewer: Unwatch all"
             },
             {
                 "command": "logviewer.unwatchLogResource",
-                "title": "Stop watching"
+                "title": "Log Viewer: Stop watching"
             },
             {
                 "command": "logviewer.openCurrentFile",
-                "title": "Open current log file"
+                "title": "Log Viewer: Open current log file"
             },
             {
                 "command": "logviewer.openLastChanged",
-                "title": "Open the last changed watch"
+                "title": "Log Viewer: Open the last changed watch"
+            },
+            {
+                "command": "logviewer.showExtensionLogs",
+                "title": "Log Viewer: Show extension logs"
             }
         ],
         "configuration": {

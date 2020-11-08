@@ -1,5 +1,10 @@
 import { Logger } from "../common/logger";
 import * as vscode from "vscode";
+import { ConfigService } from "./config";
+import { registerInstance } from "../common/container";
+
+const showExtensionLogsCmd = "logviewer.showExtensionLogs";
+
 
 function toStr(x: any): string {
     if (typeof x === "string") {
@@ -9,15 +14,17 @@ function toStr(x: any): string {
     }
 }
 
-export class OutputChannelLogger extends Logger implements vscode.Disposable {
+class OutputChannelLogger extends Logger implements vscode.Disposable {
     private _outputChannel: vscode.OutputChannel | undefined;
-    protected log(level: string, x: unknown): void {
+    private get outputChannel(): vscode.OutputChannel {
         if (!this._outputChannel) {
             this._outputChannel = vscode.window.createOutputChannel("log-viewer");
-            this._outputChannel.show();
         }
+        return this._outputChannel;
+    }
+    protected log(level: string, x: unknown): void {
         const str = level + " " + toStr(x);
-        this._outputChannel.appendLine(str);
+        this.outputChannel.appendLine(str);
     }
 
     public dispose(): void {
@@ -25,4 +32,22 @@ export class OutputChannelLogger extends Logger implements vscode.Disposable {
             this._outputChannel.dispose();
         }
     }
+
+    public show(): void {
+        this.outputChannel.show();
+    }
+}
+
+export function registerLogger(subs: vscode.Disposable[], configSvc: ConfigService): Logger {
+    const logger = new OutputChannelLogger(configSvc);
+    subs.push(logger);
+    registerInstance("logger", logger);
+
+    subs.push(
+        vscode.commands.registerCommand(showExtensionLogsCmd, () => {
+            logger.show();
+        })
+    );
+
+    return logger;
 }
