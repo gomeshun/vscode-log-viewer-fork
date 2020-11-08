@@ -129,16 +129,16 @@ export interface LogExplorerAndTreeView {
 
 export function registerLogExplorer(
     logProvider: LogProvider,
-    context: vscode.ExtensionContext,
+    subs: vscode.Disposable[],
     configSvc: ConfigService
 ): void {
     const logExplorer = new LogExplorer(logProvider, configSvc);
-    context.subscriptions.push(logExplorer);
+    subs.push(logExplorer);
 
     const treeView = vscode.window.createTreeView(LogExplorer.ViewId, {
         treeDataProvider: logExplorer
     });
-    context.subscriptions.push(treeView);
+    subs.push(treeView);
 
     if (global.__logViewer$testing) {
         global.__logViewer$logExplorerAndTreeView = {
@@ -147,7 +147,7 @@ export function registerLogExplorer(
         };
     }
 
-    context.subscriptions.push(
+    subs.push(
         vscode.commands.registerCommand(openLogResourceCmd, async (logUri) => {
             const uri = vscode.Uri.parse(logUri);
             logProvider.reload(uri);
@@ -157,7 +157,7 @@ export function registerLogExplorer(
         })
     );
 
-    context.subscriptions.push(
+    subs.push(
         vscode.commands.registerCommand(unwatchCmd, (x) => {
             let uri: vscode.Uri;
             if (typeof x === "string") {
@@ -172,7 +172,7 @@ export function registerLogExplorer(
         })
     );
 
-    context.subscriptions.push(
+    subs.push(
         vscode.commands.registerCommand(unwatchAllCmd, () => {
             logProvider.unWatchAll();
             logExplorer.reload();

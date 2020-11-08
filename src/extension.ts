@@ -35,7 +35,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
     const logProvider = registerLogProvider(subs, configSvc);
     registerStatusBarItems(logProvider, subs, configSvc);
-    registerLogExplorer(logProvider, context, configSvc);
+    registerLogExplorer(logProvider, subs, configSvc);
 
     if (isDevEnv()) {
         checkRgPath().then(found => {
