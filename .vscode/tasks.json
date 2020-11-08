@@ -4,41 +4,30 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "type": "npm",
             "label": "clean",
-            "type": "shell",
-            "command": "rm",
-            "args": [
-                "-rf",
-                "./out",
-                "./dist"
-            ],
-            "problemMatcher": []
+            "script": "clean",
+            "group": "build",
+            "isBackground": true,
+            "problemMatcher": [],
         },
         {
+            "type": "npm",
+            "label": "watch:webpack",
+            "script": "watch:webpack",
+            "group": "build",
+            "isBackground": true,
+            "problemMatcher": [],
+        },
+        {
+            "type": "npm",
             "label": "watch:tsc",
-            "type": "shell",
-            "command": "tsc",
-            "args": [
-                "-watch",
-                "-p",
-                "./"
-            ],
+            "script": "watch:tsc",
+            "group": "build",
             "isBackground": true,
             "problemMatcher": [
                 "$tsc-watch"
             ]
-        },
-        {
-            "label": "watch:webpack",
-            "type": "shell",
-            "command": "webpack",
-            "args": [
-                "--mode",
-                "none",
-                "--watch",
-            ],
-            "isBackground": true,
-            "problemMatcher": [],
         },
         {
             "label": "watch",
@@ -50,7 +39,7 @@
                 "watch:webpack",
                 "watch:tsc"
             ],
-            "problemMatcher": [],
-        }
+            "problemMatcher": []
+        },
     ]
 }

@@ -303,6 +303,8 @@
     "scripts": {
         "clean": "rm -rf dist/ out/",
         "vscode:prepublish": "rm -rf dist/ && webpack --mode production",
+        "watch:tsc": "tsc --project . --watch",
+        "watch:webpack": "webpack --mode none --watch",
         "build": "tsc --project . && webpack --mode none",
         "lint": "eslint . --ext .js,.ts",
         "test": "node ./out/test/runTest.js",
