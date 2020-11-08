@@ -1,5 +1,9 @@
 # Change Log
 
+## [0.11.1]
+- do not stop all watches when config changes, now only changed or removed watches are stopped
+- add more extension logs, and command to show them
+
 ## [0.11.0]
 - use [iconv-lite](https://github.com/ashtuchkin/iconv-lite) to support more encodings
 
