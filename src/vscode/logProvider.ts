@@ -2,10 +2,12 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import { DecoderStream, getDecoder as getIconvDecoder } from "iconv-lite";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
-import { fromLogUri } from "./logUri";
+import { fromLogUri, toLogUri } from "./logUri";
 import { ConfigService } from "./config";
 import { getInstace } from "../common/container";
 import { Logger } from "../common/logger";
+import { WatchEntry } from "../common/config";
+import { assertNever } from "../common/util";
 
 
 let TheBuffer: Buffer | undefined;
@@ -94,12 +96,20 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
 
     private readonly _onContentProviderDidChange = new vscode.EventEmitter<vscode.Uri>();
     private readonly _onChange = new vscode.EventEmitter<WatchState>();
+    private readonly _subs: vscode.Disposable[] = [
+        this._onContentProviderDidChange,
+        this._onChange,
+    ];
     private readonly _watchedUris: Map<string, WatchStateInternal> = new Map<string, WatchStateInternal>();
 
     constructor(
         private readonly configSvc: ConfigService,
         private readonly logger: Logger,
-    ) { }
+    ) {
+        this._subs.push(configSvc.onChange(() => {
+            this.checkForOrphanWatches();
+        }))
+    }
 
     public has(uri: vscode.Uri): boolean {
         return this._watchedUris.has(uri.toString());
@@ -261,9 +271,43 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         this._watchedUris.clear();
     }
 
+    private checkForOrphanWatches() {
+        // remove watches whose config has been changed or removed
+        const newWatchUriStrs = new Set<string>();
+        function collectWatches(ws: readonly WatchEntry[]) {
+            for (const w of ws) {
+
+                switch (w.kind) {
+                    case "watch": {
+                        const uri = toLogUri(w);
+                        newWatchUriStrs.add(uri.toString())
+                        break;
+                    }
+                    case "group": {
+                        collectWatches(w.watches);
+                        break;
+                    }
+                    default:
+                        assertNever(w);
+                }
+            }
+        }
+        collectWatches(this.configSvc.getWatches());
+
+        for (const [uriStr, state] of this._watchedUris.entries()) {
+            if (!newWatchUriStrs.has(uriStr)) {
+                this.logUnwatch(uriStr);
+                state.watcher.dispose();
+                this._watchedUris.delete(uriStr);
+            }
+        }
+    }
+
     public dispose(): void {
         this.unWatchAll();
-        this._onContentProviderDidChange.dispose();
+        for (const sub of this._subs) {
+            sub.dispose();
+        }
     }
 }
 

@@ -66,7 +66,6 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         this.disposable = vscode.Disposable.from(
             this._onDidChange,
             configSvc.onChange(() => {
-                this.logProvider.unWatchAll(); // ???
                 this._onDidChange.fire(undefined);
             })
         );
