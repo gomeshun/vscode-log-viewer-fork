@@ -1,6 +1,11 @@
+import type { Event } from "./vscodeTypes";
+
 export enum LogLevel {
-    debug = 0,
-    error = 1
+    trace = 0,
+    debug = 1,
+    info = 2,
+    warn = 3,
+    error = 4,
 }
 
 export interface WatchGroup {
@@ -45,6 +50,8 @@ export interface IConfigService {
     get<K extends keyof ConfigTypeMap>(key: K): ConfigTypeMap[K] | undefined;
     getWatches(): WatchEntry[];
     getEffectiveWatchOptions(watchId: number): WatchOptions;
+
+    onChange: Event<void>;
 }
 
 export const DefaulOptions: Readonly<WatchOptions> = Object.freeze({

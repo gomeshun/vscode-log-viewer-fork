@@ -1,6 +1,7 @@
 import { performance } from "perf_hooks";
 import { LogLevel, IConfigService } from "./config";
 import { isDevEnv } from "./util";
+import { Disposable } from "./vscodeTypes";
 
 function getLogLevel(config: IConfigService): LogLevel {
     const logLevelKey = config.get("logLevel");
@@ -17,18 +18,25 @@ function getLogLevel(config: IConfigService): LogLevel {
     }
 }
 
-export abstract class Logger {
+export abstract class Logger implements Disposable {
+
+    private readonly disposable: Disposable;
+
     constructor(config: IConfigService) {
         this.logLevel = getLogLevel(config);
+        this.disposable = config.onChange(() => {
+            this.logLevel = getLogLevel(config);
+        })
     }
-    private readonly logLevel: LogLevel;
+    private logLevel: LogLevel;
     private readonly _times: { [label: string]: number } = {};
     protected abstract log(level: string, x: unknown): void;
-    public error(x: unknown): void {
-        if (this.logLevel > LogLevel.error) {
+
+    public trace(x: unknown): void {
+        if (this.logLevel > LogLevel.trace) {
             return;
         }
-        this.log("[ERROR]", x);
+        this.log("[TRACE]", x);
     }
 
     public debug(x: unknown): void {
@@ -38,14 +46,35 @@ export abstract class Logger {
         this.log("[DEBUG]", x);
     }
 
+    public info(x: unknown): void {
+        if (this.logLevel > LogLevel.info) {
+            return;
+        }
+        this.log("[INFO]", x);
+    }
+
+    public warn(x: unknown): void {
+        if (this.logLevel > LogLevel.warn) {
+            return;
+        }
+        this.log("[WARN]", x);
+    }
+
+    public error(x: unknown): void {
+        if (this.logLevel > LogLevel.error) {
+            return;
+        }
+        this.log("[ERROR]", x);
+    }
+
     public timeStart(label: string): void {
-        if (this.logLevel > LogLevel.debug) {
+        if (this.logLevel > LogLevel.trace) {
             return;
         }
         this._times[label] = performance.now();
     }
     public timeEnd(label: string): void {
-        if (this.logLevel > LogLevel.debug) {
+        if (this.logLevel > LogLevel.trace) {
             return;
         }
         const t0 = this._times[label];
@@ -53,7 +82,11 @@ export abstract class Logger {
             const t1 = performance.now();
             delete this._times[label];
             const ms = (t1 - t0).toFixed(2);
-            this.debug(`${label} ${ms} ms`);
+            this.trace(`${label} ${ms} ms`);
         }
+    }
+
+    public dispose(): void {
+        this.disposable.dispose();
     }
 }

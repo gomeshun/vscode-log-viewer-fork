@@ -30,6 +30,13 @@ export function testsInit(): void {
         },
         getWatches() {
             return [];
+        },
+        onChange() {
+            // TODO impl this for tests?
+            return {
+                dispose() {
+                }
+            }
         }
     });
 }
