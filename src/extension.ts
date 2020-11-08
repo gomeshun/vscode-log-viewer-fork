@@ -30,7 +30,7 @@ export function activate(context: vscode.ExtensionContext): void {
     registerInstance("config", configSvc);
 
     const logger = registerLogger(subs, configSvc);
-    const logProvider = registerLogProvider(subs, configSvc);
+    const logProvider = registerLogProvider(subs, configSvc, logger);
     registerStatusBarItems(logProvider, subs, configSvc);
     registerLogExplorer(logProvider, subs, configSvc);
 

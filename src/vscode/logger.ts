@@ -5,12 +5,19 @@ import { registerInstance } from "../common/container";
 
 const showExtensionLogsCmd = "logviewer.showExtensionLogs";
 
+function toStr(x: unknown | (() => unknown)): string {
+    function inner(x: unknown): string {
+        if (typeof x === "string") {
+            return x;
+        } else {
+            return JSON.stringify(x, undefined, "\t");
+        }
+    }
 
-function toStr(x: any): string {
-    if (typeof x === "string") {
-        return x;
+    if (typeof x === "function" && x.length === 0) {
+        return toStr(x());
     } else {
-        return JSON.stringify(x, undefined, "\t");
+        return inner(x);
     }
 }
 

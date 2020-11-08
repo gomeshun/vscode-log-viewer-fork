@@ -18,6 +18,8 @@ function getLogLevel(config: IConfigService): LogLevel {
     }
 }
 
+type LogParam = unknown | (() => unknown);
+
 export abstract class Logger implements Disposable {
 
     private readonly disposable: Disposable;
@@ -30,37 +32,37 @@ export abstract class Logger implements Disposable {
     }
     private logLevel: LogLevel;
     private readonly _times: { [label: string]: number } = {};
-    protected abstract log(level: string, x: unknown): void;
+    protected abstract log(level: string, x: LogParam): void;
 
-    public trace(x: unknown): void {
+    public trace(x: LogParam): void {
         if (this.logLevel > LogLevel.trace) {
             return;
         }
         this.log("[TRACE]", x);
     }
 
-    public debug(x: unknown): void {
+    public debug(x: LogParam): void {
         if (this.logLevel > LogLevel.debug) {
             return;
         }
         this.log("[DEBUG]", x);
     }
 
-    public info(x: unknown): void {
+    public info(x: LogParam): void {
         if (this.logLevel > LogLevel.info) {
             return;
         }
         this.log("[INFO]", x);
     }
 
-    public warn(x: unknown): void {
+    public warn(x: LogParam): void {
         if (this.logLevel > LogLevel.warn) {
             return;
         }
         this.log("[WARN]", x);
     }
 
-    public error(x: unknown): void {
+    public error(x: LogParam): void {
         if (this.logLevel > LogLevel.error) {
             return;
         }

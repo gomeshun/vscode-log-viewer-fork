@@ -271,7 +271,10 @@
                 "logViewer.logLevel": {
                     "description": "Logging level.",
                     "enum": [
+                        "trace",
                         "debug",
+                        "info",
+                        "warn",
                         "error"
                     ],
                     "default": "error"

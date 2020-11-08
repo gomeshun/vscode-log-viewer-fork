@@ -5,6 +5,7 @@ import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./g
 import { fromLogUri } from "./logUri";
 import { ConfigService } from "./config";
 import { getInstace } from "../common/container";
+import { Logger } from "../common/logger";
 
 
 let TheBuffer: Buffer | undefined;
@@ -95,8 +96,10 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     private readonly _onChange = new vscode.EventEmitter<WatchState>();
     private readonly _watchedUris: Map<string, WatchStateInternal> = new Map<string, WatchStateInternal>();
 
-    constructor(private readonly configSvc: ConfigService) {
-    }
+    constructor(
+        private readonly configSvc: ConfigService,
+        private readonly logger: Logger,
+    ) { }
 
     public has(uri: vscode.Uri): boolean {
         return this._watchedUris.has(uri.toString());
@@ -158,6 +161,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         });
         this._watchedUris.set(uriStr, newState);
 
+        this.logger.info(`Starting watch: "${w.title ?? w.pattern}"`);
         await newState.watcher.startWatch();
         // without this provideTextDocumentContent doesn't get text the first time
         await this.checkChange(uri, newState, newState.watcher.LastFile());
@@ -195,6 +199,14 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         this._onContentProviderDidChange.fire(uri);
 
         if (didChange) {
+            this.logger.debug(() => {
+                const w = fromLogUri(uri);
+                let msg = `Change for "${w.title ?? w.pattern}"`;
+                if (filename) {
+                    msg += ` on ${filename}`
+                }
+                return msg;
+            });
             this._onChange.fire({
                 uri: uri,
                 lastChangedOn: state.lastChangedOn,
@@ -221,17 +233,29 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         }
     }
 
+    private logUnwatch(uri: vscode.Uri | string) {
+        this.logger.info(() => {
+            if (typeof uri === "string") {
+                uri = vscode.Uri.parse(uri);
+            }
+            const w = fromLogUri(uri);
+            return `Stopping watch: "${w.title ?? w.pattern}"`;
+        });
+    }
+
     public unWatch(uri: vscode.Uri): void {
         const uriStr = uri.toString();
         const state = this._watchedUris.get(uriStr);
         if (state) {
+            this.logUnwatch(uri);
             state.watcher.dispose();
             this._watchedUris.delete(uriStr);
         }
     }
 
     public unWatchAll(): void {
-        for (const state of this._watchedUris.values()) {
+        for (const [uriStr, state] of this._watchedUris.entries()) {
+            this.logUnwatch(uriStr);
             state.watcher.dispose();
         }
         this._watchedUris.clear();
@@ -243,9 +267,9 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     }
 }
 
-export function registerLogProvider(subs: vscode.Disposable[], configSvc: ConfigService): LogProvider {
+export function registerLogProvider(subs: vscode.Disposable[], configSvc: ConfigService, logger: Logger): LogProvider {
 
-    const logProvider = new LogProvider(configSvc);
+    const logProvider = new LogProvider(configSvc, logger);
 
     subs.push(logProvider);
     subs.push(
