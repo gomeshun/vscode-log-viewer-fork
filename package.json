@@ -280,32 +280,7 @@
                     "default": "error"
                 }
             }
-        },
-        "languages": [
-            {
-                "id": "log-viewer",
-                "aliases": [
-                    "Log file"
-                ],
-                "extensions": [
-                    ".log-viewer"
-                ],
-                "mimetypes": [
-                    "log",
-                    "text/log",
-                    "text/x-log",
-                    "text/x-code-output",
-                    "x-code-output"
-                ]
-            }
-        ],
-        "grammars": [
-            {
-                "language": "log-viewer",
-                "scopeName": "text.log.log-viewer",
-                "path": "./syntaxes/log-syntax.json"
-            }
-        ]
+        }
     },
     "scripts": {
         "clean": "rm -rf dist/ out/",

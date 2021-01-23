@@ -20,8 +20,8 @@ export function toLogUri(w: WatchForUri): vscode.Uri {
             tabTitle = tabTitle + ext;
         }
     } else {
-        // with .log-viewer it will pick our log highlighting
-        tabTitle = tabTitle + ".log-viewer";
+        //use highlighting for "*.log" if we cannot deduce extension from pattern
+        tabTitle = tabTitle + ".log";
     }
 
     //"logviewer" will become the authority part

@@ -39,9 +39,9 @@ suite("logUri", () => {
 
         const testCases: Array<{ input: string; expected: string }> = [
             { input: "/foo/bar/**/*.log", expected: ".log" },
-            { input: "/foo/bar{1,3}/**/*.log*", expected: ".log-viewer" },
-            { input: "/foo/bar/**/*asd*txt", expected: ".log-viewer" },
-            { input: "/foo/bar/**/*asd*txt.", expected: ".log-viewer" },
+            { input: "/foo/bar{1,3}/**/*.log*", expected: ".log" },
+            { input: "/foo/bar/**/*asd*txt", expected: ".log" },
+            { input: "/foo/bar/**/*asd*txt.", expected: ".log" },
             { input: "/foo/(bar|baz)/**/*asd*.txt", expected: ".txt" },
             { input: "/foo/bar/**/*a[a]sd*.xml", expected: ".xml" },
         ];

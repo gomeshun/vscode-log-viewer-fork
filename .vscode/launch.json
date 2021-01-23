@@ -8,7 +8,7 @@
             "request": "launch",
             "runtimeExecutable": "${execPath}",
             "args": [
-                "--disable-extensions",
+                //"--disable-extensions",
                 "--extensionDevelopmentPath=${workspaceRoot}",
                 "/home/berni/Documentos/src/test/demo-logs",
                 //"/home/berni/Documentos/src/test/sample-logs",
