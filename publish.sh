@@ -33,4 +33,4 @@ else
 fi
 
 vsce publish --packagePath "$ext" --pat "$VS_MARKETPLACE_ACCESS_TOKEN"
-ovsx publish --packagePath "$ext" --pat "$OPEN_VSX_ACCESS_TOKEN"
+ovsx publish "$ext" --pat "$OPEN_VSX_ACCESS_TOKEN"
