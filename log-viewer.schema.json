@@ -112,10 +112,21 @@
         "logViewer.logLevel": {
             "description": "Logging level.",
             "enum": [
+                "trace",
                 "debug",
+                "info",
+                "warn",
                 "error"
             ],
             "default": "error"
+        },
+        "logViewer.followTailMode": {
+            "description": "Follow tail behaviour.\n `auto` to start following tail when the end of the log is scrolled into the viewport, and stop following tail when it's scrolled out of the viewport.\n `manual` to only start and stop following tail explicitly.",
+            "enum": [
+                "auto",
+                "manual"
+            ],
+            "default": "auto"
         }
     }
 }

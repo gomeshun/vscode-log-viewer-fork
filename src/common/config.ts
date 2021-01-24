@@ -40,6 +40,7 @@ export interface ConfigTypeMap {
     "showStatusBarItemOnChange": boolean;
     "chunkSizeKb": number;
     "logLevel": keyof typeof LogLevel;
+    "followTailMode": "auto" | "manual"
 }
 
 interface WindowsConfig {

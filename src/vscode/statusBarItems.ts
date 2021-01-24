@@ -55,7 +55,7 @@ function shouldHandle(editor: vscode.TextEditor | undefined): editor is vscode.T
 class FollowTailStatusBarComponent implements StatusBarComponent {
     private followTailState = new WeakMap<vscode.TextEditor, boolean>();
     private readonly item: vscode.StatusBarItem;
-    constructor(subs: vscode.Disposable[]) {
+    constructor(subs: vscode.Disposable[], private readonly configSvc: ConfigService) {
         this.item = simpleStatusBarComponent(subs, {
             text: "",
             command: {
@@ -117,6 +117,9 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
             return;
         }
         if (!e.visibleRanges.length) {
+            return;
+        }
+        if (this.configSvc.get("followTailMode") === "manual") {
             return;
         }
         const lastLine = e.visibleRanges[e.visibleRanges.length - 1].end.line;
@@ -267,7 +270,7 @@ export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Di
 
     //follow tail
 
-    const followTailComponent = new FollowTailStatusBarComponent(subs);
+    const followTailComponent = new FollowTailStatusBarComponent(subs, configSvc);
 
     //reset
 
