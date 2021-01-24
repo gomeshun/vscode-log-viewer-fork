@@ -1,5 +1,9 @@
 # Change Log
 
+## [0.12]
+- remove log syntax highlighting from extension because vscode already has one and it interferes with [Log File Highlighter](https://github.com/emilast/vscode-logfile-highlighter)
+- add `logViewer.followTailMode` to be able to disable automatic follow tail behaviour
+
 ## [0.11.1]
 - do not stop all watches when config changes, now only changed or removed watches are stopped
 - add more extension logs, and command to show them
