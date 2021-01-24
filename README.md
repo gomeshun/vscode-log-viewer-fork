@@ -40,6 +40,12 @@ Log file viewer.
 
 * `logViewer.logLevel` (default="error"): Logging level.
 
+* `logViewer.followTailMode` ("auto" or "manual, default="auto"): Follow tail behaviour.
+
+  `auto` to start following tail when the end of the log is scrolled into the viewport, and stop following tail when it's scrolled out of the viewport.
+
+  `manual` to only start and stop following tail explicitly.
+
 
 ## Example
 ```json
