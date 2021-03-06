@@ -1,6 +1,5 @@
 import assert = require("assert");
 import * as path from "path";
-import { delay } from "../../src/common/util";
 import { lsRec } from "../../src/common/fsUtil";
 import { myWalkerFun, getNodeModulesDir, testsInit } from "./testUtil";
 import { FsWalkerSubscription } from "../../src/common/fsWalker";
@@ -8,15 +7,20 @@ import { FsWalkerSubscription } from "../../src/common/fsWalker";
 testsInit();
 
 async function assertTerminates<T>(promise: Promise<T>, timeout?: number, message?: string): Promise<T> {
-    let completed = false;
-    promise
-        .then(() => completed = true)
-        .catch(e => {
-            assert.fail(e)
-        });
-    const res = await Promise.race([promise, delay(timeout || 10)]);
-    assert(completed, message || "didn't complete in time");
-    return res as T;
+    return new Promise<T>((res, rej) => {
+        const timeoutHandle = setTimeout(() => {
+            rej(message ?? "didn't complete in time")
+        }, timeout ?? 10);
+        promise
+            .then((x) => {
+                clearTimeout(timeoutHandle);
+                res(x)
+            })
+            .catch(e => {
+                clearTimeout(timeoutHandle);
+                rej(e);
+            });
+    });
 }
 
 suite("lsPattern", () => {
