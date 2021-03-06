@@ -94,7 +94,7 @@
             }
         ],
         "configuration": {
-            "title": "Log Viewer Configuration",
+            "title": "Log Viewer",
             "type": "object",
             "properties": {
                 "logViewer.watch": {
@@ -211,6 +211,23 @@
                                                     },
                                                     "required": [
                                                         "pattern"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "description": "A group of watches.",
+                                                    "properties": {
+                                                        "groupName": {
+                                                            "description": "Name of the group.",
+                                                            "type": "string"
+                                                        },
+                                                        "watches": {
+                                                            "type": "array"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "groupName",
+                                                        "watches"
                                                     ]
                                                 }
                                             ]

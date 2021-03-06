@@ -38,6 +38,18 @@ function isObj(x: unknown): x is Obj {
     return x != null && typeof x === "object";
 }
 
+const MaxRecursion = 1;
+
+type DepthByRef = Readonly<Record<string, number>>;
+function increaseRefDepth(depthByRef: DepthByRef, ref: string): DepthByRef {
+    const res = { ...depthByRef };
+    res[ref] ??= 0;
+    res[ref]++;
+    return res;
+}
+
+
+
 class Schema {
     constructor(private readonly schema: Obj) {
     }
@@ -52,59 +64,61 @@ class Schema {
         return clone(dest);
     }
 
-    public resolve(type: unknown) {
-        const MaxRecursion = 1;
-        const iter = (obj: unknown, refsDepths: Record<string, number>): boolean => {
-            if (!isObj(obj)) {
-                return true;
+    private resolveArray(items: readonly unknown[], depthByRef: DepthByRef): unknown[] {
+        const resolvedItems: unknown[] = [];
+        for (const item of items) {
+            const resolvedItem = this.resolveUnkown(item, depthByRef);
+            if (resolvedItem !== null) {
+                resolvedItems.push(resolvedItem)
             }
+        }
+        return resolvedItems;
+    }
 
-            if ("$ref" in obj) {
-                const ref = obj.$ref as string;
-                const refDepth = refsDepths[ref] || 0;
-                if (refDepth > MaxRecursion) {
-                    return false;
-                }
-                const def = this.getRef(ref);
-                delete obj.$ref;
-
-                const newObj = Object.assign({}, def, obj);
-                Object.assign(obj, newObj);
-                const newRefDefs = Object.assign({}, refsDepths);
-                newRefDefs[ref] = refDepth + 1;
-                return iter(obj, newRefDefs);
-            } else {
-                let resolved = true;
-                for (const k of Object.keys(obj)) {
-                    const prop = obj[k];
-                    if (Array.isArray(prop)) {
-                        const newVals: any[] = [];
-                        obj[k] = newVals;
-                        for (const x of prop) {
-                            if (iter(x, refsDepths)) {
-                                newVals.push(x);
-                            } else {
-                                console.log(`Dropping ${JSON.stringify(x)}`);
-                            }
-                        }
-                    } else if (isObj(prop)) {
-                        if (!iter(prop, refsDepths)) {
-                            resolved = false;
-                        }
-                    }
-                }
-                return resolved;
+    private resolveObj(obj: Readonly<Obj>, depthByRef: DepthByRef): Obj | null {
+        if ("$ref" in obj) {
+            const { $ref, ...rest } = obj as { $ref: string } & Obj;
+            const refDepth = depthByRef[$ref] ?? 0;
+            if (refDepth > MaxRecursion) {
+                return null;
             }
-        };
+            const def = {
+                ...rest,
+                ...this.getRef($ref)
+            };
+            return this.resolveObj(def, increaseRefDepth(depthByRef, $ref));
+        } else {
+            const resolvedObj: Obj = {};
+            for (const k of Object.keys(obj)) {
+                const resolvedProp = this.resolveUnkown(obj[k], depthByRef);
+                if (resolvedProp !== null) {
+                    resolvedObj[k] = resolvedProp;
+                }
+            }
+            return resolvedObj;
+        }
+    }
 
-        iter(type, {});
+    private resolveUnkown(type: unknown, depthByRef: DepthByRef): unknown | null {
+        if (Array.isArray(type)) {
+            return this.resolveArray(type, depthByRef);
+        } else if (isObj(type)) {
+            return this.resolveObj(type, depthByRef);
+        } else {
+            return type;
+        }
+
+    }
+
+    public resolve(type: unknown): unknown {
+        return this.resolveUnkown(type, {});
     }
     public toConfig() {
         const config = clone(this.schema);
-        this.resolve(config.properties);
-        delete config.definitions;
-        delete config.$schema;
-        return config;
+        const res = this.resolve(config) as Obj;
+        delete res.definitions;
+        delete res.$schema;
+        return res;
     }
 }
 
