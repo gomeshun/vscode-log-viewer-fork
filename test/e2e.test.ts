@@ -1,4 +1,4 @@
-import * as assert from "assert";
+import assert = require("assert");
 import * as vscode from "vscode";
 import { delay } from "../src/common/util";
 import * as fs from "fs";

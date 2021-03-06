@@ -4,7 +4,7 @@ import { lsPattern, lsRec } from "../../src/common/fsUtil";
 import { toPathMatcher } from "../../src/common/mmUtil";
 import { rgInfos } from "../../src/common/rgUtil";
 import { performance } from "perf_hooks";
-import * as picomatch from "picomatch";
+import picomatch = require("picomatch");
 import * as os from "os";
 
 async function bench(fn: (() => Promise<void>)) {

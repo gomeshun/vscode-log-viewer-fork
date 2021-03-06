@@ -1,7 +1,7 @@
 // tslint:disable: no-console
 import * as path from "path";
 import * as fs from "fs";
-import * as assert from "assert";
+import assert = require("assert");
 
 type Obj = Record<string, unknown>;
 

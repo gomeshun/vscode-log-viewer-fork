@@ -1,5 +1,5 @@
 import * as path from "path";
-import * as picomatch from "picomatch";
+import picomatch = require("picomatch");
 import * as picomatchTypes from "picomatch_types";
 import {
     BeforeGlobstarParts, FixedPattern, fixPathSeparators,

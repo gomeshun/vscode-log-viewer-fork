@@ -1,6 +1,6 @@
 import * as path from "path";
-import * as Mocha from "mocha";
-import * as fg from "fast-glob";
+import Mocha = require("mocha");
+import fg = require("fast-glob");
 import { withVscode } from "./requireMock";
 withVscode();
 

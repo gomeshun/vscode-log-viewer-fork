@@ -1,7 +1,10 @@
 {
     "compilerOptions": {
-        "module": "commonjs",
         "target": "es2018",
+        "module": "commonjs",
+        "types": [],
+        "isolatedModules": true,
+        "esModuleInterop": true,
         "outDir": "out",
         "incremental": true,
         "sourceMap": true,

@@ -1,4 +1,4 @@
-import * as assert from "assert";
+import assert = require("assert");
 import * as path from "path";
 import { delay } from "../../src/common/util";
 import { lsRec } from "../../src/common/fsUtil";

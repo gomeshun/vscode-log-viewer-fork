@@ -1,4 +1,4 @@
-import * as assert from "assert";
+import assert = require("assert");
 import * as logUri from "../src/vscode/logUri";
 import { checkRgPath } from "../src/vscode/rgUtil";
 import * as path from "path";
