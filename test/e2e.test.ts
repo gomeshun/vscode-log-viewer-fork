@@ -1,21 +1,8 @@
 import assert = require("assert");
 import * as vscode from "vscode";
 import { delay } from "../src/common/util";
-import * as fs from "fs";
+import { promises as fs, PathLike } from "fs";
 import * as path from "path";
-import * as util from "util";
-
-const exists = util.promisify(fs.exists);
-const mkdir = util.promisify(fs.mkdir);
-const unlink = util.promisify(fs.unlink);
-const rmdir = util.promisify(fs.rmdir);
-const stat = util.promisify(fs.stat);
-const readdir = util.promisify(fs.readdir);
-const appendFile = util.promisify(fs.appendFile);
-
-function assertTruthy(x: any): asserts x {
-    assert(x);
-}
 
 function randomString() {
     return Math.random().toString(36).substr(2);
@@ -32,7 +19,7 @@ async function createSomeFilesAndDirectories(rootDir: string): Promise<FilesAndD
         // folders
         for (let i = 0; i < num; i++) {
             const subDir = path.join(dir, randomString());
-            await mkdir(subDir);
+            await fs.mkdir(subDir);
             accDirs.push(subDir);
             void step(subDir, num - 1, accDirs, accFiles);
         }
@@ -50,15 +37,25 @@ async function createSomeFilesAndDirectories(rootDir: string): Promise<FilesAndD
     };
 }
 
+async function exists(p: PathLike) {
+    try {
+        await fs.stat(p);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+
 async function deleteContents(dir: string): Promise<void> {
-    for (const name of await readdir(dir)) {
+    for (const name of await fs.readdir(dir)) {
         const x = path.join(dir, name);
-        const s = await stat(x);
+        const s = await fs.stat(x);
         if (s.isDirectory()) {
             await deleteContents(x);
-            await rmdir(x);
+            await fs.rmdir(x);
         } else {
-            await unlink(x);
+            await fs.unlink(x);
         }
     }
 }
@@ -67,34 +64,34 @@ async function deleteContents(dir: string): Promise<void> {
 suite("E2E", () => {
     test("Smoke test", async function () {
         const workspaceRoot = vscode.workspace.workspaceFolders?.[0];
-        assertTruthy(workspaceRoot);
+        assert(workspaceRoot);
         const logDir = path.resolve(workspaceRoot.uri.fsPath, "log");
         if (await exists(logDir)) {
             await deleteContents(logDir);
         } else {
-            await mkdir(logDir);
+            await fs.mkdir(logDir);
         }
 
         // makes logExplorer set __logViewer$logExplorerAndTreeView
         global.__logViewer$testing = true;
 
         const extension = vscode.extensions.getExtension("berublan.vscode-log-viewer");
-        assertTruthy(extension);
+        assert(extension);
         await extension.activate();
 
         const { logExplorer, treeView } = global.__logViewer$logExplorerAndTreeView;
 
         const first = logExplorer.getChildren()?.[0];
-        assertTruthy(first);
+        assert(first);
         await treeView.reveal(first, { select: true, expand: true });
 
         const command = logExplorer.getTreeItem(first).command;
-        assertTruthy(command);
+        assert(command);
         await vscode.commands.executeCommand(command.command, command.arguments);
 
         const textEditor = vscode.window.activeTextEditor;
-        assertTruthy(textEditor);
-        assert.equal(textEditor.document.getText(), "no matching file found");
+        assert(textEditor);
+        assert.strictEqual(textEditor.document.getText(), "no matching file found");
 
         const filesAndDirs = await createSomeFilesAndDirectories(logDir);
 
@@ -110,7 +107,7 @@ suite("E2E", () => {
         for (let i = 0; i < 10; i++) {
             const someFile = filesAndDirs.files[Math.floor(Math.random() * filesAndDirs.files.length)];
             const lastAppended = randomString() + "\n";
-            await appendFile(someFile, lastAppended);
+            await fs.appendFile(someFile, lastAppended);
             await delay(waitIntervalMs);
             const documentText = textEditor.document.getText();
             assert(documentText.endsWith(lastAppended), `"${documentText}" didn't end with "${lastAppended}"`);
@@ -119,6 +116,6 @@ suite("E2E", () => {
         await deleteContents(logDir);
         await delay(waitIntervalMs);
 
-        assert.equal(textEditor.document.getText(), "no matching file found");
+        assert.strictEqual(textEditor.document.getText(), "no matching file found");
     });
 });
