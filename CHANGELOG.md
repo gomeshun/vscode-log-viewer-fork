@@ -1,5 +1,8 @@
 # Change Log
 
+## [0.12.2]
+- allow arbitrarily nested watch groups, without validation and intellisense past the first level
+
 ## [0.12.1]
 - remove log syntax highlighting from extension because vscode already has one and it interferes with [Log File Highlighter](https://github.com/emilast/vscode-logfile-highlighter)
 - add `logViewer.followTailMode` to be able to disable automatic follow tail behaviour
