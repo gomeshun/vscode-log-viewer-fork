@@ -52,11 +52,11 @@ suite("vscodeUtil", () => {
 
         for (const testCase of testCases) {
             const actualWorkspaceDir = getWorkspaceDir(workspaceFoldersMock, testCase.workspaceName);
-            assert.equal(actualWorkspaceDir, testCase.expectedWorkspaceDir);
+            assert.strictEqual(actualWorkspaceDir, testCase.expectedWorkspaceDir);
         }
     });
 
     test("getWorkspaceDir without workspaces", () => {
-        assert.equal(getWorkspaceDir(undefined, "main"), undefined);
+        assert.strictEqual(getWorkspaceDir(undefined, "main"), undefined);
     });
 });
