@@ -44,21 +44,6 @@ export class Deferred<T> {
     }
 }
 
-// may be usefull to avoid having to mock vscode
-export function optRequire<T>(id: string): T | null {
-    try {
-        // for this to work with webpack it has to be __non_webpack_require__
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        return require(id) as T;
-    } catch (error) {
-        if ((error as { code: string }).code === "MODULE_NOT_FOUND") {
-            return null;
-        } else {
-            throw error;
-        }
-    }
-}
-
 export function getWorkspaceDir(
     // pass as parameter for easier testing
     workspaceFolders: readonly WorkspaceFolder[] | undefined,
