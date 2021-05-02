@@ -1,9 +1,9 @@
 import Module = require("module");
 
-type Obj = Record<string, unknown>
+type Obj = Record<string, unknown>;
 
 const originalRequire = Module.prototype.require;
-Module.prototype.require = function (this: NodeRequireFunction, ...args) {
+Module.prototype.require = function (this: NodeJS.Require, ...args) {
     const name = args[0];
     if (name === "vscode") {
         if (_withVscode) {
@@ -19,13 +19,12 @@ Module.prototype.require = function (this: NodeRequireFunction, ...args) {
     } else {
         return originalRequire.apply(this, args) as Obj;
     }
-};
+} as NodeJS.Require;
 
 let _withVscode = false;
 export function withVscode(): void {
     _withVscode = true;
 }
-
 
 const _proxies: { [name: string]: Obj } = {};
 function getOrAddProxy(name: string, orig: Obj): Obj {
