@@ -20,6 +20,7 @@
                     "C:\\Users\\Bernardo\\Documents\\src\\misc\\egestiona-logs"
                 ]
             },
+            "outFiles": ["${workspaceFolder}/dist/**/*.js"],
             "stopOnEntry": false,
             "sourceMaps": true,
             "preLaunchTask": "watch:webpack"
