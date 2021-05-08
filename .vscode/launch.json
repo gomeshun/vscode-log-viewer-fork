@@ -10,19 +10,19 @@
             "args": [
                 //"--disable-extensions",
                 "--extensionDevelopmentPath=${workspaceRoot}",
-                "/home/berni/Documentos/src/test/demo-logs",
+                "/home/berni/Documentos/src/test/demo-logs"
                 //"/home/berni/Documentos/src/test/sample-logs",
             ],
             "windows": {
                 "args": [
                     "--disable-extensions",
                     "--extensionDevelopmentPath=${workspaceRoot}",
-                    "C:\\Users\\Bernardo\\Documents\\src\\misc\\egestiona-logs",
+                    "C:\\Users\\Bernardo\\Documents\\src\\misc\\egestiona-logs"
                 ]
             },
             "stopOnEntry": false,
             "sourceMaps": true,
-            "preLaunchTask": "watch:webpack",
+            "preLaunchTask": "watch:webpack"
         },
         {
             "name": "Launch Tests",
@@ -37,10 +37,8 @@
             ],
             "stopOnEntry": false,
             "sourceMaps": true,
-            "outFiles": [
-                "${workspaceFolder}/out/test/**/*.js"
-            ],
-            "preLaunchTask": "watch:tsc",
+            "outFiles": ["${workspaceFolder}/out/test/**/*.js"],
+            "preLaunchTask": "watch:tsc"
         },
         {
             "name": "Launch vscodefree Tests",
@@ -58,20 +56,16 @@
             ],
             "stopOnEntry": false,
             "sourceMaps": true,
-            "outFiles": [
-                "${workspaceFolder}/out/test/**/*.js"
-            ],
+            "outFiles": ["${workspaceFolder}/out/test/**/*.js"],
             "preLaunchTask": "watch:tsc",
-            "internalConsoleOptions": "openOnSessionStart",
+            "internalConsoleOptions": "openOnSessionStart"
         },
         {
             "type": "node",
             "request": "launch",
             "name": "Launch build/configuration",
             "program": "${workspaceFolder}/out/build/configuration.js",
-            "outFiles": [
-                "${workspaceFolder}/out/build/**/*.js"
-            ],
+            "outFiles": ["${workspaceFolder}/out/build/**/*.js"]
         }
     ]
 }
