@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { LogWatchProvider, WatchState } from "./logProvider";
 import * as path from "path";
 import { openLogResourceCmd } from "./logExplorer";
-import { fromLogUri } from "./logUri";
+import { fromLogUri, LogViewerSchema } from "./logUri";
 import { ConfigService } from "./config";
 
 const toggleFollowTailCmd = "logviewer.toggleFollowTail";
@@ -50,7 +50,7 @@ function shouldHandle(editor: vscode.TextEditor | undefined): editor is vscode.T
     if (!editor) {
         return false;
     }
-    return editor.document.uri.scheme === "log";
+    return editor.document.uri.scheme === LogViewerSchema;
 }
 
 class FollowTailStatusBarComponent implements StatusBarComponent {
@@ -265,7 +265,7 @@ export function registerStatusBarItems(
                     return;
                 }
                 const logUri = activeEditor.document.uri;
-                if (logUri.scheme !== "log") {
+                if (logUri.scheme !== LogViewerSchema) {
                     return;
                 }
                 const state = logProvider.get(logUri);
@@ -341,7 +341,7 @@ export function registerStatusBarItems(
     subs.push(
         logProvider.onChange(change => {
             const editor = vscode.window.activeTextEditor;
-            // implies shouldHandle == true because change uri should only be a "log://..." uri
+            // implies shouldHandle == true because change uri should only be a "log-viewer://..." uri
             if (editor && editor.document.uri.toString() === change.uri.toString()) {
                 setWatchingInfo(change);
             } else {
