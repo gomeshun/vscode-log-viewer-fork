@@ -72,8 +72,8 @@ class SimpleGlobWatcher implements IGlobWatcher {
     }
 
     public async startWatch(): Promise<void> {
-        void this.fileTick();
         await this.globTick();
+        await this.fileTick();
     }
 
     private fileTick = async () => {
@@ -98,8 +98,11 @@ class SimpleGlobWatcher implements IGlobWatcher {
             }
         }
 
-        // eslint-disable-next-line @typescript-eslint/no-misused-promises
-        this.fileTimer = setTimeout(this.fileTick, this.options.fileCheckInterval);
+        this.fileTimer = setTimeout(
+            // eslint-disable-next-line @typescript-eslint/no-misused-promises
+            this.fileTick,
+            this.options.fileCheckInterval,
+        );
     };
 
     private onError = (err: Error) => {
@@ -152,8 +155,11 @@ class SimpleGlobWatcher implements IGlobWatcher {
             }
         }
 
-        // eslint-disable-next-line @typescript-eslint/no-misused-promises
-        this.globTimer = setTimeout(this.globTick, this.options.fileListInterval);
+        this.globTimer = setTimeout(
+            // eslint-disable-next-line @typescript-eslint/no-misused-promises
+            this.globTick,
+            this.options.fileListInterval,
+        );
     };
 
     public dispose(): void {

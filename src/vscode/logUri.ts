@@ -8,6 +8,8 @@ export interface WatchForUri {
     readonly workspaceName: string | undefined;
 }
 
+export const LogViewerSchema = "log-viewer";
+
 export function toLogUri(w: WatchForUri): vscode.Uri {
     //the only way I found to control the title of the tab is with the path of the uri
     //so if we have a title use it as the path of the uri
@@ -26,7 +28,9 @@ export function toLogUri(w: WatchForUri): vscode.Uri {
 
     //"logviewer" will become the authority part
     const json = JSON.stringify(w);
-    const uriStr = `log://logviewer/${encodeURIComponent(tabTitle)}?${encodeURIComponent(json)}`;
+    const uriStr = `${LogViewerSchema}://logviewer/${encodeURIComponent(tabTitle)}?${encodeURIComponent(
+        json,
+    )}`;
     return vscode.Uri.parse(uriStr);
 }
 

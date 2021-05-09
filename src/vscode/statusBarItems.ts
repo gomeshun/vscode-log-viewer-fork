@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { LogProvider, WatchState } from "./logProvider";
+import { LogWatchProvider, WatchState } from "./logProvider";
 import * as path from "path";
 import { openLogResourceCmd } from "./logExplorer";
 import { fromLogUri } from "./logUri";
@@ -236,7 +236,7 @@ class LastChangedStatusBarItem {
 //icons in https://octicons.github.com/
 
 export function registerStatusBarItems(
-    logProvider: LogProvider,
+    logProvider: LogWatchProvider,
     subs: vscode.Disposable[],
     configSvc: ConfigService,
 ): void {

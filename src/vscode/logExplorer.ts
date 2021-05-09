@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { LogProvider } from "./logProvider";
+import { LogWatchProvider } from "./logProvider";
 import { toLogUri } from "./logUri";
 import { WatchEntry } from "../common/config";
 import { ConfigService } from "./config";
@@ -56,7 +56,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     private readonly _onDidChange: vscode.EventEmitter<undefined>;
 
-    constructor(private readonly logProvider: LogProvider, private readonly configSvc: ConfigService) {
+    constructor(private readonly logProvider: LogWatchProvider, private readonly configSvc: ConfigService) {
         this._onDidChange = new vscode.EventEmitter();
 
         this.disposable = vscode.Disposable.from(
@@ -123,7 +123,7 @@ export interface LogExplorerAndTreeView {
 }
 
 export function registerLogExplorer(
-    logProvider: LogProvider,
+    logProvider: LogWatchProvider,
     subs: vscode.Disposable[],
     configSvc: ConfigService,
 ): void {
@@ -145,7 +145,7 @@ export function registerLogExplorer(
     subs.push(
         vscode.commands.registerCommand(openLogResourceCmd, async logUri => {
             const uri = vscode.Uri.parse(logUri);
-            logProvider.reload(uri);
+            // TODO logProvider.reload(uri);
             const doc = await vscode.workspace.openTextDocument(uri);
             logExplorer.reload();
             await vscode.window.showTextDocument(doc, { preview: false });

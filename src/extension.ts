@@ -7,7 +7,7 @@ import { setDevEnv, isDevEnv } from "./common/util";
 import * as path from "path";
 import { ConfigService } from "./vscode/config";
 import { registerLogger } from "./vscode/logger";
-import { registerLogProvider } from "./vscode/logProvider";
+import { registerLogWatchProvider } from "./vscode/logProvider";
 import { registerStatusBarItems } from "./vscode/statusBarItems";
 import { registerLogExplorer } from "./vscode/logExplorer";
 import { registerInstance } from "./common/container";
@@ -30,7 +30,7 @@ export function activate(context: vscode.ExtensionContext): void {
     registerInstance("config", configSvc);
 
     const logger = registerLogger(subs, configSvc);
-    const logProvider = registerLogProvider(subs, configSvc, logger);
+    const logProvider = registerLogWatchProvider(subs, configSvc, logger);
     registerStatusBarItems(logProvider, subs, configSvc);
     registerLogExplorer(logProvider, subs, configSvc);
 

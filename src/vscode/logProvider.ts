@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import { DecoderStream, getDecoder as getIconvDecoder } from "iconv-lite";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
-import { fromLogUri, toLogUri } from "./logUri";
+import { fromLogUri, LogViewerSchema, toLogUri } from "./logUri";
 import { ConfigService } from "./config";
 import { getInstace } from "../common/container";
 import { Logger } from "../common/logger";
@@ -19,12 +19,14 @@ function getChunkSize(configSvc: ConfigService) {
     return chunkSize * 1024;
 }
 
+const utf8Encoder = new TextEncoder();
+
 async function lastChunk(
     file: string,
-    decoder: DecoderStream,
+    decoder: DecoderStream | undefined,
     offset: number | undefined,
     configSvc: ConfigService,
-): Promise<string> {
+): Promise<Uint8Array> {
     const chunkSize = getChunkSize(configSvc);
     if (
         !TheBuffer ||
@@ -42,7 +44,7 @@ async function lastChunk(
         const stat = await fd.stat();
         const partSize = stat.size - offset;
         if (partSize <= 0) {
-            return "";
+            return new Uint8Array();
         }
         let res;
         if (partSize > chunkSize) {
@@ -53,15 +55,20 @@ async function lastChunk(
             res = await fd.read(TheBuffer, 0, partSize, offset);
         }
         const buff = res.buffer.slice(0, res.bytesRead);
-        const text = decoder.write(buff);
-        return text;
+        if (decoder != null) {
+            const decodeRes = decoder.write(buff);
+            const decodeTrail = decoder.end();
+            return utf8Encoder.encode(decodeTrail ? decodeRes + decodeTrail : decodeRes);
+        } else {
+            return new Uint8Array(buff);
+        }
     } finally {
         await fd.close();
     }
 }
 
 const _decoders: { [encoding: string]: DecoderStream | undefined } = {};
-function getDecoder(encoding: string): DecoderStream {
+function getDecoder(encoding: string): DecoderStream | undefined {
     let decoder = _decoders[encoding];
     if (decoder) {
         // clear internal buffer
@@ -74,30 +81,45 @@ function getDecoder(encoding: string): DecoderStream {
         return decoder;
     } catch (error) {
         getInstace("logger").error(error);
-        return getDecoder("utf8");
+        return;
     }
+}
+
+function uint8ArrayEquals(a: Uint8Array | undefined, b: Uint8Array | undefined): boolean {
+    if (a == null || b == null) {
+        return (a == null) === (b == null);
+    }
+    if (a.length !== b.length) {
+        return false;
+    }
+    for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) {
+            return false;
+        }
+    }
+    return true;
 }
 
 interface WatchStateInternal {
     readonly watcher: IGlobWatcher;
-    readonly decoder: DecoderStream;
+    readonly decoder: DecoderStream | undefined;
     lastFileName: string | undefined;
     offset: number | undefined;
-    text: string | undefined;
+    bytes: Uint8Array | undefined;
+    createdOn: Date;
     lastChangedOn: Date;
 }
 
 export interface WatchState {
     readonly uri: vscode.Uri;
     readonly lastFileName: string | undefined;
-    readonly text: string | undefined;
+    readonly bytes: Uint8Array | undefined;
     readonly lastChangedOn: Date;
 }
 
-export class LogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
-    private readonly _onContentProviderDidChange = new vscode.EventEmitter<vscode.Uri>();
+export class LogWatchProvider implements vscode.Disposable {
     private readonly _onChange = new vscode.EventEmitter<WatchState>();
-    private readonly _subs: vscode.Disposable[] = [this._onContentProviderDidChange, this._onChange];
+    private readonly _subs: vscode.Disposable[] = [this._onChange];
     private readonly _watchedUris: Map<string, WatchStateInternal> = new Map<string, WatchStateInternal>();
 
     constructor(private readonly configSvc: ConfigService, private readonly logger: Logger) {
@@ -122,7 +144,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
             uri: uri,
             lastChangedOn: state.lastChangedOn,
             lastFileName: state.lastFileName,
-            text: state.text,
+            bytes: state.bytes,
         };
     }
 
@@ -143,11 +165,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         }
     }
 
-    public reload(uri: vscode.Uri): void {
-        this._onContentProviderDidChange.fire(uri);
-    }
-
-    private async watchUri(uri: vscode.Uri): Promise<WatchStateInternal> {
+    public async watchUri(uri: vscode.Uri): Promise<WatchStateInternal> {
         const uriStr = uri.toString();
         const foundState = this._watchedUris.get(uriStr);
         if (foundState) {
@@ -157,11 +175,12 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         const options = this.configSvc.getEffectiveWatchOptions(w.id);
         const newState: WatchStateInternal = {
             watcher: new GlobWatcher(options, w),
-            decoder: getDecoder(options.encoding),
+            decoder: options.encoding ? getDecoder(options.encoding) : undefined,
+            createdOn: new Date(),
             lastChangedOn: new Date(),
             lastFileName: undefined,
             offset: undefined,
-            text: undefined,
+            bytes: undefined,
         };
         newState.watcher.onChange(e => {
             void this.checkChange(uri, newState, e.filename);
@@ -170,8 +189,6 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
 
         this.logger.info(`Starting watch: "${w.title ?? w.pattern}"`);
         await newState.watcher.startWatch();
-        // without this provideTextDocumentContent doesn't get text the first time
-        await this.checkChange(uri, newState, newState.watcher.LastFile());
 
         return newState;
     }
@@ -180,7 +197,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         uri: vscode.Uri,
         _state: WatchStateInternal,
         filename: string | undefined,
-    ): Promise<void> {
+    ): Promise<boolean> {
         // otherwise assigning to state below triggers require-atomic-updates eslint rule
         const state = _state;
 
@@ -193,21 +210,18 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         }
 
         // check if content changed
-        let text: string | undefined;
+        let bytes: Uint8Array | undefined;
         if (filename) {
-            text = await lastChunk(filename, state.decoder, state.offset, this.configSvc);
+            bytes = await lastChunk(filename, state.decoder, state.offset, this.configSvc);
         } else {
-            text = undefined;
+            bytes = undefined;
         }
 
-        if (state.text !== text) {
-            state.text = text;
+        if (!uint8ArrayEquals(state.bytes, bytes)) {
+            state.bytes = bytes;
             state.lastChangedOn = new Date();
             didChange = true;
         }
-
-        // should this also fire only if content changed?
-        this._onContentProviderDidChange.fire(uri);
 
         if (didChange) {
             this.logger.debug(() => {
@@ -222,29 +236,15 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
                 uri: uri,
                 lastChangedOn: state.lastChangedOn,
                 lastFileName: state.lastFileName,
-                text: state.text,
+                bytes: state.bytes,
             });
         }
-    }
 
-    get onDidChange(): vscode.Event<vscode.Uri> {
-        return this._onContentProviderDidChange.event;
+        return didChange;
     }
 
     get onChange(): vscode.Event<WatchState> {
         return this._onChange.event;
-    }
-
-    public async provideTextDocumentContent(
-        uri: vscode.Uri,
-        _token: vscode.CancellationToken,
-    ): Promise<string> {
-        const state = await this.watchUri(uri);
-        if (typeof state.text !== "undefined") {
-            return state.text || "\n"; // with empty string vscode keeps the previous text
-        } else {
-            return "no matching file found";
-        }
     }
 
     private logUnwatch(uri: vscode.Uri | string) {
@@ -314,19 +314,102 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     }
 }
 
-export function registerLogProvider(
+const NoMatchingFileMsgBytes: Uint8Array = new TextEncoder().encode("no matching file found");
+
+const EmptyDisposable: vscode.Disposable = { dispose: () => {} };
+
+class LogViewerFileSystemProvider implements vscode.FileSystemProvider, vscode.Disposable {
+    private readonly _onDidChangeFile = new vscode.EventEmitter<vscode.FileChangeEvent[]>();
+
+    private readonly _subs: vscode.Disposable[] = [this._onDidChangeFile];
+
+    constructor(private readonly logger: Logger, private readonly logProvider: LogWatchProvider) {
+        this._subs.push(
+            logProvider.onChange(e => {
+                this._onDidChangeFile.fire([{ type: vscode.FileChangeType.Changed, uri: e.uri }]);
+            }),
+        );
+    }
+
+    get onDidChangeFile(): vscode.Event<vscode.FileChangeEvent[]> {
+        return this._onDidChangeFile.event;
+    }
+
+    watch(_uri: vscode.Uri, _options: { recursive: boolean; excludes: string[] }): vscode.Disposable {
+        return EmptyDisposable;
+    }
+
+    async stat(uri: vscode.Uri): Promise<vscode.FileStat> {
+        const state = await this.logProvider.watchUri(uri);
+        return {
+            type: vscode.FileType.File,
+            ctime: state.createdOn.getTime(),
+            mtime: state.lastChangedOn.getTime(),
+            size: (state.bytes ?? NoMatchingFileMsgBytes).length,
+        };
+    }
+
+    readDirectory(_uri: vscode.Uri): [string, vscode.FileType][] {
+        throw new Error("Method not supported.");
+    }
+
+    createDirectory(_uri: vscode.Uri): void {
+        throw new Error("Method not supported.");
+    }
+
+    async readFile(uri: vscode.Uri): Promise<Uint8Array> {
+        const state = await this.logProvider.watchUri(uri);
+        return state.bytes ?? NoMatchingFileMsgBytes;
+    }
+
+    writeFile(
+        _uri: vscode.Uri,
+        _content: Uint8Array,
+        _options: { create: boolean; overwrite: boolean },
+    ): void | Thenable<void> {
+        throw new Error("Method not supported.");
+    }
+
+    delete(_uri: vscode.Uri, _options: { recursive: boolean }): void | Thenable<void> {
+        throw new Error("Method not supported.");
+    }
+
+    rename(
+        _oldUri: vscode.Uri,
+        _newUri: vscode.Uri,
+        _options: { overwrite: boolean },
+    ): void | Thenable<void> {
+        throw new Error("Method not supported.");
+    }
+
+    dispose(): void {
+        for (const sub of this._subs) {
+            sub.dispose();
+        }
+    }
+}
+
+export function registerLogWatchProvider(
     subs: vscode.Disposable[],
     configSvc: ConfigService,
     logger: Logger,
-): LogProvider {
-    const logProvider = new LogProvider(configSvc, logger);
+): LogWatchProvider {
+    const logProvider = new LogWatchProvider(configSvc, logger);
 
     subs.push(logProvider);
-    subs.push(vscode.workspace.registerTextDocumentContentProvider("log", logProvider));
+
+    const logViewerFileSystemProvider = new LogViewerFileSystemProvider(logger, logProvider);
+
+    subs.push(logViewerFileSystemProvider);
+    subs.push(
+        vscode.workspace.registerFileSystemProvider(LogViewerSchema, logViewerFileSystemProvider, {
+            isReadonly: true,
+        }),
+    );
 
     subs.push(
         vscode.workspace.onDidCloseTextDocument(doc => {
-            if (doc.uri.scheme === "log") {
+            if (doc.uri.scheme === LogViewerSchema) {
                 logProvider.unWatch(doc.uri);
             }
         }),

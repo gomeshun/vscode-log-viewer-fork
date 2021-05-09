@@ -29,7 +29,7 @@ export interface WatchOptions {
     readonly fileCheckInterval: number;
     readonly fileListInterval: number;
     readonly ignorePattern: string;
-    readonly encoding: string;
+    readonly encoding: string | undefined;
 }
 
 export interface ConfigTypeMap {
@@ -59,5 +59,5 @@ export const DefaulOptions: Readonly<WatchOptions> = Object.freeze({
     fileCheckInterval: 500,
     fileListInterval: 2000,
     ignorePattern: "(node_modules|.git)",
-    encoding: "utf8",
+    encoding: undefined,
 });
