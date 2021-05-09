@@ -31,7 +31,8 @@ interface SimpleStatusBarComponentProps {
 
 function simpleStatusBarComponent(
     subs: vscode.Disposable[],
-    props: SimpleStatusBarComponentProps): vscode.StatusBarItem {
+    props: SimpleStatusBarComponentProps,
+): vscode.StatusBarItem {
     const item = vscode.window.createStatusBarItem(undefined, _statusBarItemPriority++);
     subs.push(item);
     item.text = props.text;
@@ -129,11 +130,10 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
         } else {
             this.setFollowTail(e.textEditor, true);
         }
-    }
+    };
 
     private readonly onDidChangeTextDocument = (e: vscode.TextDocumentChangeEvent) => {
-        const editor = vscode.window.visibleTextEditors
-            .find(vte => vte.document === e.document);
+        const editor = vscode.window.visibleTextEditors.find(vte => vte.document === e.document);
         if (!shouldHandle(editor)) {
             return;
         }
@@ -147,7 +147,7 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
             editor.selection = editor.selection;
         }
         this.jumpToTail(editor);
-    }
+    };
 }
 
 // this item is not contextual to the activeTextEditor
@@ -164,7 +164,9 @@ class LastChangedStatusBarItem {
                 name: openLastChangedCmd,
                 action: async () => {
                     if (this.lastState) {
-                        await vscode.commands.executeCommand(openLogResourceCmd, [this.lastState.uri.toString()]);
+                        await vscode.commands.executeCommand(openLogResourceCmd, [
+                            this.lastState.uri.toString(),
+                        ]);
                     }
                     this.clear();
                 },
@@ -181,7 +183,7 @@ class LastChangedStatusBarItem {
         if (editor && editor.document.uri.toString() === this.lastState.uri.toString()) {
             this.clear();
         }
-    }
+    };
 
     private readonly onInterval = () => {
         if (!this.lastState) {
@@ -196,7 +198,7 @@ class LastChangedStatusBarItem {
             timeStr = `${secs}s`;
         }
         this.item.tooltip = `changed ${timeStr} ago`;
-    }
+    };
 
     private clear() {
         this.lastState = undefined;
@@ -233,8 +235,11 @@ class LastChangedStatusBarItem {
 
 //icons in https://octicons.github.com/
 
-export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Disposable[], configSvc: ConfigService): void {
-
+export function registerStatusBarItems(
+    logProvider: LogProvider,
+    subs: vscode.Disposable[],
+    configSvc: ConfigService,
+): void {
     // last changed watch
     const lastChangeItem = new LastChangedStatusBarItem(subs, configSvc);
 
@@ -256,16 +261,20 @@ export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Di
             name: openCurrentFileCmd,
             action: async () => {
                 const activeEditor = vscode.window.activeTextEditor;
-                if (!activeEditor) { return; }
+                if (!activeEditor) {
+                    return;
+                }
                 const logUri = activeEditor.document.uri;
-                if (logUri.scheme !== "log") { return; }
+                if (logUri.scheme !== "log") {
+                    return;
+                }
                 const state = logProvider.get(logUri);
                 if (state?.lastFileName) {
                     const doc = await vscode.workspace.openTextDocument(state.lastFileName);
                     await vscode.window.showTextDocument(doc);
                 }
-            }
-        }
+            },
+        },
     });
 
     //follow tail
@@ -283,8 +292,8 @@ export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Di
                     const uri = vscode.window.activeTextEditor.document.uri;
                     await logProvider.restoreContents(uri);
                 }
-            }
-        }
+            },
+        },
     });
 
     //clear
@@ -298,14 +307,19 @@ export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Di
                     const uri = vscode.window.activeTextEditor.document.uri;
                     await logProvider.clearContents(uri);
                 }
-            }
-        }
+            },
+        },
     });
 
     // common
 
     // log file contextual items
-    const statusBarItems: StatusBarComponent[] = [followTailComponent, clearItem, resetItem, watchingInfoItem];
+    const statusBarItems: StatusBarComponent[] = [
+        followTailComponent,
+        clearItem,
+        resetItem,
+        watchingInfoItem,
+    ];
 
     function checkShow(editor: vscode.TextEditor | undefined) {
         if (shouldHandle(editor)) {
@@ -333,6 +347,6 @@ export function registerStatusBarItems(logProvider: LogProvider, subs: vscode.Di
             } else {
                 lastChangeItem.setLastChanged(change);
             }
-        })
+        }),
     );
 }

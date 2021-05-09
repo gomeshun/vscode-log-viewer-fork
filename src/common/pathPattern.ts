@@ -30,7 +30,10 @@ export interface FullPathPattern {
     readonly hasGlobstar: boolean;
 }
 
-function append(bgp: BeforeGlostarPartsBuilder | undefined, pattern: FixedPattern): BeforeGlostarPartsBuilder {
+function append(
+    bgp: BeforeGlostarPartsBuilder | undefined,
+    pattern: FixedPattern,
+): BeforeGlostarPartsBuilder {
     if (!bgp) {
         return {
             head: pattern,
@@ -67,8 +70,7 @@ function patternJoin(parts: FixedPattern[]): FixedPattern {
 }
 
 function patternResolve(basePath: string, pattern: FixedPattern | null): FixedPattern {
-    basePath = fixPathSeparators(basePath)
-        .replace(/\/$/, "");
+    basePath = fixPathSeparators(basePath).replace(/\/$/, "");
     let res: string;
     if (pattern) {
         res = `${basePath}/${pattern}`;
@@ -125,7 +127,7 @@ export function parsePattern(pattern: string): PathPattern {
         if (kind !== "afterGlobstar") {
             const ast = picomatch.parse(part, {
                 // otherwise in some cases there are missing tokens
-                fastpaths: false
+                fastpaths: false,
             });
             if (ast.tokens.some(n => n.type === "globstar")) {
                 kind = "afterGlobstar";
@@ -157,9 +159,7 @@ export function parsePattern(pattern: string): PathPattern {
     }
 
     const basePath = basePathParts.join(path.sep);
-    const patternPart = patternParts.length
-        ? patternJoin(patternParts)
-        : null;
+    const patternPart = patternParts.length ? patternJoin(patternParts) : null;
     return {
         basePath: basePath,
         beforGlobstarParts: beforeGlobstarParts,

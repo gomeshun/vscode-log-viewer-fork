@@ -1,4 +1,4 @@
-import assert = require('assert');
+import assert = require("assert");
 import { parsePattern, toFullPathPattern } from "../../src/common/pathPattern";
 import { clearMocks } from "../requireMock";
 import { testSetConfiguration, testSetPathSep, testsInit } from "./testUtil";
@@ -6,7 +6,6 @@ import { testSetConfiguration, testSetPathSep, testsInit } from "./testUtil";
 testsInit();
 
 suite("parsePattern windows", () => {
-
     suiteSetup(() => {
         testSetConfiguration({ windows: { allowBackslashAsPathSeparator: false } });
         testSetPathSep("\\");
@@ -17,7 +16,6 @@ suite("parsePattern windows", () => {
     });
 
     test("escape characters", () => {
-
         const parsed = parsePattern("C:/Program Files \\(x86\\)/MyApp/(server|client)/*.log");
         const expected = {
             basePath: "C:\\Program Files (x86)\\MyApp\\",
@@ -25,11 +23,11 @@ suite("parsePattern windows", () => {
                 head: "(server|client)",
                 tail: {
                     head: "*.log",
-                    tail: undefined
-                }
+                    tail: undefined,
+                },
             },
             pattern: "(server|client)/*.log",
-            hasGlobstar: false
+            hasGlobstar: false,
         };
         assert.deepStrictEqual(parsed, expected);
     });
@@ -43,7 +41,7 @@ suite("parsePattern windows", () => {
             basePath: "\\\\server\\logs\\",
             beforGlobstarParts: undefined,
             pattern: "**/*.log",
-            hasGlobstar: true
+            hasGlobstar: true,
         };
         assert.deepStrictEqual(parsed, expected);
     });
@@ -57,14 +55,13 @@ suite("parsePattern windows", () => {
             basePath: "E:\\repro/application\\logs\\",
             beforGlobstarParts: undefined,
             fullPattern: "E:/repro/application/logs/**/.log",
-            hasGlobstar: true
+            hasGlobstar: true,
         };
         assert.deepStrictEqual(parsed, expected);
     });
 });
 
 suite("parsePattern", () => {
-
     suiteSetup(() => {
         testSetConfiguration({ windows: { allowBackslashAsPathSeparator: false } });
     });
@@ -75,7 +72,7 @@ suite("parsePattern", () => {
             basePath: "/home/berni/app/debug.log",
             beforGlobstarParts: undefined,
             pattern: null,
-            hasGlobstar: false
+            hasGlobstar: false,
         };
         assert.deepStrictEqual(parsed, expected);
     });
@@ -86,7 +83,7 @@ suite("parsePattern", () => {
             basePath: "/debug.log",
             beforGlobstarParts: undefined,
             pattern: null,
-            hasGlobstar: false
+            hasGlobstar: false,
         };
         assert.deepStrictEqual(parsed, expected);
     });
@@ -97,7 +94,7 @@ suite("parsePattern", () => {
             basePath: "app/debug.log",
             beforGlobstarParts: undefined,
             pattern: null,
-            hasGlobstar: false
+            hasGlobstar: false,
         };
         assert.deepStrictEqual(parsed, expected);
     });
@@ -108,7 +105,7 @@ suite("parsePattern", () => {
             basePath: "debug.log",
             beforGlobstarParts: undefined,
             pattern: null,
-            hasGlobstar: false
+            hasGlobstar: false,
         };
         assert.deepStrictEqual(parsed, expected);
     });
@@ -121,7 +118,7 @@ suite("toFullPathPattern", () => {
         head: "(bar|baz)",
         tail: {
             head: "*.d",
-            tail: undefined
+            tail: undefined,
         },
     };
 

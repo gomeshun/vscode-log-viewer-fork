@@ -33,18 +33,18 @@ export interface WatchOptions {
 }
 
 export interface ConfigTypeMap {
-    "options": Partial<WatchOptions>;
-    "useRipgrep": boolean;
-    "ripgrepPath": string;
-    "windows": WindowsConfig;
-    "showStatusBarItemOnChange": boolean;
-    "chunkSizeKb": number;
-    "logLevel": keyof typeof LogLevel;
-    "followTailMode": "auto" | "manual"
+    options: Partial<WatchOptions>;
+    useRipgrep: boolean;
+    ripgrepPath: string;
+    windows: WindowsConfig;
+    showStatusBarItemOnChange: boolean;
+    chunkSizeKb: number;
+    logLevel: keyof typeof LogLevel;
+    followTailMode: "auto" | "manual";
 }
 
 interface WindowsConfig {
-    "allowBackslashAsPathSeparator": boolean;
+    allowBackslashAsPathSeparator: boolean;
 }
 
 export interface IConfigService {

@@ -13,9 +13,8 @@ export function lsRec(
     onFile: (fi: FileInfo) => void,
     onError?: (err: NodeJS.ErrnoException) => void,
 ): Promise<void> {
-    const onErr = onError ?? (() => { });
-    return new Promise<void>((resolve) => {
-
+    const onErr = onError ?? (() => {});
+    return new Promise<void>(resolve => {
         let pending = 1;
 
         function decPending(): void {
@@ -64,13 +63,11 @@ export function lsRec(
 export function lsPattern(
     pathMatcher: PathMatcher,
     onFile: (fi: FileInfo) => void,
-    onError?: (err: NodeJS.ErrnoException) => void
+    onError?: (err: NodeJS.ErrnoException) => void,
 ): Promise<void> {
+    const onErr = onError ?? (() => {});
 
-    const onErr = onError ?? (() => { });
-
-    return new Promise<void>((resolve) => {
-
+    return new Promise<void>(resolve => {
         let pending = 1;
 
         function decPending(): void {
@@ -80,51 +77,55 @@ export function lsPattern(
             }
         }
 
-        const onStats = (path: string, patternParts: BeforeGlobstarParts | undefined) =>
-            (err: NodeJS.ErrnoException | null, stats: fs.Stats) => {
-                if (err) {
-                    onErr(err);
-                    decPending();
-                    return;
-                }
+        const onStats = (path: string, patternParts: BeforeGlobstarParts | undefined) => (
+            err: NodeJS.ErrnoException | null,
+            stats: fs.Stats,
+        ) => {
+            if (err) {
+                onErr(err);
+                decPending();
+                return;
+            }
 
-                if (stats.isDirectory()) {
-                    if (patternParts || pathMatcher.hasGlobstar) {
-                        fs.readdir(path, onReaddir(path, patternParts));
-                    } else {
-                        decPending();
-                    }
+            if (stats.isDirectory()) {
+                if (patternParts || pathMatcher.hasGlobstar) {
+                    fs.readdir(path, onReaddir(path, patternParts));
                 } else {
-                    if (!patternParts && pathMatcher.fullPathMatcher(path)) {
-                        onFile({
-                            fullPath: path,
-                            stats: stats,
-                        });
-                    }
                     decPending();
                 }
-            };
-
-        const onReaddir = (path: string, patternParts: BeforeGlobstarParts | undefined) =>
-            (err: NodeJS.ErrnoException | null, names: string[]) => {
-                if (err) {
-                    onErr(err);
-                } else {
-                    const restParts = patternParts?.tail;
-                    for (const name of names) {
-                        if (pathMatcher.nameIgnoreMatcher(name)) {
-                            continue;
-                        } else if (patternParts && !myIsMatch(name, patternParts.head)) {
-                            continue;
-                        }
-
-                        pending += 1;
-                        const subPath = join(path, name);
-                        step(subPath, restParts);
-                    }
+            } else {
+                if (!patternParts && pathMatcher.fullPathMatcher(path)) {
+                    onFile({
+                        fullPath: path,
+                        stats: stats,
+                    });
                 }
                 decPending();
-            };
+            }
+        };
+
+        const onReaddir = (path: string, patternParts: BeforeGlobstarParts | undefined) => (
+            err: NodeJS.ErrnoException | null,
+            names: string[],
+        ) => {
+            if (err) {
+                onErr(err);
+            } else {
+                const restParts = patternParts?.tail;
+                for (const name of names) {
+                    if (pathMatcher.nameIgnoreMatcher(name)) {
+                        continue;
+                    } else if (patternParts && !myIsMatch(name, patternParts.head)) {
+                        continue;
+                    }
+
+                    pending += 1;
+                    const subPath = join(path, name);
+                    step(subPath, restParts);
+                }
+            }
+            decPending();
+        };
 
         function step(path: string, patternParts: BeforeGlobstarParts | undefined) {
             fs.stat(path, onStats(path, patternParts));
@@ -135,8 +136,7 @@ export function lsPattern(
 }
 
 export class MyWalker implements FsWalker {
-    constructor(private readonly pathMatcher: PathMatcher) {
-    }
+    constructor(private readonly pathMatcher: PathMatcher) {}
     public walk(sub: FsWalkerSubscription): Promise<void> {
         return lsPattern(this.pathMatcher, sub.onFile, sub.onError);
     }

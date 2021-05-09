@@ -6,18 +6,9 @@ import { FsWalkerFun, getNodeModulesDir, myWalkerFun } from "./vscodefree/testUt
 import { rgWalkerFun } from "./testUtil";
 
 suite("logUri", () => {
-
     test(`should not fail`, () => {
-
-        const titleTestCases = [
-            "/foo/bar",
-            "α😀😂😉ω",
-            "C:\\ñ.loga"
-        ];
-        const patternTestCases = [
-            "/foo/bar/**/*.log",
-            "C:\\user\\s & s*.log"
-        ];
+        const titleTestCases = ["/foo/bar", "α😀😂😉ω", "C:\\ñ.loga"];
+        const patternTestCases = ["/foo/bar/**/*.log", "C:\\user\\s & s*.log"];
 
         for (const title of titleTestCases) {
             for (const pattern of patternTestCases) {
@@ -36,7 +27,6 @@ suite("logUri", () => {
     });
 
     test(`picks right extension`, () => {
-
         const testCases: Array<{ input: string; expected: string }> = [
             { input: "/foo/bar/**/*.log", expected: ".log" },
             { input: "/foo/bar{1,3}/**/*.log*", expected: ".log" },
@@ -48,28 +38,35 @@ suite("logUri", () => {
 
         function verifyExtension(wc: logUri.WatchForUri, expectedExtension: string) {
             const uri = logUri.toLogUri(wc);
-            assert(uri.path.endsWith(expectedExtension),
-                `Pattern: ${wc.pattern}, "${uri.toString()}" didn't end with "${expectedExtension}"`);
+            assert(
+                uri.path.endsWith(expectedExtension),
+                `Pattern: ${wc.pattern}, "${uri.toString()}" didn't end with "${expectedExtension}"`,
+            );
         }
 
         for (const tc of testCases) {
-            verifyExtension({
-                id: 134,
-                pattern: tc.input,
-                workspaceName: undefined,
-            }, tc.expected);
-            verifyExtension({
-                id: 556,
-                pattern: tc.input,
-                title: "some title",
-                workspaceName: undefined,
-            }, tc.expected);
+            verifyExtension(
+                {
+                    id: 134,
+                    pattern: tc.input,
+                    workspaceName: undefined,
+                },
+                tc.expected,
+            );
+            verifyExtension(
+                {
+                    id: 556,
+                    pattern: tc.input,
+                    title: "some title",
+                    workspaceName: undefined,
+                },
+                tc.expected,
+            );
         }
     });
 });
 
 suite("FsWalker", () => {
-
     async function compareWalkers(actualFun: FsWalkerFun, expectedFun: FsWalkerFun) {
         const patterns = [
             "**/*.d.ts",
@@ -83,8 +80,8 @@ suite("FsWalker", () => {
             const walker = f(pattern);
             const acc: string[] = [];
             await walker.walk({
-                onError: (err) => assert.fail(err.toString()),
-                onFile: (fi) => acc.push(fi.fullPath),
+                onError: err => assert.fail(err.toString()),
+                onFile: fi => acc.push(fi.fullPath),
             });
             return acc;
         }
@@ -104,5 +101,4 @@ suite("FsWalker", () => {
         await checkRgPath();
         await compareWalkers(myWalkerFun, rgWalkerFun);
     });
-
 });

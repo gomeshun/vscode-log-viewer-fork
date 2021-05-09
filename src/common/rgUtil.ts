@@ -6,11 +6,12 @@ import { isDevEnv } from "./util";
 import { getInstace } from "./container";
 
 export function rg(
-    rgPath: string, opts: FsWalkerOptions,
+    rgPath: string,
+    opts: FsWalkerOptions,
     onLine: (line: string) => void,
-    onError: (err: Error) => void
+    onError: (err: Error) => void,
 ): Promise<void> {
-    return new Promise<void>((res) => {
+    return new Promise<void>(res => {
         const args: string[] = [
             "--files",
             "--no-ignore",
@@ -51,15 +52,17 @@ export function rg(
 }
 
 export function rgInfos(rgPath: string, opts: FsWalkerOptions, sub: FsWalkerSubscription): Promise<void> {
-    return new Promise<void>((res) => {
+    return new Promise<void>(res => {
         let pending = 1;
         function checkResolve() {
             if (pending === 0) {
                 res();
             }
         }
-        rg(rgPath, opts,
-            (line) => {
+        rg(
+            rgPath,
+            opts,
+            line => {
                 const fullPath = path.join(opts.basePath, line);
                 pending += 1;
                 fs.stat(fullPath, (err, stat) => {
@@ -69,20 +72,22 @@ export function rgInfos(rgPath: string, opts: FsWalkerOptions, sub: FsWalkerSubs
                     } else {
                         sub.onFile({
                             fullPath: fullPath,
-                            stats: stat
+                            stats: stat,
                         });
                     }
                     checkResolve();
                 });
             },
-            sub.onError
-        ).then(() => {
-            pending -= 1;
-            checkResolve();
-        }).catch(err => {
-            pending -= 1;
-            sub.onError(err);
-            checkResolve();
-        });
+            sub.onError,
+        )
+            .then(() => {
+                pending -= 1;
+                checkResolve();
+            })
+            .catch(err => {
+                pending -= 1;
+                sub.onError(err);
+                checkResolve();
+            });
     });
 }

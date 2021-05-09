@@ -14,7 +14,6 @@ interface FilesAndDirectories {
 }
 
 async function createSomeFilesAndDirectories(rootDir: string): Promise<FilesAndDirectories> {
-
     const step = async (dir: string, num: number, accDirs: string[], accFiles: string[]) => {
         // folders
         for (let i = 0; i < num; i++) {
@@ -46,7 +45,6 @@ async function exists(p: PathLike) {
     }
 }
 
-
 async function deleteContents(dir: string): Promise<void> {
     for (const name of await fs.readdir(dir)) {
         const x = path.join(dir, name);
@@ -59,7 +57,6 @@ async function deleteContents(dir: string): Promise<void> {
         }
     }
 }
-
 
 suite("E2E", () => {
     test("Smoke test", async function () {
@@ -110,7 +107,10 @@ suite("E2E", () => {
             await fs.appendFile(someFile, lastAppended);
             await delay(waitIntervalMs);
             const documentText = textEditor.document.getText();
-            assert(documentText.endsWith(lastAppended), `"${documentText}" didn't end with "${lastAppended}"`);
+            assert(
+                documentText.endsWith(lastAppended),
+                `"${documentText}" didn't end with "${lastAppended}"`,
+            );
         }
 
         await deleteContents(logDir);

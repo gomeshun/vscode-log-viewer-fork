@@ -10,7 +10,7 @@ let _rgPath: string | undefined;
 export async function checkRgPath(): Promise<boolean> {
     const rgPaths = [
         "node_modules.asar.unpacked/vscode-ripgrep/bin/rg",
-        "extensions/search-rg/node_modules/vscode-ripgrep/bin/rg"
+        "extensions/search-rg/node_modules/vscode-ripgrep/bin/rg",
     ];
 
     const configRgPath = getInstace("config").get("ripgrepPath");
@@ -31,14 +31,13 @@ export async function checkRgPath(): Promise<boolean> {
 
     // fallback
     let res = false;
-    await lsRec(vscode.env.appRoot,
-        f => {
-            const name = path.basename(f.fullPath);
-            if (name === "rg" || name === "rg.exe") {
-                _rgPath = f.fullPath;
-                res = true;
-            }
-        });
+    await lsRec(vscode.env.appRoot, f => {
+        const name = path.basename(f.fullPath);
+        if (name === "rg" || name === "rg.exe") {
+            _rgPath = f.fullPath;
+            res = true;
+        }
+    });
     return res;
 }
 

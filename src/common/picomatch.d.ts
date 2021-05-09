@@ -1,6 +1,5 @@
 // HACK just for types
 declare module "picomatch_types" {
-
     interface Ast {
         index: number;
         start: number;
@@ -42,7 +41,6 @@ declare module "picomatch_types" {
         unixify?: boolean;
     }
 }
-
 
 declare module "picomatch" {
     import { Options, Ast } from "picomatch_types";

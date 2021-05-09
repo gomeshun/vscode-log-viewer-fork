@@ -7,7 +7,7 @@ import { performance } from "perf_hooks";
 import picomatch = require("picomatch");
 import * as os from "os";
 
-async function bench(fn: (() => Promise<void>)) {
+async function bench(fn: () => Promise<void>) {
     const nWarm = 3;
     for (let i = 0; i < nWarm; i++) {
         await fn();
@@ -33,18 +33,23 @@ async function main() {
     const mcher = picomatch(path.join(yarnCache, pattern));
     await bench(async () => {
         res.splice(0);
-        await lsRec(yarnCache, f => {
-            if (mcher(f.fullPath)) {
-                res.push(f.fullPath);
-            }
-        }, e => console.error(e));
+        await lsRec(
+            yarnCache,
+            f => {
+                if (mcher(f.fullPath)) {
+                    res.push(f.fullPath);
+                }
+            },
+            e => console.error(e),
+        );
     });
     console.log(res.length);
 
     console.log("rg");
     await bench(async () => {
         res.splice(0);
-        await rgInfos("rg",
+        await rgInfos(
+            "rg",
             {
                 basePath: yarnCache,
                 pattern: pattern,
@@ -52,7 +57,7 @@ async function main() {
             {
                 onFile: f => res.push(f.fullPath),
                 onError: e => console.error(e),
-            }
+            },
         );
     });
     console.log(res.length);
@@ -60,11 +65,14 @@ async function main() {
     console.log("lsPattern");
     await bench(async () => {
         res.splice(0);
-        await lsPattern(pg, f => {
-            res.push(f.fullPath);
-        }, e => console.error(e));
+        await lsPattern(
+            pg,
+            f => {
+                res.push(f.fullPath);
+            },
+            e => console.error(e),
+        );
     });
     console.log(res.length);
-
 }
 void main();

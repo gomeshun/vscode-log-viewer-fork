@@ -2,27 +2,26 @@ import * as assert from "assert";
 import { getWorkspaceDir } from "../../src/common/util";
 import { testsInit } from "./testUtil";
 import { WorkspaceFolder } from "../../src/common/vscodeTypes";
-import type { Uri } from "vscode"
+import type { Uri } from "vscode";
 
 testsInit();
 
 suite("vscodeUtil", () => {
-
     const workspaceFoldersMock: WorkspaceFolder[] = [
         {
             index: 0,
             name: "main",
             uri: {
-                fsPath: "/home/berni/main"
-            } as Uri
+                fsPath: "/home/berni/main",
+            } as Uri,
         },
         {
             index: 1,
             name: "alt",
             uri: {
-                fsPath: "/home/berni/alt"
-            } as Uri
-        }
+                fsPath: "/home/berni/alt",
+            } as Uri,
+        },
     ];
 
     interface TestCase {
@@ -34,20 +33,20 @@ suite("vscodeUtil", () => {
         const testCases: TestCase[] = [
             {
                 workspaceName: "unkown",
-                expectedWorkspaceDir: "/home/berni/main"
+                expectedWorkspaceDir: "/home/berni/main",
             },
             {
                 workspaceName: undefined,
-                expectedWorkspaceDir: "/home/berni/main"
+                expectedWorkspaceDir: "/home/berni/main",
             },
             {
                 workspaceName: "main",
-                expectedWorkspaceDir: "/home/berni/main"
+                expectedWorkspaceDir: "/home/berni/main",
             },
             {
                 workspaceName: "alt",
-                expectedWorkspaceDir: "/home/berni/alt"
-            }
+                expectedWorkspaceDir: "/home/berni/alt",
+            },
         ];
 
         for (const testCase of testCases) {

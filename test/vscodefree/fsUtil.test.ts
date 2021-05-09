@@ -9,12 +9,12 @@ testsInit();
 async function assertTerminates<T>(promise: Promise<T>, timeout?: number, message?: string): Promise<T> {
     return new Promise<T>((res, rej) => {
         const timeoutHandle = setTimeout(() => {
-            rej(message ?? "didn't complete in time")
+            rej(message ?? "didn't complete in time");
         }, timeout ?? 10);
         promise
-            .then((x) => {
+            .then(x => {
                 clearTimeout(timeoutHandle);
-                res(x)
+                res(x);
             })
             .catch(e => {
                 clearTimeout(timeoutHandle);
@@ -26,10 +26,10 @@ async function assertTerminates<T>(promise: Promise<T>, timeout?: number, messag
 suite("lsPattern", () => {
     test("terminates on invalid path", async () => {
         const noOpSub: FsWalkerSubscription = {
-            onFile: (fi) => {
+            onFile: fi => {
                 assert.fail(fi.fullPath);
             },
-            onError: () => { }
+            onError: () => {},
         };
         await assertTerminates(myWalkerFun("/notexisting/path").walk(noOpSub));
     });
@@ -40,15 +40,17 @@ suite("lsPattern", () => {
         // find expected files with lsRec
         const expectedFiles: string[] = [];
 
-        const lsRecPromise = lsRec(nodeModulesDir,
-            (fi) => {
+        const lsRecPromise = lsRec(
+            nodeModulesDir,
+            fi => {
                 if (fi.fullPath.endsWith(".d.ts")) {
                     expectedFiles.push(fi.fullPath);
                 }
             },
-            (_err) => {
+            _err => {
                 // assert.fail(err.toString());
-            });
+            },
+        );
 
         // find files with lsPattern
         const pattern = path.join(nodeModulesDir, "**", "*.d.ts");
@@ -56,12 +58,12 @@ suite("lsPattern", () => {
         const foundFiles: string[] = [];
 
         const lsPatternPromise = myWalkerFun(pattern).walk({
-            onFile: (fi) => {
+            onFile: fi => {
                 foundFiles.push(fi.fullPath);
             },
-            onError: (_err) => {
+            onError: _err => {
                 // assert.fail(err.toString()); TODO?
-            }
+            },
         });
 
         await assertTerminates(lsPatternPromise, 10_000, "lsPatternPromise < 10_000ms");
@@ -75,6 +77,6 @@ suite("lsPattern", () => {
 
 suite("lsRec", () => {
     test("terminates on invalid path", async () => {
-        await assertTerminates(lsRec("/notexisting/path", () => { }));
+        await assertTerminates(lsRec("/notexisting/path", () => {}));
     });
 });

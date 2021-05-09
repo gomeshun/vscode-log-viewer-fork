@@ -9,7 +9,6 @@ import { Logger } from "../common/logger";
 import { WatchEntry } from "../common/config";
 import { assertNever } from "../common/util";
 
-
 let TheBuffer: Buffer | undefined;
 
 function getChunkSize(configSvc: ConfigService) {
@@ -21,14 +20,17 @@ function getChunkSize(configSvc: ConfigService) {
 }
 
 async function lastChunk(
-    file: string, decoder: DecoderStream, offset: number | undefined, configSvc: ConfigService
+    file: string,
+    decoder: DecoderStream,
+    offset: number | undefined,
+    configSvc: ConfigService,
 ): Promise<string> {
-
     const chunkSize = getChunkSize(configSvc);
-    if (!TheBuffer
+    if (
+        !TheBuffer ||
         // buffer created for a different chunkSize
-        || TheBuffer.length !== 2 * chunkSize) {
-
+        TheBuffer.length !== 2 * chunkSize
+    ) {
         TheBuffer = Buffer.alloc(2 * chunkSize);
     }
 
@@ -93,22 +95,17 @@ export interface WatchState {
 }
 
 export class LogProvider implements vscode.TextDocumentContentProvider, vscode.Disposable {
-
     private readonly _onContentProviderDidChange = new vscode.EventEmitter<vscode.Uri>();
     private readonly _onChange = new vscode.EventEmitter<WatchState>();
-    private readonly _subs: vscode.Disposable[] = [
-        this._onContentProviderDidChange,
-        this._onChange,
-    ];
+    private readonly _subs: vscode.Disposable[] = [this._onContentProviderDidChange, this._onChange];
     private readonly _watchedUris: Map<string, WatchStateInternal> = new Map<string, WatchStateInternal>();
 
-    constructor(
-        private readonly configSvc: ConfigService,
-        private readonly logger: Logger,
-    ) {
-        this._subs.push(configSvc.onChange(() => {
-            this.checkForOrphanWatches();
-        }))
+    constructor(private readonly configSvc: ConfigService, private readonly logger: Logger) {
+        this._subs.push(
+            configSvc.onChange(() => {
+                this.checkForOrphanWatches();
+            }),
+        );
     }
 
     public has(uri: vscode.Uri): boolean {
@@ -179,7 +176,11 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         return newState;
     }
 
-    private async checkChange(uri: vscode.Uri, _state: WatchStateInternal, filename: string | undefined): Promise<void> {
+    private async checkChange(
+        uri: vscode.Uri,
+        _state: WatchStateInternal,
+        filename: string | undefined,
+    ): Promise<void> {
         // otherwise assigning to state below triggers require-atomic-updates eslint rule
         const state = _state;
 
@@ -213,7 +214,7 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
                 const w = fromLogUri(uri);
                 let msg = `Change for "${w.title ?? w.pattern}"`;
                 if (filename) {
-                    msg += ` on ${filename}`
+                    msg += ` on ${filename}`;
                 }
                 return msg;
             });
@@ -234,7 +235,10 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         return this._onChange.event;
     }
 
-    public async provideTextDocumentContent(uri: vscode.Uri, _token: vscode.CancellationToken): Promise<string> {
+    public async provideTextDocumentContent(
+        uri: vscode.Uri,
+        _token: vscode.CancellationToken,
+    ): Promise<string> {
         const state = await this.watchUri(uri);
         if (typeof state.text !== "undefined") {
             return state.text || "\n"; // with empty string vscode keeps the previous text
@@ -276,11 +280,10 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
         const newWatchUriStrs = new Set<string>();
         function collectWatches(ws: readonly WatchEntry[]) {
             for (const w of ws) {
-
                 switch (w.kind) {
                     case "watch": {
                         const uri = toLogUri(w);
-                        newWatchUriStrs.add(uri.toString())
+                        newWatchUriStrs.add(uri.toString());
                         break;
                     }
                     case "group": {
@@ -311,21 +314,22 @@ export class LogProvider implements vscode.TextDocumentContentProvider, vscode.D
     }
 }
 
-export function registerLogProvider(subs: vscode.Disposable[], configSvc: ConfigService, logger: Logger): LogProvider {
-
+export function registerLogProvider(
+    subs: vscode.Disposable[],
+    configSvc: ConfigService,
+    logger: Logger,
+): LogProvider {
     const logProvider = new LogProvider(configSvc, logger);
 
     subs.push(logProvider);
-    subs.push(
-        vscode.workspace.registerTextDocumentContentProvider("log", logProvider)
-    );
+    subs.push(vscode.workspace.registerTextDocumentContentProvider("log", logProvider));
 
     subs.push(
         vscode.workspace.onDidCloseTextDocument(doc => {
             if (doc.uri.scheme === "log") {
                 logProvider.unWatch(doc.uri);
             }
-        })
+        }),
     );
 
     return logProvider;

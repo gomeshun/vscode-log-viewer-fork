@@ -53,7 +53,7 @@ export function registerLogger(subs: vscode.Disposable[], configSvc: ConfigServi
     subs.push(
         vscode.commands.registerCommand(showExtensionLogsCmd, () => {
             logger.show();
-        })
+        }),
     );
 
     return logger;

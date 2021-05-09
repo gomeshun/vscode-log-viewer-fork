@@ -2,8 +2,11 @@ import * as path from "path";
 import picomatch = require("picomatch");
 import * as picomatchTypes from "picomatch_types";
 import {
-    BeforeGlobstarParts, FixedPattern, fixPathSeparators,
-    fixPatternPathSeparators, toFullPathPattern
+    BeforeGlobstarParts,
+    FixedPattern,
+    fixPathSeparators,
+    fixPatternPathSeparators,
+    toFullPathPattern,
 } from "./pathPattern";
 
 export interface PathMatcher {
@@ -34,7 +37,7 @@ export function myMatcher(pattern: FixedPattern): (str: string) => boolean {
     if (path.sep === "\\") {
         //micromatch doesn't work properly with "\" as directory separator
         //replace with "/" for matching
-        return (str) => matcher(str.replace(/\\/g, "/"));
+        return str => matcher(str.replace(/\\/g, "/"));
     } else {
         return matcher;
     }
@@ -49,7 +52,7 @@ export function toPathMatcher(pattern: string, options?: PathMatcherOptions): Pa
         const nameIgnorePattern = fixPatternPathSeparators(options.nameIgnorePattern);
         nameIgnoreMatcher = myMatcher(nameIgnorePattern);
     } else {
-        nameIgnoreMatcher = (_) => false;
+        nameIgnoreMatcher = _ => false;
     }
 
     return {
@@ -57,6 +60,6 @@ export function toPathMatcher(pattern: string, options?: PathMatcherOptions): Pa
         patterns: p.beforGlobstarParts,
         hasGlobstar: p.hasGlobstar,
         fullPathMatcher: fullPathMatcher,
-        nameIgnoreMatcher: nameIgnoreMatcher
+        nameIgnoreMatcher: nameIgnoreMatcher,
     };
 }

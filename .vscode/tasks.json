@@ -9,7 +9,7 @@
             "script": "clean",
             "group": "build",
             "isBackground": true,
-            "problemMatcher": [],
+            "problemMatcher": []
         },
         {
             "type": "npm",
@@ -17,7 +17,7 @@
             "script": "watch:webpack",
             "group": "build",
             "isBackground": true,
-            "problemMatcher": [],
+            "problemMatcher": []
         },
         {
             "type": "npm",
@@ -25,9 +25,7 @@
             "script": "watch:tsc",
             "group": "build",
             "isBackground": true,
-            "problemMatcher": [
-                "$tsc-watch"
-            ]
+            "problemMatcher": ["$tsc-watch"]
         },
         {
             "label": "watch",
@@ -35,11 +33,8 @@
                 "isDefault": true,
                 "kind": "build"
             },
-            "dependsOn": [
-                "watch:webpack",
-                "watch:tsc"
-            ],
+            "dependsOn": ["watch:webpack", "watch:tsc"],
             "problemMatcher": []
-        },
+        }
     ]
 }

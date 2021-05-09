@@ -1,10 +1,8 @@
 {
-    "logViewer.watch": [
-        "log/**/*.log"
-    ],
+    "logViewer.watch": ["log/**/*.log"],
     "logViewer.options": {
         "fileListInterval": 100,
-        "fileCheckInterval": 50,
+        "fileCheckInterval": 50
     },
     "logViewer.logLevel": "debug"
 }

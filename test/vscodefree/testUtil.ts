@@ -8,7 +8,7 @@ import { registerInstance } from "../../src/common/container";
 
 export type FsWalkerFun = (pattern: string) => FsWalker;
 
-export const myWalkerFun: FsWalkerFun = (pattern) => {
+export const myWalkerFun: FsWalkerFun = pattern => {
     const pm = toPathMatcher(pattern);
     return new MyWalker(pm);
 };
@@ -34,10 +34,9 @@ export function testsInit(): void {
         onChange() {
             // TODO impl this for tests?
             return {
-                dispose() {
-                }
-            }
-        }
+                dispose() {},
+            };
+        },
     });
 }
 
@@ -49,6 +48,6 @@ export function testSetPathSep(sep: typeof path.sep): void {
     setMock("path", {
         get sep() {
             return sep;
-        }
+        },
     });
 }

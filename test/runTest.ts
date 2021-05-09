@@ -12,10 +12,9 @@ async function getVscodeVersion() {
     if (vscodeVersion !== "minimum") {
         return vscodeVersion;
     }
-    const packageJson = JSON.parse(await fs.readFile(
-        path.join(extensionDevelopmentPath, "package.json"),
-        { encoding: "utf8" }
-    )) as { engines: { vscode: string } };
+    const packageJson = JSON.parse(
+        await fs.readFile(path.join(extensionDevelopmentPath, "package.json"), { encoding: "utf8" }),
+    ) as { engines: { vscode: string } };
     return packageJson.engines.vscode.replace(/^\^/, "");
 }
 

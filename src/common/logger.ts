@@ -21,14 +21,13 @@ function getLogLevel(config: IConfigService): LogLevel {
 type LogParam = unknown | (() => unknown);
 
 export abstract class Logger implements Disposable {
-
     private readonly disposable: Disposable;
 
     constructor(config: IConfigService) {
         this.logLevel = getLogLevel(config);
         this.disposable = config.onChange(() => {
             this.logLevel = getLogLevel(config);
-        })
+        });
     }
     private logLevel: LogLevel;
     private readonly _times: { [label: string]: number } = {};

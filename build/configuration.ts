@@ -21,10 +21,10 @@ async function main() {
     const schemaPath = path.resolve(baseDir, "log-viewer.schema.json");
     const packageJsonPath = path.resolve(baseDir, "package.json");
 
-    const schema = new Schema(await readJSON(schemaPath) as Obj);
+    const schema = new Schema((await readJSON(schemaPath)) as Obj);
     const configuration = schema.toConfig();
 
-    const packageJson = await readJSON(packageJsonPath) as { contributes: { configuration: Obj } };
+    const packageJson = (await readJSON(packageJsonPath)) as { contributes: { configuration: Obj } };
     packageJson.contributes.configuration = configuration;
 
     await writeJSON(packageJsonPath, packageJson);
@@ -48,11 +48,8 @@ function increaseRefDepth(depthByRef: DepthByRef, ref: string): DepthByRef {
     return res;
 }
 
-
-
 class Schema {
-    constructor(private readonly schema: Obj) {
-    }
+    constructor(private readonly schema: Obj) {}
 
     private getRef(ref: string) {
         const parts = ref.split("/");
@@ -69,7 +66,7 @@ class Schema {
         for (const item of items) {
             const resolvedItem = this.resolveUnkown(item, depthByRef);
             if (resolvedItem !== null) {
-                resolvedItems.push(resolvedItem)
+                resolvedItems.push(resolvedItem);
             }
         }
         return resolvedItems;
@@ -84,7 +81,7 @@ class Schema {
             }
             const def = {
                 ...rest,
-                ...this.getRef($ref)
+                ...this.getRef($ref),
             };
             return this.resolveObj(def, increaseRefDepth(depthByRef, $ref));
         } else {
@@ -107,7 +104,6 @@ class Schema {
         } else {
             return type;
         }
-
     }
 
     public resolve(type: unknown): unknown {

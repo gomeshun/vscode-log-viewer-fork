@@ -1,4 +1,11 @@
-import { WatchOptions, IConfigService, ConfigTypeMap, WatchEntry, Watch, DefaulOptions } from "../common/config";
+import {
+    WatchOptions,
+    IConfigService,
+    ConfigTypeMap,
+    WatchEntry,
+    Watch,
+    DefaulOptions,
+} from "../common/config";
 import * as vscode from "vscode";
 
 interface ConfigGroup {
@@ -31,11 +38,10 @@ to add to package.json when ready
 */
 
 interface InternalConfigTypeMap extends ConfigTypeMap {
-    "watch": ConfigEntry[] | undefined;
+    watch: ConfigEntry[] | undefined;
 }
 
 export class ConfigService implements vscode.Disposable, IConfigService {
-
     private readonly _onChange = new vscode.EventEmitter<void>();
     private config!: vscode.WorkspaceConfiguration & InternalConfigTypeMap;
     private readonly watches: WatchEntry[] = [];
@@ -76,12 +82,12 @@ export class ConfigService implements vscode.Disposable, IConfigService {
             const watch: Watch = {
                 kind: "watch",
                 id: this.nextId(),
-                ...configEntry
+                ...configEntry,
             };
             this.watchesById.set(watch.id, watch);
             return watch;
         }
-    }
+    };
 
     get onChange(): vscode.Event<void> {
         return this._onChange.event;

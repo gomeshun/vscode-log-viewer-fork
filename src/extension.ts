@@ -35,17 +35,19 @@ export function activate(context: vscode.ExtensionContext): void {
     registerLogExplorer(logProvider, subs, configSvc);
 
     if (isDevEnv()) {
-        checkRgPath().then(found => {
-            if (!found) {
-                void vscode.window.showWarningMessage("rg could not be found");
-            } else {
-                void vscode.window.showInformationMessage("rg found");
-            }
-        }).catch(e => {
-            logger.error(e);
-        });
+        checkRgPath()
+            .then(found => {
+                if (!found) {
+                    void vscode.window.showWarningMessage("rg could not be found");
+                } else {
+                    void vscode.window.showInformationMessage("rg found");
+                }
+            })
+            .catch(e => {
+                logger.error(e);
+            });
     }
 }
 
 // this method is called when your extension is deactivated
-export function deactivate(): void { }
+export function deactivate(): void {}

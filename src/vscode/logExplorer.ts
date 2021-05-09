@@ -44,30 +44,26 @@ function toItem(entry: WatchEntry, parent: GroupItem | undefined): Item {
             parent,
             pattern: entry.pattern,
             title: entry.title,
-            uri: toLogUri(entry)
+            uri: toLogUri(entry),
         };
     }
 }
 
 class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
-
     private readonly disposable: vscode.Disposable;
 
     public static readonly ViewId: string = "logExplorer";
 
     private readonly _onDidChange: vscode.EventEmitter<undefined>;
 
-    constructor(
-        private readonly logProvider: LogProvider,
-        private readonly configSvc: ConfigService
-    ) {
+    constructor(private readonly logProvider: LogProvider, private readonly configSvc: ConfigService) {
         this._onDidChange = new vscode.EventEmitter();
 
         this.disposable = vscode.Disposable.from(
             this._onDidChange,
             configSvc.onChange(() => {
                 this._onDidChange.fire(undefined);
-            })
+            }),
         );
     }
 
@@ -97,7 +93,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
                 command: openLogResourceCmd,
                 arguments: [element.uri.toString()],
                 title: name,
-                tooltip: name
+                tooltip: name,
             };
             return item;
         }
@@ -129,35 +125,35 @@ export interface LogExplorerAndTreeView {
 export function registerLogExplorer(
     logProvider: LogProvider,
     subs: vscode.Disposable[],
-    configSvc: ConfigService
+    configSvc: ConfigService,
 ): void {
     const logExplorer = new LogExplorer(logProvider, configSvc);
     subs.push(logExplorer);
 
     const treeView = vscode.window.createTreeView(LogExplorer.ViewId, {
-        treeDataProvider: logExplorer
+        treeDataProvider: logExplorer,
     });
     subs.push(treeView);
 
     if (global.__logViewer$testing) {
         global.__logViewer$logExplorerAndTreeView = {
             logExplorer,
-            treeView
+            treeView,
         };
     }
 
     subs.push(
-        vscode.commands.registerCommand(openLogResourceCmd, async (logUri) => {
+        vscode.commands.registerCommand(openLogResourceCmd, async logUri => {
             const uri = vscode.Uri.parse(logUri);
             logProvider.reload(uri);
             const doc = await vscode.workspace.openTextDocument(uri);
             logExplorer.reload();
             await vscode.window.showTextDocument(doc, { preview: false });
-        })
+        }),
     );
 
     subs.push(
-        vscode.commands.registerCommand(unwatchCmd, (x) => {
+        vscode.commands.registerCommand(unwatchCmd, x => {
             let uri: vscode.Uri;
             if (typeof x === "string") {
                 uri = vscode.Uri.parse(x);
@@ -168,13 +164,13 @@ export function registerLogExplorer(
             }
             logProvider.unWatch(uri);
             logExplorer.reload();
-        })
+        }),
     );
 
     subs.push(
         vscode.commands.registerCommand(unwatchAllCmd, () => {
             logProvider.unWatchAll();
             logExplorer.reload();
-        })
+        }),
     );
 }

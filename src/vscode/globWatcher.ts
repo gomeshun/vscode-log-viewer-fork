@@ -36,7 +36,7 @@ function getWalker(watch: WatchForUri, ignorePattern: string | undefined): FsWal
         return new RgWalker({
             basePath: basePath,
             pattern: pat.pattern,
-            ignorePattern: ignorePattern
+            ignorePattern: ignorePattern,
         });
     } else {
         const pathMatcher = toPathMatcher(watch.pattern, {
@@ -48,7 +48,6 @@ function getWalker(watch: WatchForUri, ignorePattern: string | undefined): FsWal
 }
 
 class SimpleGlobWatcher implements IGlobWatcher {
-
     private readonly logger: Logger;
     private readonly walker: FsWalker;
 
@@ -67,10 +66,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         return this.lastFile?.fullPath;
     }
 
-    constructor(
-        private readonly options: WatchOptions,
-        readonly watch: WatchForUri,
-    ) {
+    constructor(private readonly options: WatchOptions, readonly watch: WatchForUri) {
         this.logger = getInstace("logger");
         this.walker = getWalker(watch, this.options.ignorePattern);
     }
@@ -84,8 +80,10 @@ class SimpleGlobWatcher implements IGlobWatcher {
         if (this.lastFile) {
             try {
                 const newStat = await fs.promises.stat(this.lastFile.fullPath);
-                if (newStat.mtime.getTime() !== this.lastFile.stats.mtime.getTime()
-                    || newStat.size !== this.lastFile.stats.size) {
+                if (
+                    newStat.mtime.getTime() !== this.lastFile.stats.mtime.getTime() ||
+                    newStat.size !== this.lastFile.stats.size
+                ) {
                     this._onChange.fire({
                         filename: this.lastFile.fullPath,
                     });
@@ -102,31 +100,30 @@ class SimpleGlobWatcher implements IGlobWatcher {
 
         // eslint-disable-next-line @typescript-eslint/no-misused-promises
         this.fileTimer = setTimeout(this.fileTick, this.options.fileCheckInterval);
-    }
+    };
 
     private onError = (err: Error) => {
         // debug, because this can happen when trying to access
         // folders for which we don't have permissions,
         // and that should not be considered an error
         this.logger.debug(err);
-    }
+    };
 
     private globTick = async () => {
-
         let maxMTime = 0;
         let maxFI: FileInfo | undefined;
 
         this.logger.timeStart(this.watch.pattern);
 
         await this.walker.walk({
-            onFile: (fi) => {
+            onFile: fi => {
                 const mt = fi.stats.mtime.getTime();
                 if (mt > maxMTime) {
                     maxMTime = mt;
                     maxFI = fi;
                 }
             },
-            onError: this.onError
+            onError: this.onError,
         });
 
         this.logger.timeEnd(this.watch.pattern);
@@ -157,7 +154,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
 
         // eslint-disable-next-line @typescript-eslint/no-misused-promises
         this.globTimer = setTimeout(this.globTick, this.options.fileListInterval);
-    }
+    };
 
     public dispose(): void {
         if (this.fileTimer) {

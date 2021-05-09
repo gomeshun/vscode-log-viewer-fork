@@ -6,7 +6,7 @@ export function assertNever(x: never): never {
 }
 
 type Keys<T> = {
-    [P in keyof T]: P
+    [P in keyof T]: P;
 };
 
 export function keys<T>(x: T): Keys<T> {
@@ -14,11 +14,11 @@ export function keys<T>(x: T): Keys<T> {
     for (const k of Object.keys(x)) {
         res[k] = k;
     }
-    return res as any as Keys<T>;
+    return (res as any) as Keys<T>;
 }
 
 export async function delay(ms: number): Promise<void> {
-    return new Promise<void>((res) => {
+    return new Promise<void>(res => {
         setTimeout(res, ms);
     });
 }
@@ -47,9 +47,8 @@ export class Deferred<T> {
 export function getWorkspaceDir(
     // pass as parameter for easier testing
     workspaceFolders: readonly WorkspaceFolder[] | undefined,
-    workspaceName: string | undefined
+    workspaceName: string | undefined,
 ): string | undefined {
-
     if (workspaceFolders?.length) {
         let workspaceFolder = workspaceFolders[0];
         if (workspaceName) {
