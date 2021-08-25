@@ -29,7 +29,7 @@ export interface WatchOptions {
     readonly fileCheckInterval: number;
     readonly fileListInterval: number;
     readonly ignorePattern: string;
-    readonly encoding: string | undefined;
+    readonly encoding: string | undefined | null;
 }
 
 export interface ConfigTypeMap {

@@ -48,6 +48,8 @@ function increaseRefDepth(depthByRef: DepthByRef, ref: string): DepthByRef {
     return res;
 }
 
+const MaxRecursionReached = Symbol("MaxRecursionReached");
+
 class Schema {
     constructor(private readonly schema: Obj) {}
 
@@ -65,19 +67,19 @@ class Schema {
         const resolvedItems: unknown[] = [];
         for (const item of items) {
             const resolvedItem = this.resolveUnkown(item, depthByRef);
-            if (resolvedItem !== null) {
+            if (resolvedItem !== MaxRecursionReached) {
                 resolvedItems.push(resolvedItem);
             }
         }
         return resolvedItems;
     }
 
-    private resolveObj(obj: Readonly<Obj>, depthByRef: DepthByRef): Obj | null {
+    private resolveObj(obj: Readonly<Obj>, depthByRef: DepthByRef): Obj | typeof MaxRecursionReached {
         if ("$ref" in obj) {
             const { $ref, ...rest } = obj as { $ref: string } & Obj;
             const refDepth = depthByRef[$ref] ?? 0;
             if (refDepth > MaxRecursion) {
-                return null;
+                return MaxRecursionReached;
             }
             const def = {
                 ...rest,
@@ -88,7 +90,7 @@ class Schema {
             const resolvedObj: Obj = {};
             for (const k of Object.keys(obj)) {
                 const resolvedProp = this.resolveUnkown(obj[k], depthByRef);
-                if (resolvedProp !== null) {
+                if (resolvedProp !== MaxRecursionReached) {
                     resolvedObj[k] = resolvedProp;
                 }
             }
@@ -96,7 +98,7 @@ class Schema {
         }
     }
 
-    private resolveUnkown(type: unknown, depthByRef: DepthByRef): unknown | null {
+    private resolveUnkown(type: unknown, depthByRef: DepthByRef) {
         if (Array.isArray(type)) {
             return this.resolveArray(type, depthByRef);
         } else if (isObj(type)) {

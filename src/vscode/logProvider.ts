@@ -68,7 +68,10 @@ async function lastChunk(
 }
 
 const _decoders: { [encoding: string]: DecoderStream | undefined } = {};
-function getDecoder(encoding: string): DecoderStream | undefined {
+function getDecoder(encoding: string | undefined | null): DecoderStream | undefined {
+    if (!encoding) {
+        return;
+    }
     let decoder = _decoders[encoding];
     if (decoder) {
         // clear internal buffer
@@ -175,7 +178,7 @@ export class LogWatchProvider implements vscode.Disposable {
         const options = this.configSvc.getEffectiveWatchOptions(w.id);
         const newState: WatchStateInternal = {
             watcher: new GlobWatcher(options, w),
-            decoder: options.encoding ? getDecoder(options.encoding) : undefined,
+            decoder: getDecoder(options.encoding),
             createdOn: new Date(),
             lastChangedOn: new Date(),
             lastFileName: undefined,

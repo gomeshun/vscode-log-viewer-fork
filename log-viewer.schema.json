@@ -22,8 +22,8 @@
                 },
                 "encoding": {
                     "type": "string",
-                    "description": "Encoding to use when reading the files. (https://github.com/ashtuchkin/iconv-lite/wiki/Supported-Encodings).",
-                    "default": "utf8"
+                    "description": "Encoding to use when reading the files. `null` to get default vscode behaviour or one of https://github.com/ashtuchkin/iconv-lite/wiki/Supported-Encodings",
+                    "default": null
                 }
             }
         },
