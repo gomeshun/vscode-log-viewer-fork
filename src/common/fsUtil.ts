@@ -77,55 +77,53 @@ export function lsPattern(
             }
         }
 
-        const onStats = (path: string, patternParts: BeforeGlobstarParts | undefined) => (
-            err: NodeJS.ErrnoException | null,
-            stats: fs.Stats,
-        ) => {
-            if (err) {
-                onErr(err);
-                decPending();
-                return;
-            }
+        const onStats =
+            (path: string, patternParts: BeforeGlobstarParts | undefined) =>
+            (err: NodeJS.ErrnoException | null, stats: fs.Stats) => {
+                if (err) {
+                    onErr(err);
+                    decPending();
+                    return;
+                }
 
-            if (stats.isDirectory()) {
-                if (patternParts || pathMatcher.hasGlobstar) {
-                    fs.readdir(path, onReaddir(path, patternParts));
+                if (stats.isDirectory()) {
+                    if (patternParts || pathMatcher.hasGlobstar) {
+                        fs.readdir(path, onReaddir(path, patternParts));
+                    } else {
+                        decPending();
+                    }
                 } else {
+                    if (!patternParts && pathMatcher.fullPathMatcher(path)) {
+                        onFile({
+                            fullPath: path,
+                            stats: stats,
+                        });
+                    }
                     decPending();
                 }
-            } else {
-                if (!patternParts && pathMatcher.fullPathMatcher(path)) {
-                    onFile({
-                        fullPath: path,
-                        stats: stats,
-                    });
+            };
+
+        const onReaddir =
+            (path: string, patternParts: BeforeGlobstarParts | undefined) =>
+            (err: NodeJS.ErrnoException | null, names: string[]) => {
+                if (err) {
+                    onErr(err);
+                } else {
+                    const restParts = patternParts?.tail;
+                    for (const name of names) {
+                        if (pathMatcher.nameIgnoreMatcher(name)) {
+                            continue;
+                        } else if (patternParts && !myIsMatch(name, patternParts.head)) {
+                            continue;
+                        }
+
+                        pending += 1;
+                        const subPath = join(path, name);
+                        step(subPath, restParts);
+                    }
                 }
                 decPending();
-            }
-        };
-
-        const onReaddir = (path: string, patternParts: BeforeGlobstarParts | undefined) => (
-            err: NodeJS.ErrnoException | null,
-            names: string[],
-        ) => {
-            if (err) {
-                onErr(err);
-            } else {
-                const restParts = patternParts?.tail;
-                for (const name of names) {
-                    if (pathMatcher.nameIgnoreMatcher(name)) {
-                        continue;
-                    } else if (patternParts && !myIsMatch(name, patternParts.head)) {
-                        continue;
-                    }
-
-                    pending += 1;
-                    const subPath = join(path, name);
-                    step(subPath, restParts);
-                }
-            }
-            decPending();
-        };
+            };
 
         function step(path: string, patternParts: BeforeGlobstarParts | undefined) {
             fs.stat(path, onStats(path, patternParts));

@@ -14,7 +14,7 @@ export function keys<T>(x: T): Keys<T> {
     for (const k of Object.keys(x)) {
         res[k] = k;
     }
-    return (res as any) as Keys<T>;
+    return res as any as Keys<T>;
 }
 
 export async function delay(ms: number): Promise<void> {

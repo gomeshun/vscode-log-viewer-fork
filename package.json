@@ -317,7 +317,7 @@
         "test": "node ./out/test/runTest.js",
         "test:vscodefree": "mocha --ui tdd out/test/requireMock.js out/test/vscodefree/**/*.test.js",
         "updateConfig": "tsc --project . && node out/build/configuration.js",
-        "format": "prettier -w ."
+        "format": "prettier . --write --ignore-path .gitignore"
     },
     "dependencies": {
         "iconv-lite": "^0.6.3",
