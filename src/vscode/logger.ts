@@ -34,10 +34,11 @@ class OutputChannelLogger extends Logger implements vscode.Disposable {
         this.outputChannel.appendLine(str);
     }
 
-    public dispose(): void {
+    public override dispose(): void {
         if (this._outputChannel) {
             this._outputChannel.dispose();
         }
+        super.dispose();
     }
 
     public show(): void {

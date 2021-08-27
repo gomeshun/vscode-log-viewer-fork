@@ -114,8 +114,8 @@ class Schema {
     public toConfig() {
         const config = clone(this.schema);
         const res = this.resolve(config) as Obj;
-        delete res.definitions;
-        delete res.$schema;
+        delete res["definitions"];
+        delete res["$schema"];
         return res;
     }
 }

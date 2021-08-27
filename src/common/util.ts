@@ -61,6 +61,7 @@ export function getWorkspaceDir(
             return workspaceFolder.uri.fsPath;
         }
     }
+    return;
 }
 
 export function mapEvent<T, R>(event: Event<T>, func: (x: T) => R): Event<R> {

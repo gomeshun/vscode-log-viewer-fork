@@ -8,7 +8,11 @@
         "outDir": "out",
         "incremental": true,
         "sourceMap": true,
-        "strict": true
+        "strict": true,
+        "noImplicitOverride": true,
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitReturns": true,
+        "noPropertyAccessFromIndexSignature": true
     },
     "include": ["src/", "test/", "build/", "webpack.config.js"]
 }

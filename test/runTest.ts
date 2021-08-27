@@ -39,7 +39,7 @@ async function main() {
             ],
             version: vscodeVersion,
             extensionTestsEnv: {
-                TEST_FILTER: process.env.TEST_FILTER,
+                TEST_FILTER: process.env["TEST_FILTER"],
             },
         });
     } catch (err) {

@@ -110,6 +110,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         } else if (element.kind === "group") {
             return element.items;
         }
+        return;
     }
 
     public dispose() {

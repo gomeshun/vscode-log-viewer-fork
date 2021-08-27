@@ -93,7 +93,7 @@ suite("E2E", () => {
         const filesAndDirs = await createSomeFilesAndDirectories(logDir);
 
         let waitIntervalMs: number;
-        if (process.env.CI) {
+        if (process.env["CI"]) {
             waitIntervalMs = 1000;
             this.timeout(20000);
         } else {

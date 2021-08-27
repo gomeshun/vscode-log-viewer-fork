@@ -195,13 +195,13 @@ suite("toFullPathPattern", () => {
     });
 
     test("$HOME", () => {
-        process.env.HOME = "/home/test_home";
+        process.env["HOME"] = "/home/test_home";
         absolutePathPatternTest("$HOME/foo/", "/home/test_home/foo/");
         absolutePathPatternTest("~/foo/", "/home/test_home/foo/");
     });
 
     test("not $HOME", () => {
-        process.env.HOME = "/home/test_home";
+        process.env["HOME"] = "/home/test_home";
         absolutePathPatternTest("/foo/~/bar/", "/foo/~/bar/");
         absolutePathPatternTest("/foo/$HOME/bar/", "/foo/$HOME/bar/");
     });
