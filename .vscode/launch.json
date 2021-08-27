@@ -36,6 +36,7 @@
                 "--extensionTestsPath=${workspaceRoot}/out/test",
                 "${workspaceRoot}/test/workspace"
             ],
+            "env": { "TEST_FILTER": "compare" },
             "stopOnEntry": false,
             "sourceMaps": true,
             "outFiles": ["${workspaceFolder}/out/test/**/*.js"],

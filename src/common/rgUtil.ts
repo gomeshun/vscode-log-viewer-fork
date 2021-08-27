@@ -12,11 +12,7 @@ export function rg(
     onError: (err: Error) => void,
 ): Promise<void> {
     return new Promise<void>(res => {
-        const args: string[] = [
-            "--files",
-            "--no-ignore",
-            "--hidden", // this doesn't seem to work
-        ];
+        const args: string[] = ["--files", "--no-ignore", "--hidden", "--follow"];
         // TODO check if making this optional works
         if (opts.pattern) {
             args.push("--glob");
@@ -30,13 +26,14 @@ export function rg(
         proc.on("error", e => {
             onError(e);
         });
+        let prevLastLine = "";
         proc.stdout.on("data", (x: Buffer) => {
             const lines = x.toString().split(/\r?\n/);
-            for (const line of lines) {
-                if (line) {
-                    onLine(line);
-                }
+            onLine(prevLastLine + lines[0]);
+            for (let i = 1; i < lines.length - 1; i++) {
+                onLine(lines[i]);
             }
+            prevLastLine = lines[lines.length - 1];
         });
         proc.stderr.on("data", (x: Buffer) => {
             // ignore??
@@ -46,6 +43,9 @@ export function rg(
             }
         });
         proc.on("exit", () => {
+            if (prevLastLine) {
+                onLine(prevLastLine);
+            }
             res();
         });
     });

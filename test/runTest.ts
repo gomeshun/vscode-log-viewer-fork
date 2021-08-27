@@ -38,6 +38,9 @@ async function main() {
                 "--no-sandbox", // without this it doesn't work in docker
             ],
             version: vscodeVersion,
+            extensionTestsEnv: {
+                TEST_FILTER: process.env.TEST_FILTER,
+            },
         });
     } catch (err) {
         // tslint:disable-next-line: no-console

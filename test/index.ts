@@ -9,7 +9,7 @@ export async function run(): Promise<void> {
     const mocha = new Mocha({
         ui: "tdd",
         color: true,
-        // grep: "E2E",
+        grep: process.env.TEST_FILTER,
     });
 
     const testsRoot = path.resolve(__dirname);

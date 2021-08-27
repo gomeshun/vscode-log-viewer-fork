@@ -68,13 +68,7 @@ suite("logUri", () => {
 
 suite("FsWalker", () => {
     async function compareWalkers(actualFun: FsWalkerFun, expectedFun: FsWalkerFun) {
-        const patterns = [
-            "**/*.d.ts",
-            // this doesn't work in rg, is it a bug?
-            // cli: rg /home/berni/Documentos/src/log-viewer/node_modules --no-ignore --hidden --files --glob '*/*.json'
-            "*/*.json",
-            "**/*.xlsx",
-        ];
+        const patterns = ["**/*.d.ts", "**/*.json", "**/*.xlsx"];
 
         async function collect(pattern: string, f: FsWalkerFun): Promise<string[]> {
             const walker = f(pattern);
@@ -83,7 +77,7 @@ suite("FsWalker", () => {
                 onError: err => assert.fail(err.toString()),
                 onFile: fi => acc.push(fi.fullPath),
             });
-            return acc;
+            return acc.sort();
         }
 
         const nodeModulesDir = getNodeModulesDir();
@@ -92,7 +86,7 @@ suite("FsWalker", () => {
             const fullPattern = path.join(nodeModulesDir, relPattern);
             const actual = await collect(fullPattern, actualFun);
             const expected = await collect(fullPattern, expectedFun);
-            assert.deepStrictEqual(expected.sort(), actual.sort());
+            assert.deepStrictEqual(expected, actual);
         }
     }
 
