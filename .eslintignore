@@ -3,3 +3,4 @@ dist
 out
 docker
 .eslintrc.js
+build.mjs

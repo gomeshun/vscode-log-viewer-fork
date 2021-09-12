@@ -308,15 +308,15 @@
         }
     },
     "scripts": {
-        "clean": "rm -rf dist/ out/",
-        "vscode:prepublish": "rm -rf dist/ && webpack --mode production",
+        "clean": "rm -rf ./dist/ ./out/",
+        "vscode:prepublish": "tsc --project . && env NODE_ENV=production node ./build.mjs",
         "watch:tsc": "tsc --project . --watch",
-        "watch:webpack": "webpack --mode none --watch",
-        "build": "tsc --project . && webpack --mode none",
+        "watch:esbuild": "env NODE_ENV=development WATCH=true node ./build.mjs",
+        "build": "tsc --project . && env NODE_ENV=development node ./build.mjs",
         "lint": "eslint . --ext .js,.ts",
         "test": "node ./out/test/runTest.js",
-        "test:vscodefree": "mocha --ui tdd out/test/requireMock.js out/test/vscodefree/**/*.test.js",
-        "updateConfig": "tsc --project . && node out/build/configuration.js",
+        "test:vscodefree": "mocha --ui tdd ./out/test/requireMock.js ./out/test/vscodefree/**/*.test.js",
+        "updateConfig": "tsc --project . && node ./out/build/configuration.js",
         "format": "prettier . --write --ignore-path .gitignore"
     },
     "dependencies": {
@@ -332,10 +332,8 @@
         "eslint": "^7.32.0",
         "fast-glob": "^3.2.7",
         "mocha": "9.1.1",
-        "ts-loader": "^9.2.5",
         "typescript": "^4.4.3",
         "vscode-test": "^1.6.1",
-        "webpack": "^5.52.1",
-        "webpack-cli": "^4.8.0"
+        "esbuild": "^0.12.26"
     }
 }

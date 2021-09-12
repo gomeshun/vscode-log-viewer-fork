@@ -23,7 +23,7 @@
             "outFiles": ["${workspaceFolder}/dist/**/*.js"],
             "stopOnEntry": false,
             "sourceMaps": true,
-            "preLaunchTask": "watch:webpack"
+            "preLaunchTask": "watch:esbuild"
         },
         {
             "name": "Launch Tests",
@@ -36,11 +36,11 @@
                 "--extensionTestsPath=${workspaceRoot}/out/test",
                 "${workspaceRoot}/test/workspace"
             ],
-            "env": { "TEST_FILTER": "compare" },
+            // "env": { "TEST_FILTER": "compare" },
             "stopOnEntry": false,
             "sourceMaps": true,
             "outFiles": ["${workspaceFolder}/out/test/**/*.js"],
-            "preLaunchTask": "watch:tsc"
+            "preLaunchTask": "watch"
         },
         {
             "name": "Launch vscodefree Tests",
@@ -55,6 +55,8 @@
                 "--colors",
                 "${workspaceFolder}/out/test/requireMock.js",
                 "${workspaceFolder}/out/test/vscodefree/**/*.test.js"
+                // "--fgrep",
+                // "relative path forward slash"
             ],
             "stopOnEntry": false,
             "sourceMaps": true,
@@ -67,6 +69,7 @@
             "request": "launch",
             "name": "Launch build/configuration",
             "program": "${workspaceFolder}/out/build/configuration.js",
+            "preLaunchTask": "watch:tsc",
             "outFiles": ["${workspaceFolder}/out/build/**/*.js"]
         }
     ]

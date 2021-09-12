@@ -13,11 +13,25 @@
         },
         {
             "type": "npm",
-            "label": "watch:webpack",
-            "script": "watch:webpack",
+            "label": "watch:esbuild",
+            "script": "watch:esbuild",
             "group": "build",
             "isBackground": true,
-            "problemMatcher": []
+            "problemMatcher": {
+                "owner": "esbuild",
+                "pattern": {
+                    // a pattern that doesn't match anything
+                    // needed because problemMatcher schema requires it
+                    // but we are only interested in using "background"
+                    "regexp": "^@$"
+                },
+                // so that it vscode knows when preLaunchTask's from launch.json are ready
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^REBUILD",
+                    "endsPattern": "DONE$"
+                }
+            }
         },
         {
             "type": "npm",
@@ -25,7 +39,7 @@
             "script": "watch:tsc",
             "group": "build",
             "isBackground": true,
-            "problemMatcher": ["$tsc-watch"]
+            "problemMatcher": "$tsc-watch"
         },
         {
             "label": "watch",
@@ -33,7 +47,7 @@
                 "isDefault": true,
                 "kind": "build"
             },
-            "dependsOn": ["watch:webpack", "watch:tsc"],
+            "dependsOn": ["watch:esbuild", "watch:tsc"],
             "problemMatcher": []
         }
     ]
