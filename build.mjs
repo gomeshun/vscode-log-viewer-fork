@@ -14,8 +14,22 @@ const outdir = path.join(__dirname, "dist");
 
 fs.rmSync(outdir, { recursive: true, force: true });
 
-function afterBuild() {
-    console.log("DONE");
+/**
+ * @param {import("esbuild").Metafile} meta
+ */
+function logMeta(meta) {
+    const yellowFG = "\u001b[33m";
+    const grayFG = "\u001b[90m";
+    const resetFG = "\u001b[39m";
+    for (const [path, output] of Object.entries(meta.outputs)) {
+        const sizeKB = (output.bytes / 1024).toFixed(1);
+        let msg = "";
+        if (output.entryPoint) {
+            msg += `${grayFG}${output.entryPoint} ->${resetFG}`;
+        }
+        msg += ` ${path} ${yellowFG}${sizeKB}K${resetFG}`;
+        console.log(msg);
+    }
 }
 
 esbuild
@@ -29,8 +43,10 @@ esbuild
             DEVELOPMENT: JSON.stringify(mode === "development"),
         },
         sourcemap: mode === "development" ? "inline" : undefined,
+        metafile: true,
         watch: watch && {
-            onRebuild: () => {
+            onRebuild: (_err, res) => {
+                logMeta(res.metafile);
                 // for problemMatcher, so that preLaunchTask works properly
                 console.log("REBUILD DONE");
             },
@@ -39,4 +55,5 @@ esbuild
         entryPoints: [path.join(__dirname, "src/extension.ts")],
         external: ["vscode"],
     })
+    .then(res => logMeta(res.metafile))
     .catch(() => process.exit(1));
