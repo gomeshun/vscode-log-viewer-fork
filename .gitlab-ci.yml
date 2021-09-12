@@ -34,15 +34,15 @@ test minimum:
     script:
         - Xvfb -ac $DISPLAY &
         - npm run test minimum
-# disabled until https://github.com/microsoft/vscode/issues/106569 is resolved
-# test stable:
-#     stage: test
-#     script:
-#         - Xvfb -ac $DISPLAY &
-#         - npm run test stable
 
-# test insiders:
-#     stage: test
-#     script:
-#         - Xvfb -ac $DISPLAY &
-#         - npm run test insiders
+test stable:
+    stage: test
+    script:
+        - Xvfb -ac $DISPLAY &
+        - npm run test stable
+
+test insiders:
+    stage: test
+    script:
+        - Xvfb -ac $DISPLAY &
+        - npm run test insiders
