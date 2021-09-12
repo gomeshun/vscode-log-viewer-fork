@@ -10,7 +10,7 @@ async function assertTerminates<T>(promise: Promise<T>, timeout?: number, messag
     return new Promise<T>((res, rej) => {
         const timeoutHandle = setTimeout(() => {
             rej(message ?? "didn't complete in time");
-        }, timeout ?? 10);
+        }, timeout ?? 250);
         promise
             .then(x => {
                 clearTimeout(timeoutHandle);
