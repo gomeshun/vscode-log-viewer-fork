@@ -12,11 +12,11 @@ fi
 
 cd /mnt/src/
 
-yarn run clean
-yarn install
-yarn global add vsce
+npm run clean
+npm install
+npm install --global vsce
 vsce package
-yarn run build
-yarn run lint
+npm run build
+npm run lint
 
-yarn run test "${1:-""}"
+npm run test "${1:-""}"
