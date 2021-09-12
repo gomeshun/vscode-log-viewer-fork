@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import * as fs from "fs";
-import { DecoderStream, getDecoder as getIconvDecoder } from "iconv-lite";
+import type { DecoderStream } from "iconv-lite";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
 import { fromLogUri, LogViewerSchema, toLogUri } from "./logUri";
 import { ConfigService } from "./config";
@@ -79,7 +79,8 @@ function getDecoder(encoding: string | undefined | null): DecoderStream | undefi
         return decoder;
     }
     try {
-        decoder = getIconvDecoder(encoding);
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        decoder = (require("iconv-lite") as typeof import("iconv-lite")).getDecoder(encoding);
         _decoders[encoding] = decoder;
         return decoder;
     } catch (error) {

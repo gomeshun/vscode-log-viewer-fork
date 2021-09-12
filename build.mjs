@@ -42,6 +42,22 @@ esbuild
             "process.env.NODE_ENV": JSON.stringify(mode),
             DEVELOPMENT: JSON.stringify(mode === "development"),
         },
+        plugins: [
+            {
+                name: "split-iconv-lite",
+                setup(build) {
+                    build.onResolve({ filter: /^iconv-lite$/ }, args => {
+                        if (args.kind === "entry-point") {
+                            return;
+                        }
+                        return {
+                            path: "./iconv-lite",
+                            external: true,
+                        };
+                    });
+                },
+            },
+        ],
         sourcemap: mode === "development" ? "inline" : undefined,
         metafile: true,
         watch: watch && {
@@ -52,7 +68,10 @@ esbuild
             },
         },
         minify: mode === "production",
-        entryPoints: [path.join(__dirname, "src/extension.ts")],
+        entryPoints: {
+            extension: path.join(__dirname, "src/extension.ts"),
+            "iconv-lite": "iconv-lite",
+        },
         external: ["vscode"],
     })
     .then(res => logMeta(res.metafile))
