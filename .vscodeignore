@@ -5,7 +5,6 @@ test/
 src/
 out/
 *.vsix
-dist/tests.*
 build/
 docker/
 sample-logs/
