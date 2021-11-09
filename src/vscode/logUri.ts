@@ -29,9 +29,8 @@ export function toLogUri(w: WatchForUri): vscode.Uri {
         uriPath = uriPath + ".log";
     }
 
-    if (!uriPath.startsWith("/")) {
-        uriPath = "/" + uriPath;
-    }
+    // replace `/` to avoid issues with normalization performed by `vscode.FileSystemProvider`
+    uriPath = "/" + uriPath.replace(/\//g, ">");
 
     const json = JSON.stringify(w);
     return BaseUri.with({
