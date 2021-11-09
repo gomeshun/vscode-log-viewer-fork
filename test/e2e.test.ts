@@ -84,7 +84,9 @@ suite("E2E", () => {
 
         const command = logExplorer.getTreeItem(first).command;
         assert(command);
-        await vscode.commands.executeCommand(command.command, command.arguments);
+        assert(command.arguments);
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+        await vscode.commands.executeCommand(command.command, ...command.arguments);
 
         const textEditor = vscode.window.activeTextEditor;
         assert(textEditor);

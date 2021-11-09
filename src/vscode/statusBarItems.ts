@@ -164,9 +164,10 @@ class LastChangedStatusBarItem {
                 name: openLastChangedCmd,
                 action: async () => {
                     if (this.lastState) {
-                        await vscode.commands.executeCommand(openLogResourceCmd, [
+                        await vscode.commands.executeCommand(
+                            openLogResourceCmd,
                             this.lastState.uri.toString(),
-                        ]);
+                        );
                     }
                     this.clear();
                 },
