@@ -3,6 +3,7 @@ import { LogWatchProvider } from "./logProvider";
 import { toLogUri } from "./logUri";
 import { WatchEntry } from "../common/config";
 import { ConfigService } from "./config";
+import { Logger } from "../common/logger";
 
 export const openLogResourceCmd = "logviewer.openLogResource";
 const unwatchCmd = "logviewer.unwatchLogResource";
@@ -91,7 +92,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
             }
             item.command = {
                 command: openLogResourceCmd,
-                arguments: [element.uri.toString()],
+                arguments: [element.uri],
                 title: name,
                 tooltip: name,
             };
@@ -127,6 +128,7 @@ export function registerLogExplorer(
     logProvider: LogWatchProvider,
     subs: vscode.Disposable[],
     configSvc: ConfigService,
+    logger: Logger,
 ): void {
     const logExplorer = new LogExplorer(logProvider, configSvc);
     subs.push(logExplorer);
@@ -143,12 +145,32 @@ export function registerLogExplorer(
         };
     }
 
+    const descUnknown = (x: unknown): string => {
+        if (typeof x === "string") {
+            return x;
+        }
+        const s = String(x);
+        if (s !== "[object Object]") {
+            return s;
+        }
+        try {
+            return JSON.stringify(s);
+        } catch {
+            return s;
+        }
+    };
+
     subs.push(
         vscode.commands.registerCommand(openLogResourceCmd, async (logUri: unknown) => {
-            if (typeof logUri !== "string") {
+            let uri: vscode.Uri;
+            if (logUri instanceof vscode.Uri) {
+                uri = logUri;
+            } else if (typeof logUri === "string") {
+                uri = vscode.Uri.parse(logUri);
+            } else {
+                logger.error(`unexpected argument type for "${openLogResourceCmd}": ${descUnknown(logUri)}`);
                 return;
             }
-            const uri = vscode.Uri.parse(logUri);
             // TODO logProvider.reload(uri);
             const doc = await vscode.workspace.openTextDocument(uri);
             logExplorer.reload();
@@ -164,6 +186,7 @@ export function registerLogExplorer(
             } else if ((x as { uri: vscode.Uri }).uri instanceof vscode.Uri) {
                 uri = (x as { uri: vscode.Uri }).uri;
             } else {
+                logger.error(`unexpected argument type for "${openLogResourceCmd}": ${descUnknown(x)}`);
                 return;
             }
             logProvider.unWatch(uri);
