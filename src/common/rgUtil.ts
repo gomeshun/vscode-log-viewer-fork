@@ -86,7 +86,7 @@ export function rgInfos(rgPath: string, opts: FsWalkerOptions, sub: FsWalkerSubs
             })
             .catch(err => {
                 pending -= 1;
-                sub.onError(err);
+                sub.onError(err as Error);
                 checkResolve();
             });
     });

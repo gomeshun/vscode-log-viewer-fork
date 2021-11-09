@@ -144,7 +144,10 @@ export function registerLogExplorer(
     }
 
     subs.push(
-        vscode.commands.registerCommand(openLogResourceCmd, async logUri => {
+        vscode.commands.registerCommand(openLogResourceCmd, async (logUri: unknown) => {
+            if (typeof logUri !== "string") {
+                return;
+            }
             const uri = vscode.Uri.parse(logUri);
             // TODO logProvider.reload(uri);
             const doc = await vscode.workspace.openTextDocument(uri);
@@ -154,7 +157,7 @@ export function registerLogExplorer(
     );
 
     subs.push(
-        vscode.commands.registerCommand(unwatchCmd, x => {
+        vscode.commands.registerCommand(unwatchCmd, (x: unknown) => {
             let uri: vscode.Uri;
             if (typeof x === "string") {
                 uri = vscode.Uri.parse(x);
