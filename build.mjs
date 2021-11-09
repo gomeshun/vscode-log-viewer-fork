@@ -16,8 +16,9 @@ fs.rmSync(outdir, { recursive: true, force: true });
 
 /**
  * @param {import("esbuild").Metafile} meta
+ * @param {boolean} watch
  */
-function logMeta(meta) {
+function logMeta(meta, watch) {
     const yellowFG = "\u001b[33m";
     const grayFG = "\u001b[90m";
     const resetFG = "\u001b[39m";
@@ -29,6 +30,10 @@ function logMeta(meta) {
         }
         msg += ` ${path} ${yellowFG}${sizeKB}K${resetFG}`;
         console.log(msg);
+    }
+    if (watch) {
+        // for problemMatcher, so that preLaunchTask works properly
+        console.log("REBUILD DONE");
     }
 }
 
@@ -62,9 +67,7 @@ esbuild
         metafile: true,
         watch: watch && {
             onRebuild: (_err, res) => {
-                logMeta(res.metafile);
-                // for problemMatcher, so that preLaunchTask works properly
-                console.log("REBUILD DONE");
+                logMeta(res.metafile, watch);
             },
         },
         minify: mode === "production",
@@ -74,5 +77,7 @@ esbuild
         },
         external: ["vscode"],
     })
-    .then(res => logMeta(res.metafile))
+    .then(res => {
+        logMeta(res.metafile, watch);
+    })
     .catch(() => process.exit(1));
