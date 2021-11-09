@@ -9,29 +9,35 @@ export interface WatchForUri {
 }
 
 export const LogViewerSchema = "log-viewer";
+const LogViewerAuthority = "logviewer";
+
+const BaseUri = vscode.Uri.parse(`${LogViewerSchema}://${LogViewerAuthority}`);
 
 export function toLogUri(w: WatchForUri): vscode.Uri {
     //the only way I found to control the title of the tab is with the path of the uri
     //so if we have a title use it as the path of the uri
-    let tabTitle = w.title || w.pattern;
+    let uriPath = w.title || w.pattern;
 
     //add extension so that is asociated with appropiate syntax highlighting
     const ext = path.extname(w.pattern);
     if (ext && ext !== "." && !ext.includes("*")) {
-        if (!tabTitle.endsWith(ext)) {
-            tabTitle = tabTitle + ext;
+        if (!uriPath.endsWith(ext)) {
+            uriPath = uriPath + ext;
         }
     } else {
         //use highlighting for "*.log" if we cannot deduce extension from pattern
-        tabTitle = tabTitle + ".log";
+        uriPath = uriPath + ".log";
     }
 
-    //"logviewer" will become the authority part
+    if (!uriPath.startsWith("/")) {
+        uriPath = "/" + uriPath;
+    }
+
     const json = JSON.stringify(w);
-    const uriStr = `${LogViewerSchema}://logviewer/${encodeURIComponent(tabTitle)}?${encodeURIComponent(
-        json,
-    )}`;
-    return vscode.Uri.parse(uriStr);
+    return BaseUri.with({
+        path: uriPath,
+        query: json,
+    });
 }
 
 export function fromLogUri(logUri: vscode.Uri): WatchForUri {
