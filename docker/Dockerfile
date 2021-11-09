@@ -8,7 +8,7 @@ RUN apt-get update && \
     && rm -rf /var/lib/apt/lists/*
 
 
-RUN npm install --global npm@7
+RUN npm install --global npm@8
 
 # use node user because it's uid is 1000
 USER node
