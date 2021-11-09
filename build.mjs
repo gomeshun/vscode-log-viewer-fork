@@ -33,7 +33,8 @@ function logMeta(meta, watch) {
     }
     if (watch) {
         // for problemMatcher, so that preLaunchTask works properly
-        console.log("REBUILD DONE");
+        console.log("REBUILD");
+        console.log("DONE");
     }
 }
 
