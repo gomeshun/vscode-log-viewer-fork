@@ -22,8 +22,7 @@ let _config: Partial<ConfigTypeMap> = {};
 export function testsInit(): void {
     registerInstance("config", {
         get(k) {
-            // HACK compiler bug maybe?
-            return (_config as ConfigTypeMap)[k];
+            return _config[k];
         },
         getEffectiveWatchOptions(_id: number) {
             throw new Error("Not implemented");
