@@ -1,11 +1,10 @@
 import "../requireMock";
-import * as path from "path";
-import { lsPattern, lsRec } from "../../src/common/fsUtil";
+import { lsPattern } from "../../src/common/fsUtil";
 import { toPathMatcher } from "../../src/common/mmUtil";
 import { rgInfos } from "../../src/common/rgUtil";
 import { performance } from "perf_hooks";
-import picomatch = require("picomatch");
 import * as os from "os";
+import * as fg from "fast-glob";
 
 async function bench(fn: () => Promise<void>) {
     const nWarm = 3;
@@ -21,58 +20,80 @@ async function bench(fn: () => Promise<void>) {
     console.log(`${(t1 - t0) / n} ms/op`);
 }
 
+interface Args {
+    impl?: string;
+    pattern?: string;
+}
+
+function parseArgs(): Args {
+    const res: Args = {};
+    // skip node and script name
+    const args = process.argv.slice(2);
+    for (let i = 0; i < args.length; i++) {
+        switch (args[i]) {
+            case "--impl":
+                res.impl = args[++i];
+                break;
+            case "--pattern":
+                res.pattern = args[++i];
+                break;
+        }
+    }
+    return res;
+}
+
 async function main() {
-    const yarnCache = `${os.homedir()}/.cache/yarn/v4`;
-    // const pattern = path.join(nodeModulesDir, "!(@types)", "**", "*.d.ts");
-    const pattern = "*/*/*/dist/**/*.map";
-    const pg = toPathMatcher(pattern, { cwd: yarnCache });
+    const baseFolder = `${os.homedir()}/Documents/src/solid`;
+
+    const args = parseArgs();
+    const pattern = args.pattern ?? "**/*.css";
 
     const res: string[] = [];
 
-    console.log("lsRec + matcher");
-    const mcher = picomatch(path.join(yarnCache, pattern));
-    await bench(async () => {
-        res.splice(0);
-        await lsRec(
-            yarnCache,
-            f => {
-                if (mcher(f.fullPath)) {
+    if (!args.impl || "rg".includes(args.impl)) {
+        console.log("rg");
+        await bench(async () => {
+            res.splice(0);
+            await rgInfos(
+                "rg",
+                {
+                    basePath: baseFolder,
+                    pattern: pattern,
+                },
+                {
+                    onFile: f => res.push(f.fullPath),
+                    onError: e => console.error(e),
+                },
+            );
+        });
+        console.log(res.length);
+    }
+
+    if (!args.impl || "fs-glob".includes(args.impl)) {
+        console.log("fs-glob");
+        await bench(async () => {
+            res.splice(0);
+            const xs = await fg.default(`${baseFolder}/${pattern}`, { dot: true, stats: true });
+            for (const x of xs) {
+                res.push(x.path);
+            }
+        });
+        console.log(res.length);
+    }
+
+    if (!args.impl || "lsPattern".includes(args.impl)) {
+        console.log("lsPattern");
+        await bench(async () => {
+            res.splice(0);
+            await lsPattern(
+                toPathMatcher(pattern, { cwd: baseFolder }),
+                f => {
                     res.push(f.fullPath);
-                }
-            },
-            e => console.error(e),
-        );
-    });
-    console.log(res.length);
-
-    console.log("rg");
-    await bench(async () => {
-        res.splice(0);
-        await rgInfos(
-            "rg",
-            {
-                basePath: yarnCache,
-                pattern: pattern,
-            },
-            {
-                onFile: f => res.push(f.fullPath),
-                onError: e => console.error(e),
-            },
-        );
-    });
-    console.log(res.length);
-
-    console.log("lsPattern");
-    await bench(async () => {
-        res.splice(0);
-        await lsPattern(
-            pg,
-            f => {
-                res.push(f.fullPath);
-            },
-            e => console.error(e),
-        );
-    });
-    console.log(res.length);
+                },
+                e => console.error(e),
+            );
+        });
+        console.log(res.length);
+    }
 }
 void main();
