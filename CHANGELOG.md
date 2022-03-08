@@ -1,5 +1,12 @@
 # Change Log
 
+## [0.13]
+
+-   Switch from `vscode.TextDocumentContentProvider` to `vscode.FileSystemProvider`
+    -   avoid flickers in some cases ([#33](https://gitlab.com/berublan/vscode-log-viewer/-/issues/33))
+    -   we now take advantage of vscode's encoding detection
+-   Improve file search performance by using `readdir` overload that returns file type, thus avoiding a lot of `stat` calls
+
 ## [0.12.2]
 
 -   allow arbitrarily nested watch groups, without validation and intellisense past the first level
