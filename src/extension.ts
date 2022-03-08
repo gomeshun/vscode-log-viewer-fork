@@ -4,7 +4,6 @@ import * as vscode from "vscode";
 
 import { checkRgPath } from "./vscode/rgUtil";
 import { setDevEnv, isDevEnv } from "./common/util";
-import * as path from "path";
 import { ConfigService } from "./vscode/config";
 import { registerLogger } from "./vscode/logger";
 import { registerLogWatchProvider } from "./vscode/logProvider";
@@ -15,13 +14,7 @@ import { registerInstance } from "./common/container";
 // this method is called when your extension is activated
 // your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext): void {
-    // HACK
-    const extDirName = path.basename(context.extensionPath);
-    if (extDirName === "log-viewer" || extDirName === "vscode-log-viewer") {
-        setDevEnv(true);
-    } else {
-        setDevEnv(false);
-    }
+    setDevEnv(context.extensionMode === vscode.ExtensionMode.Development);
 
     const subs = context.subscriptions;
 
