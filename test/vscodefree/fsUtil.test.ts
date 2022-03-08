@@ -1,6 +1,6 @@
 import assert = require("assert");
 import * as path from "path";
-import { lsRec } from "../../src/common/fsUtil";
+import fastGlob from "fast-glob";
 import { myWalkerFun, getNodeModulesDir, testsInit } from "./testUtil";
 import { FsWalkerSubscription } from "../../src/common/fsWalker";
 
@@ -35,28 +35,16 @@ suite("lsPattern", () => {
     });
 
     test("node_modules/**/*.d.ts", async () => {
-        const nodeModulesDir = getNodeModulesDir();
+        const pattern = path.join(getNodeModulesDir(), "**", "*.d.ts");
 
-        // find expected files with lsRec
+        // find expected files with fsGlob
         const expectedFiles: string[] = [];
-
-        const lsRecPromise = lsRec(
-            nodeModulesDir,
-            fi => {
-                if (fi.fullPath.endsWith(".d.ts")) {
-                    expectedFiles.push(fi.fullPath);
-                }
-            },
-            _err => {
-                // assert.fail(err.toString());
-            },
-        );
+        const fastGlobPromise = fastGlob(pattern, { dot: true }).then(xs => {
+            expectedFiles.push(...xs);
+        });
 
         // find files with lsPattern
-        const pattern = path.join(nodeModulesDir, "**", "*.d.ts");
-
         const foundFiles: string[] = [];
-
         const lsPatternPromise = myWalkerFun(pattern).walk({
             onFile: fi => {
                 foundFiles.push(fi.fullPath);
@@ -66,17 +54,11 @@ suite("lsPattern", () => {
             },
         });
 
+        await assertTerminates(fastGlobPromise, 10_000, "fastGlobPromise < 10_000ms");
         await assertTerminates(lsPatternPromise, 10_000, "lsPatternPromise < 10_000ms");
-        await assertTerminates(lsRecPromise, 10_000, "lsRecPromise < 10_000ms");
 
         assert(foundFiles.length);
 
         assert.deepStrictEqual(foundFiles.sort(), expectedFiles.sort());
-    });
-});
-
-suite("lsRec", () => {
-    test("terminates on invalid path", async () => {
-        await assertTerminates(lsRec("/notexisting/path", () => {}));
     });
 });
