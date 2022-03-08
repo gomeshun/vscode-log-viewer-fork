@@ -20,7 +20,7 @@ let _statusBarItemPriority = 0;
 
 interface Command {
     name: string;
-    action: () => void;
+    action: () => void | Promise<void>;
 }
 
 interface SimpleStatusBarComponentProps {
