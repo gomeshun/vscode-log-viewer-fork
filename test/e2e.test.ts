@@ -1,11 +1,11 @@
 import assert = require("assert");
 import * as vscode from "vscode";
 import { delay } from "../src/common/util";
-import { promises as fs, PathLike } from "fs";
+import { promises as fs, PathLike, constants as fsConstants } from "fs";
 import * as path from "path";
 
 function randomString() {
-    return Math.random().toString(36).substr(2);
+    return Math.random().toString(36).substring(2);
 }
 
 interface FilesAndDirectories {
@@ -38,7 +38,7 @@ async function createSomeFilesAndDirectories(rootDir: string): Promise<FilesAndD
 
 async function exists(p: PathLike) {
     try {
-        await fs.stat(p);
+        await fs.access(p, fsConstants.F_OK);
         return true;
     } catch {
         return false;
@@ -46,10 +46,9 @@ async function exists(p: PathLike) {
 }
 
 async function deleteContents(dir: string): Promise<void> {
-    for (const name of await fs.readdir(dir)) {
-        const x = path.join(dir, name);
-        const s = await fs.stat(x);
-        if (s.isDirectory()) {
+    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+        const x = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
             await deleteContents(x);
             await fs.rmdir(x);
         } else {
