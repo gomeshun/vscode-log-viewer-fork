@@ -2,15 +2,15 @@
     "logViewer.watch": [
         {
             "title": "simple",
-            "pattern": "log/**/*.log"
+            "pattern": "log/**/simple-*.log"
         },
         {
             "title": "multipattern",
-            "pattern": ["log/a/**/*.log", "log/b/**/*.log"]
+            "pattern": ["log/a/**/multipattern-*.log", "log/b/**/multipattern-*.log"]
         },
         {
             "title": "encoding",
-            "pattern": "log/**/*.log",
+            "pattern": "log/**/encoding-*.log",
             "options": { "encoding": "win1252" }
         }
     ],

@@ -24,18 +24,30 @@ interface FilesAndDirectories {
     directories: string[];
 }
 
-async function createSomeFilesAndDirectories(rootDir: string): Promise<FilesAndDirectories> {
+function randomFileName() {
+    const str = Math.random().toString(16);
+    if (str.length === 1) {
+        // in case of 0 or 1
+        return str;
+    }
+    return str.substring(2);
+}
+
+async function createSomeFilesAndDirectories(
+    rootDir: string,
+    filePrefix: string,
+): Promise<FilesAndDirectories> {
     const step = async (dir: string, num: number, accDirs: string[], accFiles: string[]) => {
         // folders
         for (let i = 0; i < num; i++) {
-            const subDir = path.join(dir, randomString());
+            const subDir = path.join(dir, randomFileName());
             await fs.mkdir(subDir);
             accDirs.push(subDir);
             void step(subDir, num - 1, accDirs, accFiles);
         }
 
         // one file per level
-        const file = path.join(dir, randomString() + ".log");
+        const file = path.join(dir, `${filePrefix}-${randomFileName()}.log`);
         accFiles.push(file);
     };
     const files: string[] = [];
@@ -68,12 +80,69 @@ async function deleteContents(dir: string): Promise<void> {
     }
 }
 
-function testCase(
-    name: string,
-    fsSetup: (baseDir: string) => Promise<FilesAndDirectories>,
-    logStep: (filesAndDirs: FilesAndDirectories) => Promise<string>,
-) {
-    test("Smoke test " + name, async function () {
+interface TestCase {
+    name: string;
+    fsSetup: (baseDir: string) => Promise<FilesAndDirectories>;
+    logStep: (filesAndDirs: FilesAndDirectories) => Promise<string>;
+}
+
+function elementAtRandom<T>(xs: readonly T[]): T {
+    return xs[Math.floor(Math.random() * xs.length)];
+}
+
+const testCases: TestCase[] = [
+    {
+        name: "simple",
+        fsSetup: baseDir => createSomeFilesAndDirectories(baseDir, "simple"),
+        logStep: async filesAndDirs => {
+            const someFile = elementAtRandom(filesAndDirs.files);
+            const lastAppended = randomString() + "\n";
+            await fs.appendFile(someFile, lastAppended);
+            return lastAppended;
+        },
+    },
+    {
+        name: "encoding",
+        fsSetup: baseDir => createSomeFilesAndDirectories(baseDir, "encoding"),
+        logStep: async filesAndDirs => {
+            const someFile = elementAtRandom(filesAndDirs.files);
+            const lastAppended = randomString() + "\n";
+            const encoded = encode(lastAppended, "win1252");
+            await fs.appendFile(someFile, encoded);
+            return lastAppended;
+        },
+    },
+    {
+        name: "multipattern",
+        fsSetup: async baseDir => {
+            const aDir = path.join(baseDir, "a");
+            await fs.mkdir(aDir);
+            const bDir = path.join(baseDir, "b");
+            await fs.mkdir(bDir);
+            const aFilesAndDirs = await createSomeFilesAndDirectories(aDir, "multipattern");
+            const bFilesAndDirs = await createSomeFilesAndDirectories(bDir, "multipattern");
+            return {
+                files: aFilesAndDirs.files.concat(bFilesAndDirs.files),
+                directories: aFilesAndDirs.directories.concat(bFilesAndDirs.directories),
+            };
+        },
+        logStep: async filesAndDirs => {
+            const someFile = elementAtRandom(filesAndDirs.files);
+            const lastAppended = randomString() + "\n";
+            await fs.appendFile(someFile, lastAppended);
+            return lastAppended;
+        },
+    },
+];
+
+interface TestCaseState {
+    doc: vscode.TextDocument;
+    filesAndDirs: FilesAndDirectories;
+    expectedText: string;
+}
+
+suite("E2E", () => {
+    test("Smoke test", async function () {
         let waitIntervalMs: number;
         if (process.env["CI"]) {
             waitIntervalMs = 1000;
@@ -105,91 +174,78 @@ function testCase(
 
         const { logExplorer, treeView } = global.__logViewer$logExplorerAndTreeView;
 
-        const first = logExplorer.getChildren()?.find(x => x.kind === "watch" && x.title === name);
-        assert(first);
-        await treeView.reveal(first, { select: true, expand: true });
+        const textDocuments: vscode.TextDocument[] = [];
+        const stateByTestCase: Record<string, TestCaseState> = {};
 
-        const command = logExplorer.getTreeItem(first).command;
-        assert(command);
-        assert(command.arguments);
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-        await vscode.commands.executeCommand(command.command, ...command.arguments);
-        assert(logExplorer.getTreeItem(first).contextValue == "watching");
+        for (const testCase of testCases) {
+            const item = logExplorer
+                .getChildren()
+                ?.find(x => x.kind === "watch" && x.title === testCase.name);
+            assert(item, `item not found for "${testCase.name}"`);
+            await treeView.reveal(item, { select: true, expand: true });
 
-        const textEditor = vscode.window.activeTextEditor;
-        assert(textEditor);
-        assert.strictEqual(textEditor.document.getText(), "no matching file found");
+            const command = logExplorer.getTreeItem(item).command;
+            assert(command, `no command for "${testCase.name}"`);
+            assert(command.arguments, `no command arguments for "${testCase.name}"`);
 
-        const filesAndDirs = await fsSetup(logsBaseDir);
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+            await vscode.commands.executeCommand(command.command, ...command.arguments);
+            const treeItem = logExplorer.getTreeItem(item);
+            assert(
+                treeItem.contextValue == "watching",
+                `treeItem.contextValue for "${testCase.name}" not "watching"`,
+            );
+
+            const textEditor = vscode.window.activeTextEditor;
+            assert(textEditor, `no text editor for "${testCase.name}"`);
+            assert.strictEqual(textEditor.document.getText(), "no matching file found");
+
+            textDocuments.push(textEditor.document);
+            stateByTestCase[testCase.name] = {
+                doc: textEditor.document,
+                // will be updated below
+                filesAndDirs: { files: [], directories: [] },
+                expectedText: "",
+            };
+        }
+
+        for (const testCase of testCases) {
+            stateByTestCase[testCase.name].filesAndDirs = await testCase.fsSetup(logsBaseDir);
+        }
 
         for (let i = 0; i < 10; i++) {
-            const expectedLastText = await logStep(filesAndDirs);
+            // randomly change shown log
+            await vscode.window.showTextDocument(elementAtRandom(textDocuments));
+            for (const testCase of testCases) {
+                const filesAndDirs = stateByTestCase[testCase.name].filesAndDirs;
+                stateByTestCase[testCase.name].expectedText = await testCase.logStep(filesAndDirs);
+            }
             await delay(waitIntervalMs);
-            const documentText = textEditor.document.getText();
-            assert(
-                documentText.endsWith(expectedLastText),
-                `"${documentText}" didn't end with "${expectedLastText}"`,
-            );
+            for (const testCase of testCases) {
+                const { expectedText, doc } = stateByTestCase[testCase.name];
+                const documentText = doc.getText();
+                assert(
+                    documentText.endsWith(expectedText),
+                    `"${documentText}" didn't end with "${expectedText}" for "${testCase.name}"`,
+                );
+            }
         }
 
         await deleteContents(logsBaseDir);
         await delay(waitIntervalMs);
 
-        assert.strictEqual(textEditor.document.getText(), "no matching file found");
+        for (const testCase of testCases) {
+            assert.strictEqual(stateByTestCase[testCase.name].doc.getText(), "no matching file found");
+        }
 
         // FIXME: is there any way to invoke context menu actions from here?
         await vscode.commands.executeCommand("logviewer.unwatchAll");
-        assert(logExplorer.getTreeItem(first).contextValue == null);
+        const items = logExplorer.getChildren();
+        assert(items);
+        for (const item of items) {
+            assert(item.kind === "watch");
+            const treeItem = logExplorer.getTreeItem(item);
+            assert(!treeItem.contextValue);
+        }
     });
-}
-
-function elementAtRandom<T>(xs: readonly T[]): T {
-    return xs[Math.floor(Math.random() * xs.length)];
-}
-
-suite("E2E", () => {
-    testCase(
-        "simple",
-        baseDir => createSomeFilesAndDirectories(baseDir),
-        async filesAndDirs => {
-            const someFile = elementAtRandom(filesAndDirs.files);
-            const lastAppended = randomString() + "\n";
-            await fs.appendFile(someFile, lastAppended);
-            return lastAppended;
-        },
-    );
-
-    testCase(
-        "encoding",
-        baseDir => createSomeFilesAndDirectories(baseDir),
-        async filesAndDirs => {
-            const someFile = elementAtRandom(filesAndDirs.files);
-            const lastAppended = randomString() + "\n";
-            const encoded = encode(lastAppended, "win1252");
-            await fs.appendFile(someFile, encoded);
-            return lastAppended;
-        },
-    );
-
-    testCase(
-        "multipattern",
-        async baseDir => {
-            const aDir = path.join(baseDir, "a");
-            await fs.mkdir(aDir);
-            const bDir = path.join(baseDir, "b");
-            await fs.mkdir(bDir);
-            const aFilesAndDirs = await createSomeFilesAndDirectories(aDir);
-            const bFilesAndDirs = await createSomeFilesAndDirectories(bDir);
-            return {
-                files: aFilesAndDirs.files.concat(bFilesAndDirs.files),
-                directories: aFilesAndDirs.directories.concat(bFilesAndDirs.directories),
-            };
-        },
-        async filesAndDirs => {
-            const someFile = elementAtRandom(filesAndDirs.files);
-            const lastAppended = randomString() + "\n";
-            await fs.appendFile(someFile, lastAppended);
-            return lastAppended;
-        },
-    );
 });

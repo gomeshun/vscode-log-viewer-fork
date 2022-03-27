@@ -9,8 +9,6 @@ import { Logger } from "../common/logger";
 import { WatchEntry } from "../common/config";
 import { assertNever, patternDescription } from "../common/util";
 
-let TheBuffer: Buffer | undefined;
-
 function getChunkSize(configSvc: ConfigService) {
     let chunkSize = configSvc.get("chunkSizeKb");
     if (!chunkSize || chunkSize <= 0) {
@@ -28,13 +26,8 @@ async function lastChunk(
     configSvc: ConfigService,
 ): Promise<Uint8Array> {
     const chunkSize = getChunkSize(configSvc);
-    if (
-        !TheBuffer ||
-        // buffer created for a different chunkSize
-        TheBuffer.length !== 2 * chunkSize
-    ) {
-        TheBuffer = Buffer.alloc(2 * chunkSize);
-    }
+
+    const buffer = Buffer.alloc(2 * chunkSize);
 
     if (!offset || offset < 0) {
         offset = 0;
@@ -50,9 +43,9 @@ async function lastChunk(
         if (partSize > chunkSize) {
             const lastChunkSize = partSize % chunkSize;
             const readSize = chunkSize + lastChunkSize;
-            res = await fd.read(TheBuffer, 0, readSize, stat.size - readSize);
+            res = await fd.read(buffer, 0, readSize, stat.size - readSize);
         } else {
-            res = await fd.read(TheBuffer, 0, partSize, offset);
+            res = await fd.read(buffer, 0, partSize, offset);
         }
         const buff = res.buffer.slice(0, res.bytesRead);
         if (decoder != null) {

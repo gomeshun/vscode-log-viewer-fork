@@ -6,5 +6,3 @@ sample-logs/
 .vscode-test/
 log/
 docker/workspace/
-/test/workspace/*
-!/test/workspace/.vscode/
