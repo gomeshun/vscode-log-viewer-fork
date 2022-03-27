@@ -1,6 +1,6 @@
 # Change Log
 
-## [0.13.0]
+## [0.14.0]
 
 -   Switch from `vscode.TextDocumentContentProvider` to `vscode.FileSystemProvider`
     -   avoid flickers in some cases ([#33](https://gitlab.com/berublan/vscode-log-viewer/-/issues/33))

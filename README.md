@@ -20,7 +20,7 @@ Log file viewer.
     -   A glob pattern.
     -   An object defining a watch:
         -   `title`: Text to use in the explorer view and for the tab name.
-        -   `pattern` (required): Glob pattern.
+        -   `pattern` (required): Glob pattern or array of glob patterns.
         -   `workspaceName`: When in a multi-root workspace, which workspace should be used to resolve relative patterns.
         -   `options`: Override options for this pattern. See available options below.
     -   An object defining a group:
