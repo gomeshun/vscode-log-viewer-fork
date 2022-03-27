@@ -1,13 +1,13 @@
 import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
-import { FileInfo, MyWalker } from "../common/fsUtil";
+import { FileInfo, MultiPathMatcherWalker, SinglePathMatcherWalker } from "../common/fsUtil";
 import { toPathMatcher } from "../common/mmUtil";
 import { WatchForUri } from "./logUri";
 import { FsWalker } from "../common/fsWalker";
 import { RgWalker, rgPathFound } from "./rgUtil";
 import { WatchOptions } from "../common/config";
-import { getWorkspaceDir } from "../common/util";
+import { getWorkspaceDir, patternDescription } from "../common/util";
 import { getInstace } from "../common/container";
 import { parsePattern } from "../common/pathPattern";
 import { Logger } from "../common/logger";
@@ -28,6 +28,9 @@ function getWalker(watch: WatchForUri, ignorePattern: string | undefined): FsWal
     const cwd = getWorkspaceDir(vscode.workspace.workspaceFolders, watch.workspaceName);
     const useRg = getInstace("config").get("useRipgrep");
     if (useRg && rgPathFound()) {
+        if (Array.isArray(watch.pattern)) {
+            throw new Error("not implemented");
+        }
         const pat = parsePattern(watch.pattern);
         let basePath = pat.basePath;
         if (cwd && !path.isAbsolute(basePath)) {
@@ -39,17 +42,28 @@ function getWalker(watch: WatchForUri, ignorePattern: string | undefined): FsWal
             ignorePattern: ignorePattern,
         });
     } else {
-        const pathMatcher = toPathMatcher(watch.pattern, {
-            cwd: cwd,
-            nameIgnorePattern: ignorePattern,
-        });
-        return new MyWalker(pathMatcher);
+        if (Array.isArray(watch.pattern)) {
+            const pathMatchers = watch.pattern.map(pattern =>
+                toPathMatcher(pattern, {
+                    cwd: cwd,
+                    nameIgnorePattern: ignorePattern,
+                }),
+            );
+            return new MultiPathMatcherWalker(pathMatchers);
+        } else {
+            const pathMatcher = toPathMatcher(watch.pattern, {
+                cwd: cwd,
+                nameIgnorePattern: ignorePattern,
+            });
+            return new SinglePathMatcherWalker(pathMatcher);
+        }
     }
 }
 
 class SimpleGlobWatcher implements IGlobWatcher {
     private readonly logger: Logger;
     private readonly walker: FsWalker;
+    private readonly patternDescription: string;
 
     private fileTimer: NodeJS.Timer | undefined;
     private globTimer: NodeJS.Timer | undefined;
@@ -69,6 +83,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
     constructor(private readonly options: WatchOptions, readonly watch: WatchForUri) {
         this.logger = getInstace("logger");
         this.walker = getWalker(watch, this.options.ignorePattern);
+        this.patternDescription = patternDescription(watch.pattern);
     }
 
     public async startWatch(): Promise<void> {
@@ -116,7 +131,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
         let maxMTime = 0;
         let maxFI: FileInfo | undefined;
 
-        this.logger.timeStart(this.watch.pattern);
+        this.logger.timeStart(this.patternDescription);
 
         await this.walker.walk({
             onFile: fi => {
@@ -129,7 +144,7 @@ class SimpleGlobWatcher implements IGlobWatcher {
             onError: this.onError,
         });
 
-        this.logger.timeEnd(this.watch.pattern);
+        this.logger.timeEnd(this.patternDescription);
 
         if (maxFI) {
             let newLastFile = false;

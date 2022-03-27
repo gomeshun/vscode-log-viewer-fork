@@ -3,7 +3,7 @@ import * as path from "path";
 
 export interface WatchForUri {
     readonly id: number;
-    readonly pattern: string;
+    readonly pattern: string | string[];
     readonly title?: string;
     readonly workspaceName: string | undefined;
 }
@@ -16,10 +16,11 @@ const BaseUri = vscode.Uri.parse(`${LogViewerSchema}://${LogViewerAuthority}`);
 export function toLogUri(w: WatchForUri): vscode.Uri {
     //the only way I found to control the title of the tab is with the path of the uri
     //so if we have a title use it as the path of the uri
-    let uriPath = w.title || w.pattern;
+    const firstPattern = Array.isArray(w.pattern) ? w.pattern[0] : w.pattern;
+    let uriPath = w.title || firstPattern;
 
     //add extension so that is asociated with appropiate syntax highlighting
-    const ext = path.extname(w.pattern);
+    const ext = path.extname(firstPattern);
     if (ext && ext !== "." && !ext.includes("*")) {
         if (!uriPath.endsWith(ext)) {
             uriPath = uriPath + ext;

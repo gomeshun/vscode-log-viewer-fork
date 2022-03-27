@@ -4,6 +4,7 @@ import * as path from "path";
 import { openLogResourceCmd } from "./logExplorer";
 import { fromLogUri, LogViewerSchema } from "./logUri";
 import { ConfigService } from "./config";
+import { patternDescription } from "../common/util";
 
 const toggleFollowTailCmd = "logviewer.toggleFollowTail";
 const clearCmd = "logviewer.clearLogView";
@@ -222,7 +223,7 @@ class LastChangedStatusBarItem {
                 this.onInterval();
             }
             const w = fromLogUri(state.uri);
-            const title = w.title || w.pattern;
+            const title = w.title ?? patternDescription(w.pattern);
             this.item.text = `$(bell) Changes in: ${title}`;
             this.item.show();
         } else {

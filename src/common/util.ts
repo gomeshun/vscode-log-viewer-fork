@@ -79,3 +79,11 @@ export function setDevEnv(val: boolean): void {
 export function isDevEnv(): boolean {
     return _devEnv;
 }
+
+export function patternDescription(pattern: string | string[]): string {
+    if (Array.isArray(pattern)) {
+        return pattern.join(",");
+    } else {
+        return pattern;
+    }
+}

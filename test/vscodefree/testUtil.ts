@@ -1,6 +1,6 @@
 import { FsWalker } from "../../src/common/fsWalker";
 import { toPathMatcher } from "../../src/common/mmUtil";
-import { MyWalker } from "../../src/common/fsUtil";
+import { SinglePathMatcherWalker } from "../../src/common/fsUtil";
 import * as path from "path";
 import { ConfigTypeMap } from "../../src/common/config";
 import { setMock } from "../requireMock";
@@ -10,7 +10,7 @@ export type FsWalkerFun = (pattern: string) => FsWalker;
 
 export const myWalkerFun: FsWalkerFun = pattern => {
     const pm = toPathMatcher(pattern);
-    return new MyWalker(pm);
+    return new SinglePathMatcherWalker(pm);
 };
 
 export function getNodeModulesDir(): string {

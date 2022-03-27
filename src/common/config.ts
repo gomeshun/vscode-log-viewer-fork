@@ -18,7 +18,7 @@ export interface Watch {
     kind: "watch";
     readonly id: number;
     readonly title: string | undefined;
-    readonly pattern: string;
+    readonly pattern: string | string[];
     readonly workspaceName: string | undefined;
     readonly options: Partial<WatchOptions> | undefined;
 }

@@ -106,9 +106,18 @@ export function lsPattern(
     });
 }
 
-export class MyWalker implements FsWalker {
+export class SinglePathMatcherWalker implements FsWalker {
     constructor(private readonly pathMatcher: PathMatcher) {}
     public walk(sub: FsWalkerSubscription): Promise<void> {
         return lsPattern(this.pathMatcher, sub.onFile, sub.onError);
+    }
+}
+
+export class MultiPathMatcherWalker implements FsWalker {
+    constructor(private readonly pathMatchers: PathMatcher[]) {}
+    public async walk(sub: FsWalkerSubscription): Promise<void> {
+        await Promise.all(
+            this.pathMatchers.map(pathMatcher => lsPattern(pathMatcher, sub.onFile, sub.onError)),
+        );
     }
 }

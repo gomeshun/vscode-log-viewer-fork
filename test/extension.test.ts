@@ -4,6 +4,7 @@ import { checkRgPath } from "../src/vscode/rgUtil";
 import * as path from "path";
 import { FsWalkerFun, getNodeModulesDir, myWalkerFun } from "./vscodefree/testUtil";
 import { rgWalkerFun } from "./testUtil";
+import { patternDescription } from "../src/common/util";
 
 suite("logUri", () => {
     test(`should not fail`, () => {
@@ -40,7 +41,9 @@ suite("logUri", () => {
             const uri = logUri.toLogUri(wc);
             assert(
                 uri.path.endsWith(expectedExtension),
-                `Pattern: ${wc.pattern}, "${uri.toString()}" didn't end with "${expectedExtension}"`,
+                `Pattern: ${patternDescription(
+                    wc.pattern,
+                )}, "${uri.toString()}" didn't end with "${expectedExtension}"`,
             );
         }
 

@@ -2,12 +2,12 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import type { DecoderStream } from "iconv-lite";
 import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
-import { fromLogUri, LogViewerSchema, toLogUri } from "./logUri";
+import { fromLogUri, LogViewerSchema, toLogUri, WatchForUri } from "./logUri";
 import { ConfigService } from "./config";
 import { getInstace } from "../common/container";
 import { Logger } from "../common/logger";
 import { WatchEntry } from "../common/config";
-import { assertNever } from "../common/util";
+import { assertNever, patternDescription } from "../common/util";
 
 let TheBuffer: Buffer | undefined;
 
@@ -191,7 +191,7 @@ export class LogWatchProvider implements vscode.Disposable {
         });
         this._watchedUris.set(uriStr, newState);
 
-        this.logger.info(`Starting watch: "${w.title ?? w.pattern}"`);
+        this.logger.info(`Starting watch: "${watchDescription(w)}"`);
         await newState.watcher.startWatch();
 
         return newState;
@@ -230,7 +230,7 @@ export class LogWatchProvider implements vscode.Disposable {
         if (didChange) {
             this.logger.debug(() => {
                 const w = fromLogUri(uri);
-                let msg = `Change for "${w.title ?? w.pattern}"`;
+                let msg = `Change for "${watchDescription(w)}"`;
                 if (filename) {
                     msg += ` on ${filename}`;
                 }
@@ -257,7 +257,7 @@ export class LogWatchProvider implements vscode.Disposable {
                 uri = vscode.Uri.parse(uri);
             }
             const w = fromLogUri(uri);
-            return `Stopping watch: "${w.title ?? w.pattern}"`;
+            return `Stopping watch: "${watchDescription(w)}"`;
         });
     }
 
@@ -316,6 +316,10 @@ export class LogWatchProvider implements vscode.Disposable {
             sub.dispose();
         }
     }
+}
+
+function watchDescription(w: WatchForUri): string {
+    return w.title ?? patternDescription(w.pattern);
 }
 
 const NoMatchingFileMsgBytes: Uint8Array = new TextEncoder().encode("no matching file found");

@@ -20,7 +20,7 @@ interface WatchItem {
     readonly kind: "watch";
     readonly parent: GroupItem | undefined;
     readonly title?: string;
-    readonly pattern: string;
+    readonly pattern: string | string[];
     readonly uri: vscode.Uri;
 }
 
@@ -81,7 +81,14 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
             return new vscode.TreeItem(element.name, vscode.TreeItemCollapsibleState.Expanded);
         } else {
             const watching = this.logProvider.has(element.uri);
-            const name = element.title || element.pattern;
+            let name: string;
+            if (element.title) {
+                name = element.title;
+            } else if (Array.isArray(element.pattern)) {
+                name = element.pattern.join(",");
+            } else {
+                name = element.pattern;
+            }
             const item = new vscode.TreeItem(name);
             if (watching) {
                 item.iconPath = new vscode.ThemeIcon("eye");
