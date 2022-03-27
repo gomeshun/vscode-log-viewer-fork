@@ -2,7 +2,9 @@ out/
 dist/
 node_modules/
 sample-logs/
-*.vsix
+/*.vsix
 .vscode-test/
 log/
 docker/workspace/
+/test/workspace/*
+!/test/workspace/.vscode/

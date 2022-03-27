@@ -1,5 +1,19 @@
 {
-    "logViewer.watch": ["log/**/*.log"],
+    "logViewer.watch": [
+        {
+            "title": "simple",
+            "pattern": "log/**/*.log"
+        },
+        {
+            "title": "multipattern",
+            "pattern": ["log/a/**/*.log", "log/b/**/*.log"]
+        },
+        {
+            "title": "encoding",
+            "pattern": "log/**/*.log",
+            "options": { "encoding": "win1252" }
+        }
+    ],
     "logViewer.options": {
         "fileListInterval": 100,
         "fileCheckInterval": 50

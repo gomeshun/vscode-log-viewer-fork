@@ -3,9 +3,20 @@ import * as vscode from "vscode";
 import { delay } from "../src/common/util";
 import { promises as fs, PathLike, constants as fsConstants } from "fs";
 import * as path from "path";
+import { encode } from "iconv-lite";
+import * as inspector from "inspector";
+
+const characters =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \t" +
+    "~€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ";
 
 function randomString() {
-    return Math.random().toString(36).substring(2);
+    const len = 20 + Math.round(Math.random() * 100);
+    const charCodes = new Array<number>(len);
+    for (let i = 0; i < charCodes.length; i++) {
+        charCodes[i] = characters.charCodeAt(Math.floor(Math.random() * characters.length));
+    }
+    return String.fromCharCode(...charCodes);
 }
 
 interface FilesAndDirectories {
@@ -57,15 +68,32 @@ async function deleteContents(dir: string): Promise<void> {
     }
 }
 
-suite("E2E", () => {
-    test("Smoke test", async function () {
+function testCase(
+    name: string,
+    fsSetup: (baseDir: string) => Promise<FilesAndDirectories>,
+    logStep: (filesAndDirs: FilesAndDirectories) => Promise<string>,
+) {
+    test("Smoke test " + name, async function () {
+        let waitIntervalMs: number;
+        if (process.env["CI"]) {
+            waitIntervalMs = 1000;
+            this.timeout(20000);
+        } else {
+            waitIntervalMs = 200;
+            if (inspector.url()) {
+                this.timeout(0);
+            } else {
+                this.timeout(5000);
+            }
+        }
+
         const workspaceRoot = vscode.workspace.workspaceFolders?.[0];
         assert(workspaceRoot);
-        const logDir = path.resolve(workspaceRoot.uri.fsPath, "log");
-        if (await exists(logDir)) {
-            await deleteContents(logDir);
+        const logsBaseDir = path.resolve(workspaceRoot.uri.fsPath, "log");
+        if (await exists(logsBaseDir)) {
+            await deleteContents(logsBaseDir);
         } else {
-            await fs.mkdir(logDir);
+            await fs.mkdir(logsBaseDir);
         }
 
         // makes logExplorer set __logViewer$logExplorerAndTreeView
@@ -77,7 +105,7 @@ suite("E2E", () => {
 
         const { logExplorer, treeView } = global.__logViewer$logExplorerAndTreeView;
 
-        const first = logExplorer.getChildren()?.[0];
+        const first = logExplorer.getChildren()?.find(x => x.kind === "watch" && x.title === name);
         assert(first);
         await treeView.reveal(first, { select: true, expand: true });
 
@@ -86,37 +114,82 @@ suite("E2E", () => {
         assert(command.arguments);
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
         await vscode.commands.executeCommand(command.command, ...command.arguments);
+        assert(logExplorer.getTreeItem(first).contextValue == "watching");
 
         const textEditor = vscode.window.activeTextEditor;
         assert(textEditor);
         assert.strictEqual(textEditor.document.getText(), "no matching file found");
 
-        const filesAndDirs = await createSomeFilesAndDirectories(logDir);
-
-        let waitIntervalMs: number;
-        if (process.env["CI"]) {
-            waitIntervalMs = 1000;
-            this.timeout(20000);
-        } else {
-            waitIntervalMs = 200;
-            this.timeout(5000);
-        }
+        const filesAndDirs = await fsSetup(logsBaseDir);
 
         for (let i = 0; i < 10; i++) {
-            const someFile = filesAndDirs.files[Math.floor(Math.random() * filesAndDirs.files.length)];
-            const lastAppended = randomString() + "\n";
-            await fs.appendFile(someFile, lastAppended);
+            const expectedLastText = await logStep(filesAndDirs);
             await delay(waitIntervalMs);
             const documentText = textEditor.document.getText();
             assert(
-                documentText.endsWith(lastAppended),
-                `"${documentText}" didn't end with "${lastAppended}"`,
+                documentText.endsWith(expectedLastText),
+                `"${documentText}" didn't end with "${expectedLastText}"`,
             );
         }
 
-        await deleteContents(logDir);
+        await deleteContents(logsBaseDir);
         await delay(waitIntervalMs);
 
         assert.strictEqual(textEditor.document.getText(), "no matching file found");
+
+        // FIXME: is there any way to invoke context menu actions from here?
+        await vscode.commands.executeCommand("logviewer.unwatchAll");
+        assert(logExplorer.getTreeItem(first).contextValue == null);
     });
+}
+
+function elementAtRandom<T>(xs: readonly T[]): T {
+    return xs[Math.floor(Math.random() * xs.length)];
+}
+
+suite("E2E", () => {
+    testCase(
+        "simple",
+        baseDir => createSomeFilesAndDirectories(baseDir),
+        async filesAndDirs => {
+            const someFile = elementAtRandom(filesAndDirs.files);
+            const lastAppended = randomString() + "\n";
+            await fs.appendFile(someFile, lastAppended);
+            return lastAppended;
+        },
+    );
+
+    testCase(
+        "encoding",
+        baseDir => createSomeFilesAndDirectories(baseDir),
+        async filesAndDirs => {
+            const someFile = elementAtRandom(filesAndDirs.files);
+            const lastAppended = randomString() + "\n";
+            const encoded = encode(lastAppended, "win1252");
+            await fs.appendFile(someFile, encoded);
+            return lastAppended;
+        },
+    );
+
+    testCase(
+        "multipattern",
+        async baseDir => {
+            const aDir = path.join(baseDir, "a");
+            await fs.mkdir(aDir);
+            const bDir = path.join(baseDir, "b");
+            await fs.mkdir(bDir);
+            const aFilesAndDirs = await createSomeFilesAndDirectories(aDir);
+            const bFilesAndDirs = await createSomeFilesAndDirectories(bDir);
+            return {
+                files: aFilesAndDirs.files.concat(bFilesAndDirs.files),
+                directories: aFilesAndDirs.directories.concat(bFilesAndDirs.directories),
+            };
+        },
+        async filesAndDirs => {
+            const someFile = elementAtRandom(filesAndDirs.files);
+            const lastAppended = randomString() + "\n";
+            await fs.appendFile(someFile, lastAppended);
+            return lastAppended;
+        },
+    );
 });
