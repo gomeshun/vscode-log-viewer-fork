@@ -178,9 +178,9 @@ export function registerLogExplorer(
                 logger.error(`unexpected argument type for "${openLogResourceCmd}": ${descUnknown(logUri)}`);
                 return;
             }
-            // TODO logProvider.reload(uri);
-            const doc = await vscode.workspace.openTextDocument(uri);
+            await logProvider.watchUri(uri);
             logExplorer.reload();
+            const doc = await vscode.workspace.openTextDocument(uri);
             await vscode.window.showTextDocument(doc, { preview: false });
         }),
     );

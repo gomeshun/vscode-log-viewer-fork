@@ -111,6 +111,7 @@ export interface WatchState {
     readonly uri: vscode.Uri;
     readonly lastFileName: string | undefined;
     readonly bytes: Uint8Array | undefined;
+    readonly createdOn: Date;
     readonly lastChangedOn: Date;
 }
 
@@ -134,11 +135,12 @@ export class LogWatchProvider implements vscode.Disposable {
     public get(uri: vscode.Uri): WatchState | undefined {
         const uriStr = uri.toString();
         const state = this._watchedUris.get(uriStr);
-        if (!state) {
+        if (state == null) {
             return;
         }
         return {
             uri: uri,
+            createdOn: state.createdOn,
             lastChangedOn: state.lastChangedOn,
             lastFileName: state.lastFileName,
             bytes: state.bytes,
@@ -162,11 +164,11 @@ export class LogWatchProvider implements vscode.Disposable {
         }
     }
 
-    public async watchUri(uri: vscode.Uri): Promise<WatchStateInternal> {
+    public async watchUri(uri: vscode.Uri): Promise<void> {
         const uriStr = uri.toString();
         const foundState = this._watchedUris.get(uriStr);
         if (foundState) {
-            return foundState;
+            return;
         }
         const w = fromLogUri(uri);
         const options = this.configSvc.getEffectiveWatchOptions(w.id);
@@ -186,8 +188,6 @@ export class LogWatchProvider implements vscode.Disposable {
 
         this.logger.info(`Starting watch: "${watchDescription(w)}"`);
         await newState.watcher.startWatch();
-
-        return newState;
     }
 
     private async checkChange(
@@ -231,6 +231,7 @@ export class LogWatchProvider implements vscode.Disposable {
             });
             this._onChange.fire({
                 uri: uri,
+                createdOn: state.createdOn,
                 lastChangedOn: state.lastChangedOn,
                 lastFileName: state.lastFileName,
                 bytes: state.bytes,
@@ -316,6 +317,7 @@ function watchDescription(w: WatchForUri): string {
 }
 
 const NoMatchingFileMsgBytes: Uint8Array = new TextEncoder().encode("no matching file found");
+const WatchNotRunningMsgBytes: Uint8Array = new TextEncoder().encode("watch not running");
 
 const EmptyDisposable: vscode.Disposable = { dispose: () => {} };
 
@@ -340,8 +342,11 @@ class LogViewerFileSystemProvider implements vscode.FileSystemProvider, vscode.D
         return EmptyDisposable;
     }
 
-    async stat(uri: vscode.Uri): Promise<vscode.FileStat> {
-        const state = await this.logProvider.watchUri(uri);
+    stat(uri: vscode.Uri): vscode.FileStat {
+        const state = this.logProvider.get(uri);
+        if (state == null) {
+            throw vscode.FileSystemError.FileNotFound(uri);
+        }
         return {
             type: vscode.FileType.File,
             ctime: state.createdOn.getTime(),
@@ -358,8 +363,11 @@ class LogViewerFileSystemProvider implements vscode.FileSystemProvider, vscode.D
         throw new Error("Method not supported.");
     }
 
-    async readFile(uri: vscode.Uri): Promise<Uint8Array> {
-        const state = await this.logProvider.watchUri(uri);
+    readFile(uri: vscode.Uri): Uint8Array {
+        const state = this.logProvider.get(uri);
+        if (state == null) {
+            return WatchNotRunningMsgBytes;
+        }
         return state.bytes ?? NoMatchingFileMsgBytes;
     }
 
