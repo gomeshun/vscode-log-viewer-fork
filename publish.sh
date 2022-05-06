@@ -16,13 +16,13 @@ pushd "$(dirname "$0")"
 
 rm -f ./*.vsix
 
-yarn install
+pnpm install
 
-yarn test minimum
-yarn test stable
-yarn test insiders
+pnpm test minimum
+pnpm test stable
+pnpm test insiders
 
-vsce package
+vsce package --no-dependencies
 
 exts=(./*.vsix)
 if [ ${#exts[@]} -eq 0 ]; then
