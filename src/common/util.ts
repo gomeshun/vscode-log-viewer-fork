@@ -9,7 +9,7 @@ type Keys<T> = {
     [P in keyof T]: P;
 };
 
-export function keys<T>(x: T): Keys<T> {
+export function keys<T extends {}>(x: T): Keys<T> {
     const res: { [x: string]: string } = {};
     for (const k of Object.keys(x)) {
         res[k] = k;

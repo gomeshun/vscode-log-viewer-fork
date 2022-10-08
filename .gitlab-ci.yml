@@ -15,12 +15,14 @@ stages:
 build:
     stage: build
     script:
-        - npm run clean
-        - npm install
-        - npm install --global vsce
-        - vsce package
-        - npm run build
-        - npm run lint
+        # running this inside Dockerfile doesn't seem to work
+        - corepack prepare pnpm@latest --activate
+        - pnpm run clean
+        - pnpm install --frozen-lockfile
+        - pnpm add --global vsce
+        - pnpm run package
+        - pnpm run build
+        - pnpm run lint
     artifacts:
         paths:
             - node_modules/
@@ -33,16 +35,16 @@ test minimum:
     stage: test
     script:
         - Xvfb -ac $DISPLAY &
-        - npm run test minimum
+        - pnpm run test minimum
 
 test stable:
     stage: test
     script:
         - Xvfb -ac $DISPLAY &
-        - npm run test stable
+        - pnpm run test stable
 
 test insiders:
     stage: test
     script:
         - Xvfb -ac $DISPLAY &
-        - npm run test insiders
+        - pnpm run test insiders

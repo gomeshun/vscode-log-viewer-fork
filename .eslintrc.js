@@ -25,5 +25,15 @@ module.exports = {
                 argsIgnorePattern: "^_",
             },
         ],
+        "@typescript-eslint/ban-types": [
+            "warn",
+            {
+                types: {
+                    // un-ban a type that's banned by default
+                    "{}": false,
+                },
+                extendDefaults: true,
+            },
+        ],
     },
 };

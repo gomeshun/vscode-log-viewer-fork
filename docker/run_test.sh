@@ -9,14 +9,16 @@ then
     Xvfb -ac $DISPLAY &
 fi
 
+# running this inside Dockerfile doesn't seem to work
+corepack prepare pnpm@latest --activate
 
 cd /mnt/src/
 
-npm run clean
-npm install
-npm install --global vsce
-vsce package
-npm run build
-npm run lint
+pnpm run clean
+pnpm install
+pnpm add --global vsce
+pnpm run package
+pnpm run build
+pnpm run lint
 
-npm run test "${1:-""}"
+pnpm run test "${1:-""}"
