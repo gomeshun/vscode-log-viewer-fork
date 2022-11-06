@@ -132,19 +132,22 @@ export class LogWatchProvider implements vscode.Disposable {
         return this._watchedUris.has(uri.toString());
     }
 
+    private mapWatchState(uri: vscode.Uri, w: WatchStateInternal): WatchState {
+        return {
+            bytes: w.bytes,
+            createdOn: w.createdOn,
+            lastChangedOn: w.lastChangedOn,
+            lastFileName: w.lastFileName,
+            uri,
+        };
+    }
+
     public get(uri: vscode.Uri): WatchState | undefined {
-        const uriStr = uri.toString();
-        const state = this._watchedUris.get(uriStr);
+        const state = this._watchedUris.get(uri.toString());
         if (state == null) {
             return;
         }
-        return {
-            uri: uri,
-            createdOn: state.createdOn,
-            lastChangedOn: state.lastChangedOn,
-            lastFileName: state.lastFileName,
-            bytes: state.bytes,
-        };
+        return this.mapWatchState(uri, state);
     }
 
     public async clearContents(uri: vscode.Uri): Promise<void> {
@@ -164,11 +167,11 @@ export class LogWatchProvider implements vscode.Disposable {
         }
     }
 
-    public async watchUri(uri: vscode.Uri): Promise<void> {
+    public async watchUri(uri: vscode.Uri): Promise<WatchState> {
         const uriStr = uri.toString();
         const foundState = this._watchedUris.get(uriStr);
         if (foundState) {
-            return;
+            return this.mapWatchState(uri, foundState);
         }
         const w = fromLogUri(uri);
         const options = this.configSvc.getEffectiveWatchOptions(w.id);
@@ -188,6 +191,7 @@ export class LogWatchProvider implements vscode.Disposable {
 
         this.logger.info(`Starting watch: "${watchDescription(w)}"`);
         await newState.watcher.startWatch();
+        return this.mapWatchState(uri, newState);
     }
 
     private async checkChange(
@@ -342,8 +346,8 @@ class LogViewerFileSystemProvider implements vscode.FileSystemProvider, vscode.D
         return EmptyDisposable;
     }
 
-    stat(uri: vscode.Uri): vscode.FileStat {
-        const state = this.logProvider.get(uri);
+    async stat(uri: vscode.Uri): Promise<vscode.FileStat> {
+        const state = await this.logProvider.watchUri(uri);
         if (state == null) {
             throw vscode.FileSystemError.FileNotFound(uri);
         }
@@ -363,8 +367,8 @@ class LogViewerFileSystemProvider implements vscode.FileSystemProvider, vscode.D
         throw new Error("Method not supported.");
     }
 
-    readFile(uri: vscode.Uri): Uint8Array {
-        const state = this.logProvider.get(uri);
+    async readFile(uri: vscode.Uri): Promise<Uint8Array> {
+        const state = await this.logProvider.watchUri(uri);
         if (state == null) {
             return WatchNotRunningMsgBytes;
         }

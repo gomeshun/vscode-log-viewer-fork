@@ -23,7 +23,8 @@
     ],
     "icon": "images/logo.png",
     "activationEvents": [
-        "onView:logExplorer"
+        "onView:logExplorer",
+        "onFileSystem:log-viewer"
     ],
     "main": "./dist/extension",
     "contributes": {
@@ -103,7 +104,18 @@
                         "oneOf": [
                             {
                                 "description": "Glob pattern.",
-                                "type": "string"
+                                "oneOf": [
+                                    {
+                                        "type": "string"
+                                    },
+                                    {
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                ]
                             },
                             {
                                 "type": "object",
@@ -165,7 +177,18 @@
                                             "oneOf": [
                                                 {
                                                     "description": "Glob pattern.",
-                                                    "type": "string"
+                                                    "oneOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "minItems": 1,
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "object",
