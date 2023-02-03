@@ -23,7 +23,6 @@
     ],
     "icon": "images/logo.png",
     "activationEvents": [
-        "onView:logExplorer",
         "onFileSystem:log-viewer"
     ],
     "main": "./dist/extension",
