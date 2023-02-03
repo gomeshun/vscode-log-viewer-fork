@@ -348,16 +348,16 @@
         "picomatch": "^2.3.1"
     },
     "devDependencies": {
-        "@types/mocha": "^10.0.0",
-        "@types/node": "^14.18.31",
+        "@types/mocha": "^10.0.1",
+        "@types/node": "^14.18.36",
         "@types/vscode": "1.63.0",
-        "@typescript-eslint/eslint-plugin": "^5.42.0",
-        "@typescript-eslint/parser": "^5.42.0",
-        "@vscode/test-electron": "^2.2.0",
-        "esbuild": "^0.15.13",
-        "eslint": "^8.27.0",
+        "@typescript-eslint/eslint-plugin": "^5.50.0",
+        "@typescript-eslint/parser": "^5.50.0",
+        "@vscode/test-electron": "^2.2.3",
+        "esbuild": "^0.17.5",
+        "eslint": "^8.33.0",
         "fast-glob": "^3.2.12",
-        "mocha": "10.1.0",
-        "typescript": "^4.8.4"
+        "mocha": "10.2.0",
+        "typescript": "^4.9.5"
     }
 }
