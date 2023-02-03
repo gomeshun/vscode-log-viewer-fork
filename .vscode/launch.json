@@ -21,7 +21,6 @@
                 ]
             },
             "outFiles": ["${workspaceFolder}/dist/**/*.js"],
-            "stopOnEntry": false,
             "sourceMaps": true,
             "preLaunchTask": "watch:esbuild"
         },
@@ -37,7 +36,6 @@
                 "${workspaceRoot}/test/workspace"
             ],
             // "env": { "TEST_FILTER": "compare" },
-            "stopOnEntry": false,
             "sourceMaps": true,
             "outFiles": ["${workspaceFolder}/out/test/**/*.js"],
             "preLaunchTask": "watch"
