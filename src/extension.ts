@@ -11,8 +11,6 @@ import { registerStatusBarItems } from "./vscode/statusBarItems";
 import { registerLogExplorer } from "./vscode/logExplorer";
 import { registerInstance } from "./common/container";
 
-// this method is called when your extension is activated
-// your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext): void {
     setDevEnv(context.extensionMode === vscode.ExtensionMode.Development);
 
@@ -25,7 +23,7 @@ export function activate(context: vscode.ExtensionContext): void {
     const logger = registerLogger(subs, configSvc);
     const logProvider = registerLogWatchProvider(subs, configSvc, logger);
     registerStatusBarItems(logProvider, subs, configSvc);
-    registerLogExplorer(logProvider, subs, configSvc, logger);
+    registerLogExplorer(logProvider, subs, configSvc, logger, context.workspaceState);
 
     if (isDevEnv()) {
         checkRgPath()
@@ -42,5 +40,4 @@ export function activate(context: vscode.ExtensionContext): void {
     }
 }
 
-// this method is called when your extension is deactivated
 export function deactivate(): void {}

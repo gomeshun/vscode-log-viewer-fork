@@ -10,6 +10,7 @@ const unwatchCmd = "logviewer.unwatchLogResource";
 const unwatchAllCmd = "logviewer.unwatchAll";
 
 interface GroupItem {
+    readonly id: string;
     readonly kind: "group";
     readonly parent: GroupItem | undefined;
     readonly name: string;
@@ -26,17 +27,19 @@ interface WatchItem {
 
 type Item = GroupItem | WatchItem;
 
-function toItem(entry: WatchEntry, parent: GroupItem | undefined): Item {
+function toItem(entry: WatchEntry, parent: GroupItem | undefined, accIds: Set<string>): Item {
     if (entry.kind === "group") {
         const items: Item[] = [];
         const groupItem: GroupItem = {
+            id: parent == null ? entry.groupName : `${parent.id}.${entry.groupName}`,
             kind: "group",
             parent,
             name: entry.groupName,
             items,
         };
+        accIds.add(groupItem.id);
         for (const x of entry.watches) {
-            items.push(toItem(x, groupItem));
+            items.push(toItem(x, groupItem, accIds));
         }
         return groupItem;
     } else {
@@ -57,15 +60,35 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     private readonly _onDidChange: vscode.EventEmitter<undefined>;
 
-    constructor(private readonly logProvider: LogWatchProvider, private readonly configSvc: ConfigService) {
+    private rootItems: Item[] = [];
+
+    constructor(
+        private readonly logProvider: LogWatchProvider,
+        private readonly configSvc: ConfigService,
+        private readonly expandedIds: Set<string>,
+    ) {
         this._onDidChange = new vscode.EventEmitter();
 
         this.disposable = vscode.Disposable.from(
             this._onDidChange,
             configSvc.onChange(() => {
+                // TODO update items here
                 this._onDidChange.fire(undefined);
             }),
+            // TODO add onWatchStartStop event to logProvider, and update items based on that
         );
+
+        this.updateItems();
+    }
+
+    private updateItems() {
+        const validIds = new Set<string>();
+        this.rootItems = this.configSvc.getWatches().map(x => toItem(x, undefined, validIds));
+        for (const id of this.expandedIds.values()) {
+            if (!validIds.has(id)) {
+                this.expandedIds.delete(id);
+            }
+        }
     }
 
     public get onDidChangeTreeData() {
@@ -73,12 +96,20 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     }
 
     public reload() {
+        this.updateItems();
         this._onDidChange.fire(undefined);
     }
 
     public getTreeItem(element: Item) {
         if (element.kind === "group") {
-            return new vscode.TreeItem(element.name, vscode.TreeItemCollapsibleState.Expanded);
+            const item = new vscode.TreeItem(
+                element.name,
+                this.expandedIds.has(element.id)
+                    ? vscode.TreeItemCollapsibleState.Expanded
+                    : vscode.TreeItemCollapsibleState.Collapsed,
+            );
+            item.id = element.id;
+            return item;
         } else {
             const watching = this.logProvider.has(element.uri);
             let name: string;
@@ -113,8 +144,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
 
     public getChildren(element?: Item): Item[] | undefined {
         if (element === undefined) {
-            // root
-            return this.configSvc.getWatches().map(x => toItem(x, undefined));
+            return this.rootItems;
         } else if (element.kind === "group") {
             return element.items;
         }
@@ -136,14 +166,52 @@ export function registerLogExplorer(
     subs: vscode.Disposable[],
     configSvc: ConfigService,
     logger: Logger,
+    workspaceState: vscode.Memento,
 ): void {
-    const logExplorer = new LogExplorer(logProvider, configSvc);
+    const expandedIdsStateKey = LogExplorer.ViewId + ".expandedIds";
+    const expandedIds = new Set<string>(
+        (() => {
+            const json = workspaceState.get<string>(expandedIdsStateKey);
+            if (json != null) {
+                try {
+                    return JSON.parse(json) as string[];
+                } catch (error) {
+                    logger.error(`${expandedIdsStateKey}: failed to deserialize "${json}"`);
+                }
+            }
+            return null;
+        })(),
+    );
+    const logExplorer = new LogExplorer(logProvider, configSvc, expandedIds);
     subs.push(logExplorer);
 
     const treeView = vscode.window.createTreeView(LogExplorer.ViewId, {
         treeDataProvider: logExplorer,
+        showCollapseAll: true,
     });
+
     subs.push(treeView);
+
+    let updateStateHandle: NodeJS.Timeout | undefined;
+    const queueStateUpdate = () => {
+        clearTimeout(updateStateHandle);
+        updateStateHandle = setTimeout(() => {
+            const json = JSON.stringify(Array.from(expandedIds.values()));
+            void workspaceState.update(expandedIdsStateKey, json);
+        }, 250);
+    };
+    treeView.onDidCollapseElement(e => {
+        if (e.element.kind === "group") {
+            expandedIds.delete(e.element.id);
+            queueStateUpdate();
+        }
+    });
+    treeView.onDidExpandElement(e => {
+        if (e.element.kind === "group") {
+            expandedIds.add(e.element.id);
+            queueStateUpdate();
+        }
+    });
 
     if (global.__logViewer$testing) {
         global.__logViewer$logExplorerAndTreeView = {
