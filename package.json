@@ -332,10 +332,10 @@
     "scripts": {
         "clean": "rm -rf ./dist/ ./out/",
         "package": "vsce package --no-dependencies",
-        "vscode:prepublish": "tsc --project . && env NODE_ENV=production node ./build.mjs",
+        "vscode:prepublish": "tsc --project . && NODE_ENV=production node ./build.mjs",
         "watch:tsc": "tsc --project . --watch",
-        "watch:esbuild": "env NODE_ENV=development WATCH=true node ./build.mjs",
-        "build": "tsc --project . && env NODE_ENV=development node ./build.mjs",
+        "watch:esbuild": "NODE_ENV=development WATCH=true node ./build.mjs",
+        "build": "tsc --project . && NODE_ENV=development node ./build.mjs",
         "lint": "eslint . --ext .js,.ts",
         "test": "node ./out/test/runTest.js",
         "test:vscodefree": "mocha --ui tdd ./out/test/requireMock.js ./out/test/vscodefree/**/*.test.js",
