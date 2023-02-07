@@ -41,6 +41,8 @@ interface InternalConfigTypeMap extends ConfigTypeMap {
     watch: ConfigEntry[] | undefined;
 }
 
+const configurationSection = "logViewer";
+
 export class ConfigService implements vscode.Disposable, IConfigService {
     private readonly _onChange = new vscode.EventEmitter<void>();
     private config!: vscode.WorkspaceConfiguration & InternalConfigTypeMap;
@@ -50,9 +52,11 @@ export class ConfigService implements vscode.Disposable, IConfigService {
 
     constructor() {
         this.load();
-        vscode.workspace.onDidChangeConfiguration(_e => {
-            this.load();
-            this._onChange.fire();
+        vscode.workspace.onDidChangeConfiguration(e => {
+            if (e.affectsConfiguration(configurationSection)) {
+                this.load();
+                this._onChange.fire();
+            }
         });
     }
 
@@ -97,7 +101,7 @@ export class ConfigService implements vscode.Disposable, IConfigService {
         this.watches.splice(0);
         this.watchesById.clear();
         this.seqId = 0;
-        this.config = vscode.workspace.getConfiguration("logViewer") as ConfigService["config"];
+        this.config = vscode.workspace.getConfiguration(configurationSection) as ConfigService["config"];
         const configWatches = this.config.watch;
         if (configWatches) {
             for (const w of configWatches) {
