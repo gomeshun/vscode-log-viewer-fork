@@ -344,8 +344,7 @@ export function registerStatusBarItems(
             // implies shouldHandle == true because change uri should only be a "log-viewer://..." uri
             if (editor && editor.document.uri.toString() === e.uri.toString()) {
                 setWatchingInfo(state);
-            }
-            if (state != null) {
+            } else if (state != null) {
                 lastChangeItem.setLastChanged(state);
             }
         }),
