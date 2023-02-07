@@ -338,13 +338,15 @@ export function registerStatusBarItems(
     subs.push(vscode.window.onDidChangeActiveTextEditor(checkShow));
 
     subs.push(
-        logProvider.onChange(change => {
+        logProvider.onChange(e => {
             const editor = vscode.window.activeTextEditor;
+            const state = logProvider.get(e.uri);
             // implies shouldHandle == true because change uri should only be a "log-viewer://..." uri
-            if (editor && editor.document.uri.toString() === change.uri.toString()) {
-                setWatchingInfo(change);
-            } else {
-                lastChangeItem.setLastChanged(change);
+            if (editor && editor.document.uri.toString() === e.uri.toString()) {
+                setWatchingInfo(state);
+            }
+            if (state != null) {
+                lastChangeItem.setLastChanged(state);
             }
         }),
     );

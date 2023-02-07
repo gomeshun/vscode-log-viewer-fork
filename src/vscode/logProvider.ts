@@ -115,8 +115,30 @@ export interface WatchState {
     readonly lastChangedOn: Date;
 }
 
+function createWatchState(uri: vscode.Uri, w: WatchStateInternal): WatchState {
+    return {
+        bytes: w.bytes,
+        createdOn: w.createdOn,
+        lastChangedOn: w.lastChangedOn,
+        lastFileName: w.lastFileName,
+        uri,
+    };
+}
+
+export const enum EventType {
+    Start,
+    ContentChange,
+    FileChange,
+    Stop,
+}
+
+export type WatchEvent = {
+    readonly type: EventType;
+    readonly uri: vscode.Uri;
+};
+
 export class LogWatchProvider implements vscode.Disposable {
-    private readonly _onChange = new vscode.EventEmitter<WatchState>();
+    private readonly _onChange = new vscode.EventEmitter<WatchEvent>();
     private readonly _subs: vscode.Disposable[] = [this._onChange];
     private readonly _watchedUris: Map<string, WatchStateInternal> = new Map<string, WatchStateInternal>();
 
@@ -132,22 +154,12 @@ export class LogWatchProvider implements vscode.Disposable {
         return this._watchedUris.has(uri.toString());
     }
 
-    private mapWatchState(uri: vscode.Uri, w: WatchStateInternal): WatchState {
-        return {
-            bytes: w.bytes,
-            createdOn: w.createdOn,
-            lastChangedOn: w.lastChangedOn,
-            lastFileName: w.lastFileName,
-            uri,
-        };
-    }
-
     public get(uri: vscode.Uri): WatchState | undefined {
         const state = this._watchedUris.get(uri.toString());
         if (state == null) {
             return;
         }
-        return this.mapWatchState(uri, state);
+        return createWatchState(uri, state);
     }
 
     public async clearContents(uri: vscode.Uri): Promise<void> {
@@ -171,15 +183,16 @@ export class LogWatchProvider implements vscode.Disposable {
         const uriStr = uri.toString();
         const foundState = this._watchedUris.get(uriStr);
         if (foundState) {
-            return this.mapWatchState(uri, foundState);
+            return createWatchState(uri, foundState);
         }
         const w = fromLogUri(uri);
         const options = this.configSvc.getEffectiveWatchOptions(w.id);
+        const now = new Date();
         const newState: WatchStateInternal = {
             watcher: new GlobWatcher(options, w),
             decoder: getDecoder(options.encoding),
-            createdOn: new Date(),
-            lastChangedOn: new Date(),
+            createdOn: now,
+            lastChangedOn: now,
             lastFileName: undefined,
             offset: undefined,
             bytes: undefined,
@@ -190,8 +203,9 @@ export class LogWatchProvider implements vscode.Disposable {
         this._watchedUris.set(uriStr, newState);
 
         this.logger.info(`Starting watch: "${watchDescription(w)}"`);
+        this._onChange.fire({ uri, type: EventType.Start });
         await newState.watcher.startWatch();
-        return this.mapWatchState(uri, newState);
+        return createWatchState(uri, newState);
     }
 
     private async checkChange(
@@ -202,29 +216,27 @@ export class LogWatchProvider implements vscode.Disposable {
         // otherwise assigning to state below triggers require-atomic-updates eslint rule
         const state = _state;
 
+        const newBytes: Uint8Array | undefined =
+            filename == null
+                ? undefined
+                : await lastChunk(filename, state.decoder, state.offset, this.configSvc);
+
         // check if filename changed
-        let didChange = false;
+        let changeType: EventType.ContentChange | EventType.FileChange | null = null;
         if (state.lastFileName !== filename) {
             state.lastFileName = filename;
             state.offset = undefined;
-            didChange = true;
+            changeType = EventType.FileChange;
         }
 
         // check if content changed
-        let bytes: Uint8Array | undefined;
-        if (filename) {
-            bytes = await lastChunk(filename, state.decoder, state.offset, this.configSvc);
-        } else {
-            bytes = undefined;
+        if (!uint8ArrayEquals(state.bytes, newBytes)) {
+            state.bytes = newBytes;
+            changeType ??= EventType.ContentChange;
         }
 
-        if (!uint8ArrayEquals(state.bytes, bytes)) {
-            state.bytes = bytes;
+        if (changeType != null) {
             state.lastChangedOn = new Date();
-            didChange = true;
-        }
-
-        if (didChange) {
             this.logger.debug(() => {
                 const w = fromLogUri(uri);
                 let msg = `Change for "${watchDescription(w)}"`;
@@ -235,25 +247,20 @@ export class LogWatchProvider implements vscode.Disposable {
             });
             this._onChange.fire({
                 uri: uri,
-                createdOn: state.createdOn,
-                lastChangedOn: state.lastChangedOn,
-                lastFileName: state.lastFileName,
-                bytes: state.bytes,
+                type: changeType,
             });
         }
 
-        return didChange;
+        return changeType != null;
     }
 
-    get onChange(): vscode.Event<WatchState> {
+    get onChange(): vscode.Event<WatchEvent> {
         return this._onChange.event;
     }
 
-    private logUnwatch(uri: vscode.Uri | string) {
+    private didUnwatch(uri: vscode.Uri) {
+        this._onChange.fire({ uri, type: EventType.Stop });
         this.logger.info(() => {
-            if (typeof uri === "string") {
-                uri = vscode.Uri.parse(uri);
-            }
             const w = fromLogUri(uri);
             return `Stopping watch: "${watchDescription(w)}"`;
         });
@@ -263,18 +270,18 @@ export class LogWatchProvider implements vscode.Disposable {
         const uriStr = uri.toString();
         const state = this._watchedUris.get(uriStr);
         if (state) {
-            this.logUnwatch(uri);
             state.watcher.dispose();
             this._watchedUris.delete(uriStr);
+            this.didUnwatch(uri);
         }
     }
 
     public unWatchAll(): void {
         for (const [uriStr, state] of this._watchedUris.entries()) {
-            this.logUnwatch(uriStr);
             state.watcher.dispose();
+            this._watchedUris.delete(uriStr);
+            this.didUnwatch(vscode.Uri.parse(uriStr));
         }
-        this._watchedUris.clear();
     }
 
     private checkForOrphanWatches() {
@@ -301,9 +308,9 @@ export class LogWatchProvider implements vscode.Disposable {
 
         for (const [uriStr, state] of this._watchedUris.entries()) {
             if (!newWatchUriStrs.has(uriStr)) {
-                this.logUnwatch(uriStr);
                 state.watcher.dispose();
                 this._watchedUris.delete(uriStr);
+                this.didUnwatch(vscode.Uri.parse(uriStr));
             }
         }
     }
