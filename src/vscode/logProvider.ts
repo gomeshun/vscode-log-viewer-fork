@@ -340,7 +340,9 @@ class LogViewerFileSystemProvider implements vscode.FileSystemProvider, vscode.D
     constructor(private readonly logger: Logger, private readonly logProvider: LogWatchProvider) {
         this._subs.push(
             logProvider.onChange(e => {
-                this._onDidChangeFile.fire([{ type: vscode.FileChangeType.Changed, uri: e.uri }]);
+                if (e.type !== EventType.Stop) {
+                    this._onDidChangeFile.fire([{ type: vscode.FileChangeType.Changed, uri: e.uri }]);
+                }
             }),
         );
     }
