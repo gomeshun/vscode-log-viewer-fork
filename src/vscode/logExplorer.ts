@@ -261,7 +261,7 @@ export function registerLogExplorer(
             } else if ((x as { uri: vscode.Uri }).uri instanceof vscode.Uri) {
                 uri = (x as { uri: vscode.Uri }).uri;
             } else {
-                logger.error(`unexpected argument type for "${openLogResourceCmd}": ${descUnknown(x)}`);
+                logger.error(`unexpected argument type for "${unwatchCmd}": ${descUnknown(x)}`);
                 return;
             }
             logProvider.unWatch(uri);
