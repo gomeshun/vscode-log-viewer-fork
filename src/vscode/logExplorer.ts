@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { LogWatchProvider } from "./logProvider";
+import { EventType, LogWatchProvider } from "./logProvider";
 import { toLogUri } from "./logUri";
 import { WatchEntry } from "../common/config";
 import { ConfigService } from "./config";
@@ -72,10 +72,13 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         this.disposable = vscode.Disposable.from(
             this._onDidChange,
             configSvc.onChange(() => {
-                // TODO update items here
-                this._onDidChange.fire(undefined);
+                this.reload();
             }),
-            // TODO add onWatchStartStop event to logProvider, and update items based on that
+            logProvider.onChange(e => {
+                if (e.type === EventType.Start || e.type === EventType.Stop) {
+                    this.reload();
+                }
+            }),
         );
 
         this.updateItems();
@@ -95,7 +98,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         return this._onDidChange.event;
     }
 
-    public reload() {
+    private reload() {
         this.updateItems();
         this._onDidChange.fire(undefined);
     }
@@ -247,7 +250,6 @@ export function registerLogExplorer(
                 return;
             }
             await logProvider.watchUri(uri);
-            logExplorer.reload();
             const doc = await vscode.workspace.openTextDocument(uri);
             await vscode.window.showTextDocument(doc, { preview: false });
         }),
@@ -265,14 +267,12 @@ export function registerLogExplorer(
                 return;
             }
             logProvider.unWatch(uri);
-            logExplorer.reload();
         }),
     );
 
     subs.push(
         vscode.commands.registerCommand(unwatchAllCmd, () => {
             logProvider.unWatchAll();
-            logExplorer.reload();
         }),
     );
 }
