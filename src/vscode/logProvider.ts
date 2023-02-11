@@ -98,7 +98,8 @@ function uint8ArrayEquals(a: Uint8Array | undefined, b: Uint8Array | undefined):
 }
 
 interface WatchStateInternal {
-    readonly watcher: IGlobWatcher;
+    // undefined when stopped
+    watcher: IGlobWatcher | undefined;
     readonly decoder: DecoderStream | undefined;
     lastFileName: string | undefined;
     offset: number | undefined;
@@ -108,6 +109,7 @@ interface WatchStateInternal {
 }
 
 export interface WatchState {
+    readonly running: boolean;
     readonly uri: vscode.Uri;
     readonly lastFileName: string | undefined;
     readonly bytes: Uint8Array | undefined;
@@ -117,6 +119,7 @@ export interface WatchState {
 
 function createWatchState(uri: vscode.Uri, w: WatchStateInternal): WatchState {
     return {
+        running: w.watcher != null,
         bytes: w.bytes,
         createdOn: w.createdOn,
         lastChangedOn: w.lastChangedOn,
@@ -150,8 +153,9 @@ export class LogWatchProvider implements vscode.Disposable {
         );
     }
 
-    public has(uri: vscode.Uri): boolean {
-        return this._watchedUris.has(uri.toString());
+    public isWatching(uri: vscode.Uri): boolean {
+        const state = this._watchedUris.get(uri.toString());
+        return state != null && state.watcher != null;
     }
 
     public get(uri: vscode.Uri): WatchState | undefined {
@@ -164,7 +168,7 @@ export class LogWatchProvider implements vscode.Disposable {
 
     public async clearContents(uri: vscode.Uri): Promise<void> {
         const state = this._watchedUris.get(uri.toString());
-        if (state?.lastFileName) {
+        if (state != null && state.watcher != null && state.lastFileName != null) {
             const stat = await fs.promises.stat(state.lastFileName);
             state.offset = stat.size;
             await this.checkChange(uri, state, state.lastFileName);
@@ -173,22 +177,22 @@ export class LogWatchProvider implements vscode.Disposable {
 
     public async restoreContents(uri: vscode.Uri): Promise<void> {
         const state = this._watchedUris.get(uri.toString());
-        if (state?.lastFileName) {
+        if (state != null && state.watcher != null && state.lastFileName != null) {
             state.offset = undefined;
             await this.checkChange(uri, state, state.lastFileName);
         }
     }
 
-    public async watchUri(uri: vscode.Uri): Promise<WatchState> {
+    public async startWatch(uri: vscode.Uri, startIfStopped: boolean): Promise<WatchState> {
         const uriStr = uri.toString();
         const foundState = this._watchedUris.get(uriStr);
-        if (foundState) {
+        if (foundState != null && (!startIfStopped || foundState.watcher != null)) {
             return createWatchState(uri, foundState);
         }
         const w = fromLogUri(uri);
         const options = this.configSvc.getEffectiveWatchOptions(w.id);
         const now = new Date();
-        const newState: WatchStateInternal = {
+        const newState = {
             watcher: new GlobWatcher(options, w),
             decoder: getDecoder(options.encoding),
             createdOn: now,
@@ -196,7 +200,7 @@ export class LogWatchProvider implements vscode.Disposable {
             lastFileName: undefined,
             offset: undefined,
             bytes: undefined,
-        };
+        } satisfies WatchStateInternal;
         newState.watcher.onChange(e => {
             void this.checkChange(uri, newState, e.filename);
         });
@@ -258,7 +262,7 @@ export class LogWatchProvider implements vscode.Disposable {
         return this._onChange.event;
     }
 
-    private didUnwatch(uri: vscode.Uri) {
+    private didStopWatch(uri: vscode.Uri) {
         this._onChange.fire({ uri, type: EventType.Stop });
         this.logger.info(() => {
             const w = fromLogUri(uri);
@@ -266,21 +270,23 @@ export class LogWatchProvider implements vscode.Disposable {
         });
     }
 
-    public unWatch(uri: vscode.Uri): void {
+    public stopWatch(uri: vscode.Uri): void {
         const uriStr = uri.toString();
         const state = this._watchedUris.get(uriStr);
-        if (state) {
+        if (state != null && state.watcher != null) {
             state.watcher.dispose();
-            this._watchedUris.delete(uriStr);
-            this.didUnwatch(uri);
+            state.watcher = undefined;
+            this.didStopWatch(uri);
         }
     }
 
-    public unWatchAll(): void {
+    public stopAllWatches(): void {
         for (const [uriStr, state] of this._watchedUris.entries()) {
-            state.watcher.dispose();
-            this._watchedUris.delete(uriStr);
-            this.didUnwatch(vscode.Uri.parse(uriStr));
+            if (state.watcher != null) {
+                state.watcher.dispose();
+                state.watcher = undefined;
+                this.didStopWatch(vscode.Uri.parse(uriStr));
+            }
         }
     }
 
@@ -308,18 +314,22 @@ export class LogWatchProvider implements vscode.Disposable {
 
         for (const [uriStr, state] of this._watchedUris.entries()) {
             if (!newWatchUriStrs.has(uriStr)) {
-                state.watcher.dispose();
                 this._watchedUris.delete(uriStr);
-                this.didUnwatch(vscode.Uri.parse(uriStr));
+                if (state.watcher != null) {
+                    state.watcher.dispose();
+                    state.watcher = undefined;
+                    this.didStopWatch(vscode.Uri.parse(uriStr));
+                }
             }
         }
     }
 
     public dispose(): void {
-        this.unWatchAll();
+        this.stopAllWatches();
         for (const sub of this._subs) {
             sub.dispose();
         }
+        this._watchedUris.clear();
     }
 }
 
@@ -356,7 +366,7 @@ class LogViewerFileSystemProvider implements vscode.FileSystemProvider, vscode.D
     }
 
     async stat(uri: vscode.Uri): Promise<vscode.FileStat> {
-        const state = await this.logProvider.watchUri(uri);
+        const state = await this.logProvider.startWatch(uri, false);
         if (state == null) {
             throw vscode.FileSystemError.FileNotFound(uri);
         }
@@ -377,7 +387,7 @@ class LogViewerFileSystemProvider implements vscode.FileSystemProvider, vscode.D
     }
 
     async readFile(uri: vscode.Uri): Promise<Uint8Array> {
-        const state = await this.logProvider.watchUri(uri);
+        const state = await this.logProvider.startWatch(uri, false);
         if (state == null) {
             return WatchNotRunningMsgBytes;
         }
@@ -432,7 +442,7 @@ export function registerLogWatchProvider(
     subs.push(
         vscode.workspace.onDidCloseTextDocument(doc => {
             if (doc.uri.scheme === LogViewerSchema) {
-                logProvider.unWatch(doc.uri);
+                logProvider.stopWatch(doc.uri);
             }
         }),
     );

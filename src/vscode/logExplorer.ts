@@ -114,7 +114,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
             item.id = element.id;
             return item;
         } else {
-            const watching = this.logProvider.has(element.uri);
+            const watching = this.logProvider.isWatching(element.uri);
             let name: string;
             if (element.title) {
                 name = element.title;
@@ -249,7 +249,7 @@ export function registerLogExplorer(
                 logger.error(`unexpected argument type for "${openLogResourceCmd}": ${descUnknown(logUri)}`);
                 return;
             }
-            await logProvider.watchUri(uri);
+            await logProvider.startWatch(uri, true);
             const doc = await vscode.workspace.openTextDocument(uri);
             await vscode.window.showTextDocument(doc, { preview: false });
         }),
@@ -266,13 +266,13 @@ export function registerLogExplorer(
                 logger.error(`unexpected argument type for "${unwatchCmd}": ${descUnknown(x)}`);
                 return;
             }
-            logProvider.unWatch(uri);
+            logProvider.stopWatch(uri);
         }),
     );
 
     subs.push(
         vscode.commands.registerCommand(unwatchAllCmd, () => {
-            logProvider.unWatchAll();
+            logProvider.stopAllWatches();
         }),
     );
 }
