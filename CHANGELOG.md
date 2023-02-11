@@ -7,6 +7,7 @@
     -   we now take advantage of vscode's encoding detection
 -   Improve file search performance by using `readdir` overload that returns file type, thus avoiding a lot of `stat` calls
 -   Allow multiple patterns watch entry
+-   Save and restore groups expansion state
 
 ## [0.12.2]
 
