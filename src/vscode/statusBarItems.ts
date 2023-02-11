@@ -242,17 +242,6 @@ export function registerStatusBarItems(
     // last changed watch
     const lastChangeItem = new LastChangedStatusBarItem(subs, configSvc);
 
-    // watch info
-    function setWatchingInfo(state: WatchState | undefined) {
-        if (state?.lastFileName) {
-            watchingInfoItem.text = "$(file-text) " + path.basename(state.lastFileName);
-            watchingInfoItem.tooltip = state.lastFileName;
-        } else {
-            watchingInfoItem.text = "";
-            watchingInfoItem.tooltip = "";
-        }
-    }
-
     const watchingInfoItem = simpleStatusBarComponent(subs, {
         text: "",
         tooltip: "",
@@ -310,26 +299,38 @@ export function registerStatusBarItems(
         },
     });
 
-    // common
+    // state change handling
 
-    // log file contextual items
-    const statusBarItems: StatusBarComponent[] = [
-        followTailComponent,
-        clearItem,
-        resetItem,
-        watchingInfoItem,
-    ];
+    function checkShow(activeEditor: vscode.TextEditor | undefined) {
+        let state: WatchState | undefined;
+        if (shouldHandle(activeEditor)) {
+            state = logProvider.get(activeEditor.document.uri);
+        }
 
-    function checkShow(editor: vscode.TextEditor | undefined) {
-        if (shouldHandle(editor)) {
-            for (const item of statusBarItems) {
-                item.show();
-            }
-            setWatchingInfo(logProvider.get(editor.document.uri));
+        if (state == undefined) {
+            followTailComponent.hide();
+            clearItem.hide();
+            resetItem.hide();
+            watchingInfoItem.hide();
+            return;
+        }
+
+        if (state.running) {
+            followTailComponent.show();
+            clearItem.show();
+            resetItem.show();
         } else {
-            for (const item of statusBarItems) {
-                item.hide();
-            }
+            followTailComponent.hide();
+            clearItem.hide();
+            resetItem.hide();
+        }
+
+        if (state.lastFileName != null) {
+            watchingInfoItem.show();
+            watchingInfoItem.text = "$(file-text) " + path.basename(state.lastFileName);
+            watchingInfoItem.tooltip = state.lastFileName;
+        } else {
+            watchingInfoItem.hide();
         }
     }
 
@@ -340,12 +341,13 @@ export function registerStatusBarItems(
     subs.push(
         logProvider.onChange(e => {
             const editor = vscode.window.activeTextEditor;
-            const state = logProvider.get(e.uri);
-            // implies shouldHandle == true because change uri should only be a "log-viewer://..." uri
             if (editor && editor.document.uri.toString() === e.uri.toString()) {
-                setWatchingInfo(state);
-            } else if (state != null) {
-                lastChangeItem.setLastChanged(state);
+                checkShow(editor);
+            } else {
+                const state = logProvider.get(e.uri);
+                if (state != null) {
+                    lastChangeItem.setLastChanged(state);
+                }
             }
         }),
     );
