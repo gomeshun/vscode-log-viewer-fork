@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { EventType, LogWatchProvider } from "./logProvider";
-import { toLogUri } from "./logUri";
+import { LogViewerSchema, toLogUri } from "./logUri";
 import { WatchEntry } from "../common/config";
 import { ConfigService } from "./config";
 import { Logger } from "../common/logger";
@@ -258,12 +258,18 @@ export function registerLogExplorer(
     subs.push(
         vscode.commands.registerCommand(unwatchCmd, (x: unknown) => {
             let uri: vscode.Uri;
-            if (typeof x === "string") {
+            if (x == null) {
+                const editor = vscode.window.activeTextEditor;
+                if (editor == null || editor.document.uri.scheme !== LogViewerSchema) {
+                    return;
+                }
+                uri = editor.document.uri;
+            } else if (typeof x === "string") {
                 uri = vscode.Uri.parse(x);
             } else if ((x as { uri: vscode.Uri }).uri instanceof vscode.Uri) {
                 uri = (x as { uri: vscode.Uri }).uri;
             } else {
-                logger.error(`unexpected argument type for "${unwatchCmd}": ${descUnknown(x)}`);
+                logger.error(`"${unwatchCmd}": unexpected argument ${descUnknown(x)}`);
                 return;
             }
             logProvider.stopWatch(uri);
