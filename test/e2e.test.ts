@@ -118,7 +118,7 @@ const testCases: TestCase[] = [
 
 async function runTestCase(
     testCase: TestCase,
-    { treeView, treeDataProvider }: ExtensionTestHandles,
+    { treeDataProvider }: ExtensionTestHandles,
     logsBaseDir: string,
     waitIntervalMs: number,
 ) {
@@ -126,7 +126,6 @@ async function runTestCase(
         x => x.kind === "watch" && x.title === testCase.name,
     );
     assert(item, `item not found for "${testCase.name}"`);
-    await treeView.reveal(item, { select: true, expand: true });
 
     const command = (await treeDataProvider.getTreeItem(item)).command;
     assert(command, `no command for "${testCase.name}"`);
@@ -202,7 +201,13 @@ suite("E2E", () => {
         const extension = vscode.extensions.getExtension("berublan.vscode-log-viewer");
         assert(extension);
         const extensionTestHandles = (await extension.activate()) as unknown as ExtensionTestHandles;
-        vscode.window.visibleTextEditors;
+
+        // reveal tree view
+        {
+            const items = await extensionTestHandles.treeDataProvider.getChildren(undefined);
+            assert(items);
+            await extensionTestHandles.treeView.reveal(items[0]);
+        }
 
         let testCasesDone = false;
         // change the active document randomly to verify it doesn't affect the watching logic
