@@ -221,11 +221,21 @@ suite("E2E", () => {
             }
         })();
 
-        await Promise.all(
-            testCases.map(testCase =>
-                runTestCase(testCase, extensionTestHandles, logsBaseDir, waitIntervalMs),
-            ),
-        );
+        if (vscode.version < "1.75.0") {
+            // workaround for these versions where running all test cases concurrently
+            // causes "Could NOT open editor for ..." errors
+            // it feels like it may be a bug in vscode that was fixed on 1.75
+            this.timeout(this.timeout() * 3);
+            for (const testCase of testCases) {
+                await runTestCase(testCase, extensionTestHandles, logsBaseDir, waitIntervalMs);
+            }
+        } else {
+            await Promise.all(
+                testCases.map(testCase =>
+                    runTestCase(testCase, extensionTestHandles, logsBaseDir, waitIntervalMs),
+                ),
+            );
+        }
         testCasesDone = true;
         await changeActiveEditorPromise;
     });
