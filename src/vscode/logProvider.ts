@@ -1,13 +1,13 @@
-import * as vscode from "vscode";
 import * as fs from "fs";
 import type { DecoderStream } from "iconv-lite";
-import { IGlobWatcher, SimpleGlobWatcherConstructable as GlobWatcher } from "./globWatcher";
-import { fromLogUri, LogViewerSchema, toLogUri, WatchForUri } from "./logUri";
-import { ConfigService } from "./config";
+import * as vscode from "vscode";
+import type { WatchEntry } from "../common/config";
 import { getInstace } from "../common/container";
-import { Logger } from "../common/logger";
-import { WatchEntry } from "../common/config";
+import type { Logger } from "../common/logger";
 import { assertNever, patternDescription } from "../common/util";
+import type { ConfigService } from "./config";
+import { SimpleGlobWatcherConstructable as GlobWatcher, type IGlobWatcher } from "./globWatcher";
+import { fromLogUri, LogViewerSchema, toLogUri, type WatchForUri } from "./logUri";
 
 function getChunkSize(configSvc: ConfigService) {
     let chunkSize = configSvc.get("chunkSizeKb");

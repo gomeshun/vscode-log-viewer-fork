@@ -1,9 +1,9 @@
 import { spawn } from "child_process";
-import * as path from "path";
 import * as fs from "fs";
-import { FsWalkerOptions, FsWalkerSubscription } from "./fsWalker";
-import { isDevEnv } from "./util";
+import * as path from "path";
 import { getInstace } from "./container";
+import type { FsWalkerOptions, FsWalkerSubscription } from "./fsWalker";
+import { isDevEnv } from "./util";
 
 export function rg(
     rgPath: string,

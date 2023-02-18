@@ -1,5 +1,5 @@
-import { IConfigService } from "./config";
-import { Logger } from "./logger";
+import type { IConfigService } from "./config";
+import type { Logger } from "./logger";
 
 interface Container {
     config: IConfigService;

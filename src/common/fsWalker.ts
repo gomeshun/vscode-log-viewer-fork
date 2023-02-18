@@ -1,4 +1,4 @@
-import { FileInfo } from "./fsUtil";
+import type { FileInfo } from "./fsUtil";
 
 export interface FsWalkerOptions {
     readonly basePath: string;

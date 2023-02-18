@@ -1,10 +1,10 @@
-import * as vscode from "vscode";
-import { LogWatchProvider, WatchState } from "./logProvider";
 import * as path from "path";
-import { openLogResourceCmd } from "./logExplorer";
-import { fromLogUri, LogViewerSchema } from "./logUri";
-import { ConfigService } from "./config";
+import * as vscode from "vscode";
 import { patternDescription } from "../common/util";
+import type { ConfigService } from "./config";
+import { openLogResourceCmd } from "./logExplorer";
+import type { LogWatchProvider, WatchState } from "./logProvider";
+import { fromLogUri, LogViewerSchema } from "./logUri";
 
 const toggleFollowTailCmd = "logviewer.toggleFollowTail";
 const clearCmd = "logviewer.clearLogView";

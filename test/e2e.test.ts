@@ -1,10 +1,10 @@
 import assert = require("assert");
-import * as vscode from "vscode";
-import { delay } from "../src/common/util";
-import { promises as fs, PathLike, constants as fsConstants } from "fs";
-import * as path from "path";
+import { constants as fsConstants, promises as fs, type PathLike } from "fs";
 import { encode } from "iconv-lite";
 import * as inspector from "inspector";
+import * as path from "path";
+import * as vscode from "vscode";
+import { delay } from "../src/common/util";
 import type { ExtensionTestHandles } from "../src/extension";
 
 const characters =

@@ -1,7 +1,7 @@
 import { performance } from "perf_hooks";
-import { LogLevel, IConfigService } from "./config";
+import { LogLevel, type IConfigService } from "./config";
 import { isDevEnv } from "./util";
-import { Disposable } from "./vscodeTypes";
+import type { Disposable } from "./vscodeTypes";
 
 function getLogLevel(config: IConfigService): LogLevel {
     const logLevelKey = config.get("logLevel");

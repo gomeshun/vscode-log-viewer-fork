@@ -1,4 +1,4 @@
-import { WorkspaceFolder, Event } from "./vscodeTypes";
+import type { Event, WorkspaceFolder } from "./vscodeTypes";
 
 export function assertNever(x: never): never {
     // eslint-disable-next-line @typescript-eslint/restrict-template-expressions

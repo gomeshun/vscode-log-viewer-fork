@@ -1,7 +1,9 @@
+import { withVscode } from "./requireMock";
+
 import * as path from "path";
 import Mocha = require("mocha");
 import fg = require("fast-glob");
-import { withVscode } from "./requireMock";
+
 withVscode();
 
 export async function run(): Promise<void> {

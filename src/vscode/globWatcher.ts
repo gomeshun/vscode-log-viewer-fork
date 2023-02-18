@@ -1,16 +1,16 @@
-import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
-import { FileInfo, MultiPathMatcherWalker, SinglePathMatcherWalker } from "../common/fsUtil";
-import { toPathMatcher } from "../common/mmUtil";
-import { WatchForUri } from "./logUri";
-import { FsWalker } from "../common/fsWalker";
-import { RgWalker, rgPathFound } from "./rgUtil";
-import { WatchOptions } from "../common/config";
-import { getWorkspaceDir, patternDescription } from "../common/util";
+import * as vscode from "vscode";
+import type { WatchOptions } from "../common/config";
 import { getInstace } from "../common/container";
+import { MultiPathMatcherWalker, SinglePathMatcherWalker, type FileInfo } from "../common/fsUtil";
+import type { FsWalker } from "../common/fsWalker";
+import type { Logger } from "../common/logger";
+import { toPathMatcher } from "../common/mmUtil";
 import { parsePattern } from "../common/pathPattern";
-import { Logger } from "../common/logger";
+import { getWorkspaceDir, patternDescription } from "../common/util";
+import type { WatchForUri } from "./logUri";
+import { rgPathFound, RgWalker } from "./rgUtil";
 
 export interface GlobChange {
     readonly filename: string | undefined;

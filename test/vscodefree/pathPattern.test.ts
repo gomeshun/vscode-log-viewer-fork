@@ -1,7 +1,8 @@
-import assert = require("assert");
-import { parsePattern, toFullPathPattern } from "../../src/common/pathPattern";
 import { clearMocks } from "../requireMock";
+
+import { parsePattern, toFullPathPattern } from "../../src/common/pathPattern";
 import { testSetConfiguration, testSetPathSep, testsInit } from "./testUtil";
+import assert = require("assert");
 
 testsInit();
 

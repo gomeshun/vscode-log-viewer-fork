@@ -1,8 +1,8 @@
 import assert = require("assert");
-import * as path from "path";
 import fastGlob from "fast-glob";
-import { myWalkerFun, getNodeModulesDir, testsInit } from "./testUtil";
-import { FsWalkerSubscription } from "../../src/common/fsWalker";
+import * as path from "path";
+import type { FsWalkerSubscription } from "../../src/common/fsWalker";
+import { getNodeModulesDir, myWalkerFun, testsInit } from "./testUtil";
 
 testsInit();
 

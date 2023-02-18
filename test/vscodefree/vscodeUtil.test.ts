@@ -1,8 +1,8 @@
 import * as assert from "assert";
-import { getWorkspaceDir } from "../../src/common/util";
-import { testsInit } from "./testUtil";
-import { WorkspaceFolder } from "../../src/common/vscodeTypes";
 import type { Uri } from "vscode";
+import { getWorkspaceDir } from "../../src/common/util";
+import type { WorkspaceFolder } from "../../src/common/vscodeTypes";
+import { testsInit } from "./testUtil";
 
 testsInit();
 

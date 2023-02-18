@@ -1,8 +1,8 @@
-import * as picomatch from "picomatch";
-import * as picomatchTypes from "picomatch_types";
-import * as path from "path";
-import { getInstace } from "./container";
 import { homedir } from "os";
+import * as path from "path";
+import * as picomatch from "picomatch";
+import type * as picomatchTypes from "picomatch_types";
+import { getInstace } from "./container";
 
 export type FixedPattern = string & { _fixed_pattern_tag_: unknown };
 

@@ -1,13 +1,13 @@
 import * as path from "path";
-import picomatch = require("picomatch");
 import type * as picomatchTypes from "picomatch_types";
 import {
-    BeforeGlobstarParts,
-    FixedPattern,
     fixPathSeparators,
     fixPatternPathSeparators,
     toFullPathPattern,
+    type BeforeGlobstarParts,
+    type FixedPattern,
 } from "./pathPattern";
+import picomatch = require("picomatch");
 
 export interface PathMatcher {
     readonly basePath: string;

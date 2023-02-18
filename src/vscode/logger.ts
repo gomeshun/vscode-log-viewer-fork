@@ -1,7 +1,7 @@
-import { Logger } from "../common/logger";
 import * as vscode from "vscode";
-import { ConfigService } from "./config";
 import { registerInstance } from "../common/container";
+import { Logger } from "../common/logger";
+import type { ConfigService } from "./config";
 
 const showExtensionLogsCmd = "logviewer.showExtensionLogs";
 

@@ -1,9 +1,9 @@
-import * as vscode from "vscode";
 import * as path from "path";
+import * as vscode from "vscode";
 import { lsPattern } from "../common/fsUtil";
-import { FsWalker, FsWalkerSubscription, FsWalkerOptions } from "../common/fsWalker";
-import { rgInfos } from "../common/rgUtil";
+import type { FsWalker, FsWalkerOptions, FsWalkerSubscription } from "../common/fsWalker";
 import { toPathMatcher } from "../common/mmUtil";
+import { rgInfos } from "../common/rgUtil";
 
 let _rgPath: string | undefined;
 export async function checkRgPath(): Promise<boolean> {

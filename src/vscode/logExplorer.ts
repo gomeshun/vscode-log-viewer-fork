@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
-import { WatchEntry } from "../common/config";
-import { Logger } from "../common/logger";
-import { ConfigService } from "./config";
-import { EventType, LogWatchProvider } from "./logProvider";
+import type { WatchEntry } from "../common/config";
+import type { Logger } from "../common/logger";
+import type { ConfigService } from "./config";
+import { EventType, type LogWatchProvider } from "./logProvider";
 import { LogViewerSchema, toLogUri } from "./logUri";
 
 export const openLogResourceCmd = "logviewer.openLogResource";

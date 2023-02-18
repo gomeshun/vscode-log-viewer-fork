@@ -1,1 +1,1 @@
-export type { Event, Disposable, WorkspaceFolder } from "vscode";
+export type { Disposable, Event, WorkspaceFolder } from "vscode";

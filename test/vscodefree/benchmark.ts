@@ -1,10 +1,11 @@
 import "../requireMock";
+
+import * as fg from "fast-glob";
+import * as os from "os";
+import { performance } from "perf_hooks";
 import { lsPattern } from "../../src/common/fsUtil";
 import { toPathMatcher } from "../../src/common/mmUtil";
 import { rgInfos } from "../../src/common/rgUtil";
-import { performance } from "perf_hooks";
-import * as os from "os";
-import * as fg from "fast-glob";
 
 async function bench(fn: () => Promise<void>) {
     const nWarm = 3;

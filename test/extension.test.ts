@@ -1,10 +1,10 @@
 import assert = require("assert");
+import * as path from "path";
+import { patternDescription } from "../src/common/util";
 import * as logUri from "../src/vscode/logUri";
 import { checkRgPath } from "../src/vscode/rgUtil";
-import * as path from "path";
-import { FsWalkerFun, getNodeModulesDir, myWalkerFun } from "./vscodefree/testUtil";
 import { rgWalkerFun } from "./testUtil";
-import { patternDescription } from "../src/common/util";
+import { getNodeModulesDir, myWalkerFun, type FsWalkerFun } from "./vscodefree/testUtil";
 
 suite("logUri", () => {
     test(`should not fail`, () => {

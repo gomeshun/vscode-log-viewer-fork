@@ -1,15 +1,12 @@
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
 import * as vscode from "vscode";
-
-import { checkRgPath } from "./vscode/rgUtil";
-import { setDevEnv, isDevEnv } from "./common/util";
+import { registerInstance } from "./common/container";
+import { isDevEnv, setDevEnv } from "./common/util";
 import { ConfigService } from "./vscode/config";
+import { registerLogExplorer, type LogExplorerTestHandles } from "./vscode/logExplorer";
 import { registerLogger } from "./vscode/logger";
 import { registerLogWatchProvider } from "./vscode/logProvider";
+import { checkRgPath } from "./vscode/rgUtil";
 import { registerStatusBarItems } from "./vscode/statusBarItems";
-import { type LogExplorerTestHandles, registerLogExplorer } from "./vscode/logExplorer";
-import { registerInstance } from "./common/container";
 
 export type ExtensionTestHandles = LogExplorerTestHandles;
 

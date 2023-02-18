@@ -1,12 +1,12 @@
-import {
-    WatchOptions,
-    IConfigService,
-    ConfigTypeMap,
-    WatchEntry,
-    Watch,
-    DefaulOptions,
-} from "../common/config";
 import * as vscode from "vscode";
+import {
+    DefaulOptions,
+    type ConfigTypeMap,
+    type IConfigService,
+    type Watch,
+    type WatchEntry,
+    type WatchOptions,
+} from "../common/config";
 
 interface ConfigGroup {
     readonly groupName: string;
