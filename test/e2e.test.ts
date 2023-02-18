@@ -5,6 +5,7 @@ import { promises as fs, PathLike, constants as fsConstants } from "fs";
 import * as path from "path";
 import { encode } from "iconv-lite";
 import * as inspector from "inspector";
+import type { ExtensionTestHandles } from "../src/extension";
 
 const characters =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \t" +
@@ -165,32 +166,28 @@ suite("E2E", () => {
             await fs.mkdir(logsBaseDir);
         }
 
-        // makes logExplorer set __logViewer$logExplorerAndTreeView
-        global.__logViewer$testing = true;
-
         const extension = vscode.extensions.getExtension("berublan.vscode-log-viewer");
         assert(extension);
-        await extension.activate();
-
-        const { logExplorer, treeView } = global.__logViewer$logExplorerAndTreeView;
+        const extensionHanldes: ExtensionTestHandles =
+            (await extension.activate()) as unknown as ExtensionTestHandles;
 
         const textDocuments: vscode.TextDocument[] = [];
         const stateByTestCase: Record<string, TestCaseState> = {};
 
         for (const testCase of testCases) {
-            const item = logExplorer
-                .getChildren()
-                ?.find(x => x.kind === "watch" && x.title === testCase.name);
+            const item = (await extensionHanldes.treeDataProvider.getChildren())?.find(
+                x => x.kind === "watch" && x.title === testCase.name,
+            );
             assert(item, `item not found for "${testCase.name}"`);
-            await treeView.reveal(item, { select: true, expand: true });
+            await extensionHanldes.treeView.reveal(item, { select: true, expand: true });
 
-            const command = logExplorer.getTreeItem(item).command;
+            const command = (await extensionHanldes.treeDataProvider.getTreeItem(item)).command;
             assert(command, `no command for "${testCase.name}"`);
             assert(command.arguments, `no command arguments for "${testCase.name}"`);
 
             // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
             await vscode.commands.executeCommand(command.command, ...command.arguments);
-            const treeItem = logExplorer.getTreeItem(item);
+            const treeItem = await extensionHanldes.treeDataProvider.getTreeItem(item);
             assert(
                 treeItem.contextValue == "watching",
                 `treeItem.contextValue for "${testCase.name}" not "watching"`,
@@ -240,11 +237,11 @@ suite("E2E", () => {
 
         // FIXME: is there any way to invoke context menu actions from here?
         await vscode.commands.executeCommand("logviewer.unwatchAll");
-        const items = logExplorer.getChildren();
+        const items = await extensionHanldes.treeDataProvider.getChildren();
         assert(items);
         for (const item of items) {
             assert(item.kind === "watch");
-            const treeItem = logExplorer.getTreeItem(item);
+            const treeItem = await extensionHanldes.treeDataProvider.getTreeItem(item);
             assert(!treeItem.contextValue);
         }
     });

@@ -1,9 +1,9 @@
 import * as vscode from "vscode";
+import { WatchEntry } from "../common/config";
+import { Logger } from "../common/logger";
+import { ConfigService } from "./config";
 import { EventType, LogWatchProvider } from "./logProvider";
 import { LogViewerSchema, toLogUri } from "./logUri";
-import { WatchEntry } from "../common/config";
-import { ConfigService } from "./config";
-import { Logger } from "../common/logger";
 
 export const openLogResourceCmd = "logviewer.openLogResource";
 const unwatchCmd = "logviewer.unwatchLogResource";
@@ -159,8 +159,8 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
     }
 }
 
-export interface LogExplorerAndTreeView {
-    logExplorer: LogExplorer;
+export interface LogExplorerTestHandles {
+    treeDataProvider: vscode.TreeDataProvider<Item>;
     treeView: vscode.TreeView<Item>;
 }
 
@@ -170,7 +170,7 @@ export function registerLogExplorer(
     configSvc: ConfigService,
     logger: Logger,
     workspaceState: vscode.Memento,
-): void {
+): LogExplorerTestHandles {
     const expandedIdsStateKey = LogExplorer.ViewId + ".expandedIds";
     const expandedIds = new Set<string>(
         (() => {
@@ -215,13 +215,6 @@ export function registerLogExplorer(
             queueStateUpdate();
         }
     });
-
-    if (global.__logViewer$testing) {
-        global.__logViewer$logExplorerAndTreeView = {
-            logExplorer,
-            treeView,
-        };
-    }
 
     const descUnknown = (x: unknown): string => {
         if (typeof x === "string") {
@@ -281,4 +274,9 @@ export function registerLogExplorer(
             logProvider.stopAllWatches();
         }),
     );
+
+    return {
+        treeView: treeView,
+        treeDataProvider: logExplorer,
+    };
 }

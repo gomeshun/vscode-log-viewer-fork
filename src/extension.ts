@@ -8,10 +8,12 @@ import { ConfigService } from "./vscode/config";
 import { registerLogger } from "./vscode/logger";
 import { registerLogWatchProvider } from "./vscode/logProvider";
 import { registerStatusBarItems } from "./vscode/statusBarItems";
-import { registerLogExplorer } from "./vscode/logExplorer";
+import { type LogExplorerTestHandles, registerLogExplorer } from "./vscode/logExplorer";
 import { registerInstance } from "./common/container";
 
-export function activate(context: vscode.ExtensionContext): void {
+export type ExtensionTestHandles = LogExplorerTestHandles;
+
+export function activate(context: vscode.ExtensionContext): ExtensionTestHandles | undefined {
     setDevEnv(context.extensionMode === vscode.ExtensionMode.Development);
 
     const subs = context.subscriptions;
@@ -23,7 +25,13 @@ export function activate(context: vscode.ExtensionContext): void {
     const logger = registerLogger(subs, configSvc);
     const logProvider = registerLogWatchProvider(subs, configSvc, logger);
     registerStatusBarItems(logProvider, subs, configSvc);
-    registerLogExplorer(logProvider, subs, configSvc, logger, context.workspaceState);
+    const logExplorerHandles = registerLogExplorer(
+        logProvider,
+        subs,
+        configSvc,
+        logger,
+        context.workspaceState,
+    );
 
     if (isDevEnv()) {
         checkRgPath()
@@ -37,6 +45,14 @@ export function activate(context: vscode.ExtensionContext): void {
             .catch(e => {
                 logger.error(e);
             });
+    }
+
+    if (context.extensionMode === vscode.ExtensionMode.Test) {
+        return {
+            ...logExplorerHandles,
+        };
+    } else {
+        return;
     }
 }
 
