@@ -1,11 +1,12 @@
 import assert = require("assert");
-import { constants as fsConstants, promises as fs, type PathLike } from "fs";
+import * as fs from "fs/promises";
 import { encode } from "iconv-lite";
 import * as inspector from "inspector";
 import * as path from "path";
 import * as vscode from "vscode";
 import { delay } from "../src/common/util";
 import type { ExtensionTestHandles } from "../src/extension";
+import { unwatchCmd } from "../src/vscode/logExplorer";
 
 const characters =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \t" +
@@ -58,27 +59,6 @@ async function createSomeFilesAndDirectories(
         files,
         directories,
     };
-}
-
-async function exists(p: PathLike) {
-    try {
-        await fs.access(p, fsConstants.F_OK);
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-async function deleteContents(dir: string): Promise<void> {
-    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
-        const x = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-            await deleteContents(x);
-            await fs.rmdir(x);
-        } else {
-            await fs.unlink(x);
-        }
-    }
 }
 
 interface TestCase {
@@ -136,10 +116,66 @@ const testCases: TestCase[] = [
     },
 ];
 
-interface TestCaseState {
-    doc: vscode.TextDocument;
-    filesAndDirs: FilesAndDirectories;
-    expectedText: string;
+async function runTestCase(
+    testCase: TestCase,
+    { treeView, treeDataProvider }: ExtensionTestHandles,
+    logsBaseDir: string,
+    waitIntervalMs: number,
+) {
+    const item = (await treeDataProvider.getChildren())?.find(
+        x => x.kind === "watch" && x.title === testCase.name,
+    );
+    assert(item, `item not found for "${testCase.name}"`);
+    await treeView.reveal(item, { select: true, expand: true });
+
+    const command = (await treeDataProvider.getTreeItem(item)).command;
+    assert(command, `no command for "${testCase.name}"`);
+    assert(command.arguments, `no command arguments for "${testCase.name}"`);
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+    await vscode.commands.executeCommand(command.command, ...command.arguments);
+    {
+        const treeItem = await treeDataProvider.getTreeItem(item);
+        assert(
+            treeItem.contextValue == "watching",
+            `treeItem.contextValue for "${testCase.name}" not "watching"`,
+        );
+    }
+
+    const textEditor = vscode.window.activeTextEditor;
+    assert(textEditor, `no text editor for "${testCase.name}"`);
+    assert.strictEqual(textEditor.document.getText(), "no matching file found");
+
+    const filesAndDirs = await testCase.fsSetup(logsBaseDir);
+
+    for (let i = 0; i < 10; i++) {
+        const expectedText = await testCase.logStep(filesAndDirs);
+        await delay(waitIntervalMs);
+        const documentText = textEditor.document.getText();
+        assert(
+            documentText.endsWith(expectedText),
+            `"${documentText}" didn't end with "${expectedText}" for "${testCase.name}"`,
+        );
+    }
+
+    for (const f of filesAndDirs.files) {
+        await fs.rm(f, { force: true });
+    }
+    for (const d of filesAndDirs.directories) {
+        await fs.rm(d, { recursive: true, force: true });
+    }
+
+    await delay(waitIntervalMs);
+
+    assert.strictEqual(textEditor.document.getText(), "no matching file found");
+
+    // FIXME: is there any way to invoke context menu actions from here?
+    await vscode.commands.executeCommand(unwatchCmd, textEditor.document);
+
+    {
+        const treeItem = await treeDataProvider.getTreeItem(item);
+        assert.strictEqual(treeItem.contextValue, undefined);
+    }
 }
 
 suite("E2E", () => {
@@ -160,89 +196,32 @@ suite("E2E", () => {
         const workspaceRoot = vscode.workspace.workspaceFolders?.[0];
         assert(workspaceRoot);
         const logsBaseDir = path.resolve(workspaceRoot.uri.fsPath, "log");
-        if (await exists(logsBaseDir)) {
-            await deleteContents(logsBaseDir);
-        } else {
-            await fs.mkdir(logsBaseDir);
-        }
+        await fs.rm(logsBaseDir, { recursive: true, force: true });
+        await fs.mkdir(logsBaseDir, { recursive: true });
 
         const extension = vscode.extensions.getExtension("berublan.vscode-log-viewer");
         assert(extension);
-        const { treeView, treeDataProvider } =
-            (await extension.activate()) as unknown as ExtensionTestHandles;
+        const extensionTestHandles = (await extension.activate()) as unknown as ExtensionTestHandles;
+        vscode.window.visibleTextEditors;
 
-        const textDocuments: vscode.TextDocument[] = [];
-        const stateByTestCase: Record<string, TestCaseState> = {};
-
-        for (const testCase of testCases) {
-            const item = (await treeDataProvider.getChildren())?.find(
-                x => x.kind === "watch" && x.title === testCase.name,
-            );
-            assert(item, `item not found for "${testCase.name}"`);
-            await treeView.reveal(item, { select: true, expand: true });
-
-            const command = (await treeDataProvider.getTreeItem(item)).command;
-            assert(command, `no command for "${testCase.name}"`);
-            assert(command.arguments, `no command arguments for "${testCase.name}"`);
-
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-            await vscode.commands.executeCommand(command.command, ...command.arguments);
-            const treeItem = await treeDataProvider.getTreeItem(item);
-            assert(
-                treeItem.contextValue == "watching",
-                `treeItem.contextValue for "${testCase.name}" not "watching"`,
-            );
-
-            const textEditor = vscode.window.activeTextEditor;
-            assert(textEditor, `no text editor for "${testCase.name}"`);
-            assert.strictEqual(textEditor.document.getText(), "no matching file found");
-
-            textDocuments.push(textEditor.document);
-            stateByTestCase[testCase.name] = {
-                doc: textEditor.document,
-                // will be updated below
-                filesAndDirs: { files: [], directories: [] },
-                expectedText: "",
-            };
-        }
-
-        for (const testCase of testCases) {
-            stateByTestCase[testCase.name].filesAndDirs = await testCase.fsSetup(logsBaseDir);
-        }
-
-        for (let i = 0; i < 10; i++) {
-            // randomly change shown log
-            await vscode.window.showTextDocument(elementAtRandom(textDocuments));
-            for (const testCase of testCases) {
-                const filesAndDirs = stateByTestCase[testCase.name].filesAndDirs;
-                stateByTestCase[testCase.name].expectedText = await testCase.logStep(filesAndDirs);
+        let testCasesDone = false;
+        // change the active document randomly to verify it doesn't affect the watching logic
+        const changeActiveEditorPromise = (async () => {
+            while (!testCasesDone) {
+                await delay(waitIntervalMs);
+                if (vscode.window.visibleTextEditors.length) {
+                    const randomTextDocument = elementAtRandom(vscode.workspace.textDocuments);
+                    await vscode.window.showTextDocument(randomTextDocument);
+                }
             }
-            await delay(waitIntervalMs);
-            for (const testCase of testCases) {
-                const { expectedText, doc } = stateByTestCase[testCase.name];
-                const documentText = doc.getText();
-                assert(
-                    documentText.endsWith(expectedText),
-                    `"${documentText}" didn't end with "${expectedText}" for "${testCase.name}"`,
-                );
-            }
-        }
+        })();
 
-        await deleteContents(logsBaseDir);
-        await delay(waitIntervalMs);
-
-        for (const testCase of testCases) {
-            assert.strictEqual(stateByTestCase[testCase.name].doc.getText(), "no matching file found");
-        }
-
-        // FIXME: is there any way to invoke context menu actions from here?
-        await vscode.commands.executeCommand("logviewer.unwatchAll");
-        const items = await treeDataProvider.getChildren();
-        assert(items);
-        for (const item of items) {
-            assert(item.kind === "watch");
-            const treeItem = await treeDataProvider.getTreeItem(item);
-            assert(!treeItem.contextValue);
-        }
+        await Promise.all(
+            testCases.map(testCase =>
+                runTestCase(testCase, extensionTestHandles, logsBaseDir, waitIntervalMs),
+            ),
+        );
+        testCasesDone = true;
+        await changeActiveEditorPromise;
     });
 });

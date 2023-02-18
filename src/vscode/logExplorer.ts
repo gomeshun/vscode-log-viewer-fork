@@ -6,7 +6,7 @@ import { EventType, type LogWatchProvider } from "./logProvider";
 import { LogViewerSchema, toLogUri } from "./logUri";
 
 export const openLogResourceCmd = "logviewer.openLogResource";
-const unwatchCmd = "logviewer.unwatchLogResource";
+export const unwatchCmd = "logviewer.unwatchLogResource";
 const unwatchAllCmd = "logviewer.unwatchAll";
 
 interface GroupItem {
