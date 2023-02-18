@@ -1,6 +1,6 @@
 import * as path from "path";
 import picomatch = require("picomatch");
-import * as picomatchTypes from "picomatch_types";
+import type * as picomatchTypes from "picomatch_types";
 import {
     BeforeGlobstarParts,
     FixedPattern,
