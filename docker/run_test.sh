@@ -16,7 +16,7 @@ cd /mnt/src/
 
 pnpm run clean
 pnpm install
-pnpm add --global vsce
+pnpm add --global @vscode/vsce
 pnpm run package
 pnpm run build
 pnpm run lint
