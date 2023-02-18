@@ -53,7 +53,18 @@
                         },
                         "pattern": {
                             "description": "Glob pattern.",
-                            "type": "string"
+                            "oneOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "array",
+                                    "minItems": 1,
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                }
+                            ]
                         },
                         "workspaceName": {
                             "description": "When in a multi-root workspace, which workspace should be used to resolve relative patterns.",
