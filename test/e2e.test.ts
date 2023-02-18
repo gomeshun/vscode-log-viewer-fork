@@ -168,26 +168,26 @@ suite("E2E", () => {
 
         const extension = vscode.extensions.getExtension("berublan.vscode-log-viewer");
         assert(extension);
-        const extensionHanldes: ExtensionTestHandles =
+        const { treeView, treeDataProvider } =
             (await extension.activate()) as unknown as ExtensionTestHandles;
 
         const textDocuments: vscode.TextDocument[] = [];
         const stateByTestCase: Record<string, TestCaseState> = {};
 
         for (const testCase of testCases) {
-            const item = (await extensionHanldes.treeDataProvider.getChildren())?.find(
+            const item = (await treeDataProvider.getChildren())?.find(
                 x => x.kind === "watch" && x.title === testCase.name,
             );
             assert(item, `item not found for "${testCase.name}"`);
-            await extensionHanldes.treeView.reveal(item, { select: true, expand: true });
+            await treeView.reveal(item, { select: true, expand: true });
 
-            const command = (await extensionHanldes.treeDataProvider.getTreeItem(item)).command;
+            const command = (await treeDataProvider.getTreeItem(item)).command;
             assert(command, `no command for "${testCase.name}"`);
             assert(command.arguments, `no command arguments for "${testCase.name}"`);
 
             // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
             await vscode.commands.executeCommand(command.command, ...command.arguments);
-            const treeItem = await extensionHanldes.treeDataProvider.getTreeItem(item);
+            const treeItem = await treeDataProvider.getTreeItem(item);
             assert(
                 treeItem.contextValue == "watching",
                 `treeItem.contextValue for "${testCase.name}" not "watching"`,
@@ -237,11 +237,11 @@ suite("E2E", () => {
 
         // FIXME: is there any way to invoke context menu actions from here?
         await vscode.commands.executeCommand("logviewer.unwatchAll");
-        const items = await extensionHanldes.treeDataProvider.getChildren();
+        const items = await treeDataProvider.getChildren();
         assert(items);
         for (const item of items) {
             assert(item.kind === "watch");
-            const treeItem = await extensionHanldes.treeDataProvider.getTreeItem(item);
+            const treeItem = await treeDataProvider.getTreeItem(item);
             assert(!treeItem.contextValue);
         }
     });
