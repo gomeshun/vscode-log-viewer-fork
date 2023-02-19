@@ -35,5 +35,6 @@ module.exports = {
                 extendDefaults: true,
             },
         ],
+        "@typescript-eslint/require-await": "warn",
     },
 };
