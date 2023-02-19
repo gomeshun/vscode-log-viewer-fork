@@ -7,6 +7,7 @@ import * as vscode from "vscode";
 import { delay } from "../src/common/util";
 import type { ExtensionTestHandles } from "../src/extension";
 import { unwatchCmd } from "../src/vscode/logExplorer";
+import { fromLogUri } from "../src/vscode/logUri";
 
 const characters =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \t" +
@@ -116,16 +117,16 @@ const testCases: TestCase[] = [
     },
 ];
 
-async function runTestCase(
-    testCase: TestCase,
-    { treeDataProvider }: ExtensionTestHandles,
-    logsBaseDir: string,
-    waitIntervalMs: number,
-) {
-    const item = (await treeDataProvider.getChildren())?.find(
-        x => x.kind === "watch" && x.title === testCase.name,
-    );
-    assert(item, `item not found for "${testCase.name}"`);
+async function findItemByTitle(treeDataProvider: ExtensionTestHandles["treeDataProvider"], title: string) {
+    const item = (await treeDataProvider.getChildren())?.find(x => x.kind === "watch" && x.title === title);
+    assert(item, `item not found for "${title}"`);
+    return item;
+}
+
+async function startTestCase(testCase: TestCase, { treeView, treeDataProvider }: ExtensionTestHandles) {
+    const item = await findItemByTitle(treeDataProvider, testCase.name);
+
+    await treeView.reveal(item);
 
     const command = (await treeDataProvider.getTreeItem(item)).command;
     assert(command, `no command for "${testCase.name}"`);
@@ -133,24 +134,30 @@ async function runTestCase(
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
     await vscode.commands.executeCommand(command.command, ...command.arguments);
-    {
-        const treeItem = await treeDataProvider.getTreeItem(item);
-        assert(
-            treeItem.contextValue == "watching",
-            `treeItem.contextValue for "${testCase.name}" not "watching"`,
-        );
-    }
 
-    const textEditor = vscode.window.activeTextEditor;
-    assert(textEditor, `no text editor for "${testCase.name}"`);
-    assert.strictEqual(textEditor.document.getText(), "no matching file found");
+    const treeItem = await treeDataProvider.getTreeItem(item);
+    assert(
+        treeItem.contextValue == "watching",
+        `treeItem.contextValue for "${testCase.name}" not "watching"`,
+    );
+}
+
+async function runTestCase(
+    testCase: TestCase,
+    { treeDataProvider }: ExtensionTestHandles,
+    logsBaseDir: string,
+    waitIntervalMs: number,
+) {
+    const document = vscode.workspace.textDocuments.find(doc => fromLogUri(doc.uri).title === testCase.name);
+    assert(document, `no document for "${testCase.name}"`);
+    assert.strictEqual(document.getText(), "no matching file found");
 
     const filesAndDirs = await testCase.fsSetup(logsBaseDir);
 
     for (let i = 0; i < 10; i++) {
         const expectedText = await testCase.logStep(filesAndDirs);
         await delay(waitIntervalMs);
-        const documentText = textEditor.document.getText();
+        const documentText = document.getText();
         assert(
             documentText.endsWith(expectedText),
             `"${documentText}" didn't end with "${expectedText}" for "${testCase.name}"`,
@@ -166,15 +173,14 @@ async function runTestCase(
 
     await delay(waitIntervalMs);
 
-    assert.strictEqual(textEditor.document.getText(), "no matching file found");
+    assert.strictEqual(document.getText(), "no matching file found");
 
     // FIXME: is there any way to invoke context menu actions from here?
-    await vscode.commands.executeCommand(unwatchCmd, textEditor.document);
+    await vscode.commands.executeCommand(unwatchCmd, document);
 
-    {
-        const treeItem = await treeDataProvider.getTreeItem(item);
-        assert.strictEqual(treeItem.contextValue, undefined);
-    }
+    const item = await findItemByTitle(treeDataProvider, testCase.name);
+    const treeItem = await treeDataProvider.getTreeItem(item);
+    assert.strictEqual(treeItem.contextValue, undefined);
 }
 
 suite("E2E", () => {
@@ -202,11 +208,8 @@ suite("E2E", () => {
         assert(extension);
         const extensionTestHandles = (await extension.activate()) as unknown as ExtensionTestHandles;
 
-        // reveal tree view
-        {
-            const items = await extensionTestHandles.treeDataProvider.getChildren(undefined);
-            assert(items);
-            await extensionTestHandles.treeView.reveal(items[0]);
+        for (const testCase of testCases) {
+            await startTestCase(testCase, extensionTestHandles);
         }
 
         let testCasesDone = false;
@@ -216,26 +219,17 @@ suite("E2E", () => {
                 await delay(waitIntervalMs);
                 if (vscode.window.visibleTextEditors.length) {
                     const randomTextDocument = elementAtRandom(vscode.workspace.textDocuments);
-                    await vscode.window.showTextDocument(randomTextDocument);
+                    await vscode.window.showTextDocument(randomTextDocument, { preview: false });
                 }
             }
         })();
 
-        if (vscode.version < "1.75.0") {
-            // workaround for these versions where running all test cases concurrently
-            // causes "Could NOT open editor for ..." errors
-            // it feels like it may be a bug in vscode that was fixed on 1.75
-            this.timeout(this.timeout() * 3);
-            for (const testCase of testCases) {
-                await runTestCase(testCase, extensionTestHandles, logsBaseDir, waitIntervalMs);
-            }
-        } else {
-            await Promise.all(
-                testCases.map(testCase =>
-                    runTestCase(testCase, extensionTestHandles, logsBaseDir, waitIntervalMs),
-                ),
-            );
-        }
+        await Promise.all(
+            testCases.map(testCase =>
+                runTestCase(testCase, extensionTestHandles, logsBaseDir, waitIntervalMs),
+            ),
+        );
+
         testCasesDone = true;
         await changeActiveEditorPromise;
     });
