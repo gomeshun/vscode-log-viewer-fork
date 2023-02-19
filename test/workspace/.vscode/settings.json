@@ -18,5 +18,6 @@
         "fileListInterval": 100,
         "fileCheckInterval": 50
     },
-    "logViewer.logLevel": "debug"
+    "logViewer.logLevel": "debug",
+    "logViewer.showStatusBarItemOnChange": true
 }

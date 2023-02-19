@@ -1,13 +1,18 @@
 import assert = require("assert");
 import * as fs from "fs/promises";
 import { encode } from "iconv-lite";
-import * as inspector from "inspector";
 import * as path from "path";
 import * as vscode from "vscode";
-import { delay } from "../src/common/util";
-import type { ExtensionTestHandles } from "../src/extension";
-import { unwatchCmd } from "../src/vscode/logExplorer";
-import { fromLogUri } from "../src/vscode/logUri";
+import { delay } from "../../src/common/util";
+import type { ExtensionTestHandles } from "../../src/extension";
+import { unwatchCmd } from "../../src/vscode/logExplorer";
+import { fromLogUri } from "../../src/vscode/logUri";
+import {
+    findItemByTitle,
+    getWaitIntervalMsAndSetuptTimeout,
+    setupExtension,
+    setupLogsBaseDir,
+} from "./integrationUtils";
 
 const characters =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \t" +
@@ -117,12 +122,6 @@ const testCases: TestCase[] = [
     },
 ];
 
-async function findItemByTitle(treeDataProvider: ExtensionTestHandles["treeDataProvider"], title: string) {
-    const item = (await treeDataProvider.getChildren())?.find(x => x.kind === "watch" && x.title === title);
-    assert(item, `item not found for "${title}"`);
-    return item;
-}
-
 async function startTestCase(testCase: TestCase, { treeView, treeDataProvider }: ExtensionTestHandles) {
     const item = await findItemByTitle(treeDataProvider, testCase.name);
 
@@ -183,54 +182,32 @@ async function runTestCase(
     assert.strictEqual(treeItem.contextValue, undefined);
 }
 
-suite("E2E", () => {
-    test("Smoke test", async function () {
-        let waitIntervalMs: number;
-        if (process.env["CI"]) {
-            waitIntervalMs = 1000;
-            this.timeout(20000);
-        } else {
-            waitIntervalMs = 200;
-            if (inspector.url()) {
-                this.timeout(0);
-            } else {
-                this.timeout(5000);
+test("Smoke test", async function () {
+    const waitIntervalMs = getWaitIntervalMsAndSetuptTimeout(this);
+
+    const logsBaseDir = await setupLogsBaseDir();
+    const extensionTestHandles = await setupExtension();
+
+    for (const testCase of testCases) {
+        await startTestCase(testCase, extensionTestHandles);
+    }
+
+    let testCasesDone = false;
+    // change the active document randomly to verify it doesn't affect the watching logic
+    const changeActiveEditorPromise = (async () => {
+        while (!testCasesDone) {
+            await delay(waitIntervalMs);
+            if (vscode.window.visibleTextEditors.length) {
+                const randomTextDocument = elementAtRandom(vscode.workspace.textDocuments);
+                await vscode.window.showTextDocument(randomTextDocument, { preview: false });
             }
         }
+    })();
 
-        const workspaceRoot = vscode.workspace.workspaceFolders?.[0];
-        assert(workspaceRoot);
-        const logsBaseDir = path.resolve(workspaceRoot.uri.fsPath, "log");
-        await fs.rm(logsBaseDir, { recursive: true, force: true });
-        await fs.mkdir(logsBaseDir, { recursive: true });
+    await Promise.all(
+        testCases.map(testCase => runTestCase(testCase, extensionTestHandles, logsBaseDir, waitIntervalMs)),
+    );
 
-        const extension = vscode.extensions.getExtension("berublan.vscode-log-viewer");
-        assert(extension);
-        const extensionTestHandles = (await extension.activate()) as unknown as ExtensionTestHandles;
-
-        for (const testCase of testCases) {
-            await startTestCase(testCase, extensionTestHandles);
-        }
-
-        let testCasesDone = false;
-        // change the active document randomly to verify it doesn't affect the watching logic
-        const changeActiveEditorPromise = (async () => {
-            while (!testCasesDone) {
-                await delay(waitIntervalMs);
-                if (vscode.window.visibleTextEditors.length) {
-                    const randomTextDocument = elementAtRandom(vscode.workspace.textDocuments);
-                    await vscode.window.showTextDocument(randomTextDocument, { preview: false });
-                }
-            }
-        })();
-
-        await Promise.all(
-            testCases.map(testCase =>
-                runTestCase(testCase, extensionTestHandles, logsBaseDir, waitIntervalMs),
-            ),
-        );
-
-        testCasesDone = true;
-        await changeActiveEditorPromise;
-    });
+    testCasesDone = true;
+    await changeActiveEditorPromise;
 });

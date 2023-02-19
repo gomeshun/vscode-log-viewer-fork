@@ -6,9 +6,9 @@ import { registerLogExplorer, type LogExplorerTestHandles } from "./vscode/logEx
 import { registerLogger } from "./vscode/logger";
 import { registerLogWatchProvider } from "./vscode/logProvider";
 import { checkRgPath } from "./vscode/rgUtil";
-import { registerStatusBarItems } from "./vscode/statusBarItems";
+import { registerStatusBarItems, type StatusBarItemsTestHandles } from "./vscode/statusBarItems";
 
-export type ExtensionTestHandles = LogExplorerTestHandles;
+export interface ExtensionTestHandles extends LogExplorerTestHandles, StatusBarItemsTestHandles {}
 
 export function activate(context: vscode.ExtensionContext): ExtensionTestHandles | undefined {
     setDevEnv(context.extensionMode === vscode.ExtensionMode.Development);
@@ -21,7 +21,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionTestHandles
 
     const logger = registerLogger(subs, configSvc);
     const logProvider = registerLogWatchProvider(subs, configSvc, logger);
-    registerStatusBarItems(logProvider, subs, configSvc);
+    const statusBarItemsHandles = registerStatusBarItems(logProvider, subs, configSvc);
     const logExplorerHandles = registerLogExplorer(
         logProvider,
         subs,
@@ -47,6 +47,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionTestHandles
     if (context.extensionMode === vscode.ExtensionMode.Test) {
         return {
             ...logExplorerHandles,
+            ...statusBarItemsHandles,
         };
     } else {
         return;

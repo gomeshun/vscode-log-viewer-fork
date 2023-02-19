@@ -56,7 +56,8 @@ function shouldHandle(editor: vscode.TextEditor | undefined): editor is vscode.T
 
 class FollowTailStatusBarComponent implements StatusBarComponent {
     private followTailState = new WeakMap<vscode.TextEditor, boolean>();
-    private readonly item: vscode.StatusBarItem;
+    // public for tests
+    public readonly item: vscode.StatusBarItem;
     constructor(subs: vscode.Disposable[], private readonly configSvc: ConfigService) {
         this.item = simpleStatusBarComponent(subs, {
             text: "",
@@ -154,7 +155,8 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
 // this item is not contextual to the activeTextEditor
 // it's shown whenever a watch changes in the background (if the config is enabled)
 class LastChangedStatusBarItem {
-    private readonly item: vscode.StatusBarItem;
+    // public for tests
+    public readonly item: vscode.StatusBarItem;
     private lastState: WatchState | undefined;
     private intervalHandle: NodeJS.Timer | undefined;
 
@@ -234,11 +236,19 @@ class LastChangedStatusBarItem {
 
 //icons in https://octicons.github.com/
 
+export interface StatusBarItemsTestHandles {
+    lastChange: vscode.StatusBarItem;
+    watchingInfo: vscode.StatusBarItem;
+    followTail: vscode.StatusBarItem;
+    reset: vscode.StatusBarItem;
+    clear: vscode.StatusBarItem;
+}
+
 export function registerStatusBarItems(
     logProvider: LogWatchProvider,
     subs: vscode.Disposable[],
     configSvc: ConfigService,
-): void {
+): StatusBarItemsTestHandles {
     // last changed watch
     const lastChangeItem = new LastChangedStatusBarItem(subs, configSvc);
 
@@ -351,4 +361,12 @@ export function registerStatusBarItems(
             }
         }),
     );
+
+    return {
+        clear: clearItem,
+        followTail: followTailComponent.item,
+        lastChange: lastChangeItem.item,
+        reset: resetItem,
+        watchingInfo: watchingInfoItem,
+    };
 }
