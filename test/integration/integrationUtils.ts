@@ -4,6 +4,7 @@ import * as path from "path";
 import * as vscode from "vscode";
 import type { ExtensionTestHandles } from "../../src/extension";
 import * as inspector from "inspector";
+import { fromLogUri } from "../../src/vscode/logUri";
 
 export async function setupLogsBaseDir(): Promise<string> {
     const workspaceRoot = vscode.workspace.workspaceFolders?.[0];
@@ -40,10 +41,7 @@ export function getWaitIntervalMsAndSetuptTimeout(mochaCtx: Mocha.Context | Moch
     return waitIntervalMs;
 }
 
-export async function findItemByTitle(
-    treeDataProvider: ExtensionTestHandles["treeDataProvider"],
-    title: string,
-) {
+export async function findItemByTitle({ treeDataProvider }: ExtensionTestHandles, title: string) {
     const item = (await treeDataProvider.getChildren())?.find(x => x.kind === "watch" && x.title === title);
     assert(item, `item not found for "${title}"`);
     return item;
@@ -59,4 +57,26 @@ export function executeCommand(cmd: vscode.Command | string) {
     } else {
         return vscode.commands.executeCommand(cmd.command);
     }
+}
+
+export async function startWatchByTitle(eths: ExtensionTestHandles, title: string): Promise<void> {
+    const item = await findItemByTitle(eths, title);
+
+    await eths.treeView.reveal(item);
+
+    const command = (await eths.treeDataProvider.getTreeItem(item)).command;
+    assert(command, `no command for "${title}"`);
+    assert(command.arguments, `no command arguments for "${title}"`);
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+    await vscode.commands.executeCommand(command.command, ...command.arguments);
+
+    const treeItem = await eths.treeDataProvider.getTreeItem(item);
+    assert(treeItem.contextValue == "watching", `treeItem.contextValue for "${title}" not "watching"`);
+}
+
+export function findDocumentByTitle(title: string): vscode.TextDocument {
+    const document = vscode.workspace.textDocuments.find(doc => fromLogUri(doc.uri).title === title);
+    assert(document, `no document with title "${title}"`);
+    return document;
 }

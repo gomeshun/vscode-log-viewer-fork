@@ -1,173 +1,48 @@
 import assert = require("assert");
-import * as fs from "fs/promises";
-import { encode } from "iconv-lite";
 import * as path from "path";
 import * as vscode from "vscode";
 import { delay } from "../../src/common/util";
 import type { ExtensionTestHandles } from "../../src/extension";
 import { unwatchCmd } from "../../src/vscode/logExplorer";
-import { fromLogUri } from "../../src/vscode/logUri";
 import {
+    findDocumentByTitle,
     findItemByTitle,
     getWaitIntervalMsAndSetuptTimeout,
     setupExtension,
     setupLogsBaseDir,
+    startWatchByTitle,
 } from "./integrationUtils";
-
-const characters =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \t" +
-    "~€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ";
-
-function randomString() {
-    const len = 20 + Math.round(Math.random() * 100);
-    const charCodes = new Array<number>(len);
-    for (let i = 0; i < charCodes.length; i++) {
-        charCodes[i] = characters.charCodeAt(Math.floor(Math.random() * characters.length));
-    }
-    return String.fromCharCode(...charCodes);
-}
-
-interface FilesAndDirectories {
-    files: string[];
-    directories: string[];
-}
-
-function randomFileName() {
-    const str = Math.random().toString(16);
-    if (str.length === 1) {
-        // in case of 0 or 1
-        return str;
-    }
-    return str.substring(2);
-}
-
-async function createSomeFilesAndDirectories(
-    rootDir: string,
-    filePrefix: string,
-): Promise<FilesAndDirectories> {
-    const step = async (dir: string, num: number, accDirs: string[], accFiles: string[]) => {
-        // folders
-        for (let i = 0; i < num; i++) {
-            const subDir = path.join(dir, randomFileName());
-            await fs.mkdir(subDir);
-            accDirs.push(subDir);
-            void step(subDir, num - 1, accDirs, accFiles);
-        }
-
-        // one file per level
-        const file = path.join(dir, `${filePrefix}-${randomFileName()}.log`);
-        accFiles.push(file);
-    };
-    const files: string[] = [];
-    const directories: string[] = [];
-    await step(rootDir, 3, directories, files);
-    return {
-        files,
-        directories,
-    };
-}
-
-interface TestCase {
-    name: string;
-    fsSetup: (baseDir: string) => Promise<FilesAndDirectories>;
-    logStep: (filesAndDirs: FilesAndDirectories) => Promise<string>;
-}
-
-function elementAtRandom<T>(xs: readonly T[]): T {
-    return xs[Math.floor(Math.random() * xs.length)];
-}
-
-const testCases: TestCase[] = [
-    {
-        name: "simple",
-        fsSetup: baseDir => createSomeFilesAndDirectories(baseDir, "simple"),
-        logStep: async filesAndDirs => {
-            const someFile = elementAtRandom(filesAndDirs.files);
-            const lastAppended = randomString() + "\n";
-            await fs.appendFile(someFile, lastAppended);
-            return lastAppended;
-        },
-    },
-    {
-        name: "encoding",
-        fsSetup: baseDir => createSomeFilesAndDirectories(baseDir, "encoding"),
-        logStep: async filesAndDirs => {
-            const someFile = elementAtRandom(filesAndDirs.files);
-            const lastAppended = randomString() + "\n";
-            const encoded = encode(lastAppended, "win1252");
-            await fs.appendFile(someFile, encoded);
-            return lastAppended;
-        },
-    },
-    {
-        name: "multipattern",
-        fsSetup: async baseDir => {
-            const aDir = path.join(baseDir, "a");
-            await fs.mkdir(aDir);
-            const bDir = path.join(baseDir, "b");
-            await fs.mkdir(bDir);
-            const aFilesAndDirs = await createSomeFilesAndDirectories(aDir, "multipattern");
-            const bFilesAndDirs = await createSomeFilesAndDirectories(bDir, "multipattern");
-            return {
-                files: aFilesAndDirs.files.concat(bFilesAndDirs.files),
-                directories: aFilesAndDirs.directories.concat(bFilesAndDirs.directories),
-            };
-        },
-        logStep: async filesAndDirs => {
-            const someFile = elementAtRandom(filesAndDirs.files);
-            const lastAppended = randomString() + "\n";
-            await fs.appendFile(someFile, lastAppended);
-            return lastAppended;
-        },
-    },
-];
-
-async function startTestCase(testCase: TestCase, { treeView, treeDataProvider }: ExtensionTestHandles) {
-    const item = await findItemByTitle(treeDataProvider, testCase.name);
-
-    await treeView.reveal(item);
-
-    const command = (await treeDataProvider.getTreeItem(item)).command;
-    assert(command, `no command for "${testCase.name}"`);
-    assert(command.arguments, `no command arguments for "${testCase.name}"`);
-
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    await vscode.commands.executeCommand(command.command, ...command.arguments);
-
-    const treeItem = await treeDataProvider.getTreeItem(item);
-    assert(
-        treeItem.contextValue == "watching",
-        `treeItem.contextValue for "${testCase.name}" not "watching"`,
-    );
-}
+import { createTestLogger, elementAtRandom, TestCase, testCases } from "./testCases";
 
 async function runTestCase(
+    eths: ExtensionTestHandles,
     testCase: TestCase,
-    { treeDataProvider }: ExtensionTestHandles,
     logsBaseDir: string,
     waitIntervalMs: number,
 ) {
-    const document = vscode.workspace.textDocuments.find(doc => fromLogUri(doc.uri).title === testCase.name);
-    assert(document, `no document for "${testCase.name}"`);
+    const document = findDocumentByTitle(testCase.title);
     assert.strictEqual(document.getText(), "no matching file found");
 
-    const filesAndDirs = await testCase.fsSetup(logsBaseDir);
-
-    for (let i = 0; i < 10; i++) {
-        const expectedText = await testCase.logStep(filesAndDirs);
-        await delay(waitIntervalMs);
-        const documentText = document.getText();
-        assert(
-            documentText.endsWith(expectedText),
-            `"${documentText}" didn't end with "${expectedText}" for "${testCase.name}"`,
-        );
-    }
-
-    for (const f of filesAndDirs.files) {
-        await fs.rm(f, { force: true });
-    }
-    for (const d of filesAndDirs.directories) {
-        await fs.rm(d, { recursive: true, force: true });
+    const logger = await createTestLogger(logsBaseDir, testCase);
+    try {
+        for (let i = 0; i < 10; i++) {
+            const { chunk: expectedText, file: expectedFile } = await logger.logStep();
+            await delay(waitIntervalMs);
+            const documentText = document.getText();
+            assert(
+                documentText.endsWith(expectedText),
+                `"${documentText}" didn't end with "${expectedText}" for "${testCase.title}"`,
+            );
+            const expectedFileName = path.basename(expectedFile);
+            if (document === vscode.window.activeTextEditor?.document) {
+                assert(
+                    eths.watchingInfo.text.includes(expectedFileName),
+                    `expected "${eths.watchingInfo.text}" to include "${expectedFileName}"`,
+                );
+            }
+        }
+    } finally {
+        await logger.removeFilesAndDirs();
     }
 
     await delay(waitIntervalMs);
@@ -177,8 +52,8 @@ async function runTestCase(
     // FIXME: is there any way to invoke context menu actions from here?
     await vscode.commands.executeCommand(unwatchCmd, document);
 
-    const item = await findItemByTitle(treeDataProvider, testCase.name);
-    const treeItem = await treeDataProvider.getTreeItem(item);
+    const item = await findItemByTitle(eths, testCase.title);
+    const treeItem = await eths.treeDataProvider.getTreeItem(item);
     assert.strictEqual(treeItem.contextValue, undefined);
 }
 
@@ -189,7 +64,7 @@ test("Smoke test", async function () {
     const extensionTestHandles = await setupExtension();
 
     for (const testCase of testCases) {
-        await startTestCase(testCase, extensionTestHandles);
+        await startWatchByTitle(extensionTestHandles, testCase.title);
     }
 
     let testCasesDone = false;
@@ -205,7 +80,7 @@ test("Smoke test", async function () {
     })();
 
     await Promise.all(
-        testCases.map(testCase => runTestCase(testCase, extensionTestHandles, logsBaseDir, waitIntervalMs)),
+        testCases.map(testCase => runTestCase(extensionTestHandles, testCase, logsBaseDir, waitIntervalMs)),
     );
 
     testCasesDone = true;

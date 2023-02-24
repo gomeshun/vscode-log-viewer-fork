@@ -1,63 +1,72 @@
-import * as path from "path";
 import assert = require("assert");
 import * as vscode from "vscode";
-import * as fs from "fs/promises";
-import { ExtensionTestHandles } from "../../src/extension";
+import { delay } from "../../src/common/util";
+import { unwatchCmd } from "../../src/vscode/logExplorer";
 import {
     executeCommand,
-    findItemByTitle,
+    findDocumentByTitle,
     getWaitIntervalMsAndSetuptTimeout,
     setupExtension,
     setupLogsBaseDir,
+    startWatchByTitle,
 } from "./integrationUtils";
-import { delay } from "../../src/common/util";
-import { fromLogUri } from "../../src/vscode/logUri";
-import { unwatchCmd } from "../../src/vscode/logExplorer";
+import { createTestLogger, singleFileTestCase, TestLogger } from "./testCases";
 
 suite("StatusBarItems", function () {
-    let logFilePath: string;
-    let extensionTestHandles: ExtensionTestHandles;
     const waitIntervalMs = getWaitIntervalMsAndSetuptTimeout(this);
 
-    suiteSetup(async () => {
-        const logsBaseDir = await setupLogsBaseDir();
-        logFilePath = path.join(logsBaseDir, "simple-0.log");
-        await fs.writeFile(logFilePath, "", { encoding: "utf8" });
+    let document: vscode.TextDocument | undefined;
+    let logger: TestLogger | undefined;
 
-        extensionTestHandles = await setupExtension();
-
-        const item = await findItemByTitle(extensionTestHandles.treeDataProvider, "simple");
-        const treeItem = await extensionTestHandles.treeDataProvider.getTreeItem(item);
-        assert(treeItem.command);
-        await executeCommand(treeItem.command);
+    suiteTeardown(async () => {
+        if (logger) {
+            await logger.removeFilesAndDirs();
+        }
+        if (document) {
+            await vscode.commands.executeCommand(unwatchCmd, document);
+        }
     });
 
-    suiteTeardown(() => {});
-
     test("Clear and Reset", async () => {
-        const document = vscode.workspace.textDocuments.find(doc => fromLogUri(doc.uri).title === "simple");
-        assert(document);
+        const logsBaseDir = await setupLogsBaseDir();
 
-        const someText = Array.from({ length: 10 })
-            .map((_, i) => `Line ${i}`)
-            .join("\n");
-        await fs.writeFile(logFilePath, someText);
+        const extensionTestHandles = await setupExtension();
+        assert(extensionTestHandles.clear.command);
+        assert(extensionTestHandles.reset.command);
+
+        await startWatchByTitle(extensionTestHandles, singleFileTestCase.title);
+
+        document = findDocumentByTitle(singleFileTestCase.title);
+        await vscode.window.showTextDocument(document, { preview: false });
+
+        logger = await createTestLogger(logsBaseDir, singleFileTestCase);
+
+        let initialText = "";
+        for (let i = 0; i < 10; i++) {
+            const { chunk } = await logger.logStep();
+            initialText += chunk;
+        }
         await delay(waitIntervalMs);
 
-        assert.strictEqual(document.getText(), someText);
+        assert.strictEqual(document.getText(), initialText, "initial text");
 
-        assert(extensionTestHandles.clear.command);
+        // clear
         await executeCommand(extensionTestHandles.clear.command);
         await delay(waitIntervalMs);
+        assert.strictEqual(document.getText(), "", "after clear");
 
-        assert.strictEqual(document.getText(), "");
+        // new text is loaded
+        let newText = "";
+        for (let i = 0; i < 3; i++) {
+            const { chunk } = await logger.logStep();
+            newText += chunk;
+        }
+        await delay(waitIntervalMs);
+        assert.strictEqual(document.getText(), newText, "new text");
 
-        assert(extensionTestHandles.reset.command);
+        // restore
         await executeCommand(extensionTestHandles.reset.command);
         await delay(waitIntervalMs);
-
-        assert.strictEqual(document.getText(), someText);
-
-        await vscode.commands.executeCommand(unwatchCmd, document);
+        assert.strictEqual(document.getText(), initialText + newText, "restore");
     });
 });
