@@ -15,8 +15,6 @@ stages:
 build:
     stage: build
     script:
-        # running this inside Dockerfile doesn't seem to work
-        - corepack prepare pnpm@latest --activate
         - pnpm run clean
         - pnpm install --frozen-lockfile
         - pnpm add --global @vscode/vsce

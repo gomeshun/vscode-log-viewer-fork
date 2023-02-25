@@ -40,10 +40,10 @@ if ($push) {
 }
 
 if ($run) {
-    
+
     $worspace_repo_dir = [Path]::Join($PSScriptRoot, "workspace")
     if ($clean) {
-        Remove-Item -Recurse -Force -Confirm $worspace_repo_dir        
+        Remove-Item -Recurse -Force -Confirm $worspace_repo_dir
     }
 
     $repo_dir = Join-Path $PSScriptRoot ".." -Resolve

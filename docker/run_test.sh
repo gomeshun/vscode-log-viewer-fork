@@ -9,13 +9,10 @@ then
     Xvfb -ac $DISPLAY &
 fi
 
-# running this inside Dockerfile doesn't seem to work
-corepack prepare pnpm@latest --activate
-
 cd /mnt/src/
 
 pnpm run clean
-pnpm install
+pnpm install --frozen-lockfile
 pnpm add --global @vscode/vsce
 pnpm run package
 pnpm run build
