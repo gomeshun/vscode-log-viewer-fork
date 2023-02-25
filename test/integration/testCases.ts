@@ -6,7 +6,7 @@ const characters =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \t" +
     "~€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ";
 
-function randomString() {
+export function randomString() {
     const len = 20 + Math.round(Math.random() * 100);
     const charCodes = new Array<number>(len);
     for (let i = 0; i < charCodes.length; i++) {
@@ -67,20 +67,6 @@ export interface TestCase {
         file: string;
     }>;
 }
-
-export const singleFileTestCase: TestCase = {
-    title: "simple",
-    fsSetup: baseDir => Promise.resolve({ directories: [], files: [path.join(baseDir, "simple-0.log")] }),
-    logStep: async filesAndDirs => {
-        const someFile = filesAndDirs.files[0];
-        const lastAppended = randomString() + "\n";
-        await fs.appendFile(someFile, lastAppended);
-        return {
-            chunk: lastAppended,
-            file: someFile,
-        };
-    },
-};
 
 export const simpleTestCase: TestCase = {
     title: "simple",

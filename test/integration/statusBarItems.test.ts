@@ -1,5 +1,7 @@
 import assert = require("assert");
 import * as vscode from "vscode";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import { delay } from "../../src/common/util";
 import { unwatchCmd } from "../../src/vscode/logExplorer";
 import {
@@ -10,7 +12,21 @@ import {
     setupLogsBaseDir,
     startWatchByTitle,
 } from "./integrationUtils";
-import { createTestLogger, singleFileTestCase, TestLogger } from "./testCases";
+import { createTestLogger, randomString, type TestCase, type TestLogger } from "./testCases";
+
+const singleFileTestCase: TestCase = {
+    title: "simple",
+    fsSetup: baseDir => Promise.resolve({ directories: [], files: [path.join(baseDir, "simple-0.log")] }),
+    logStep: async filesAndDirs => {
+        const someFile = filesAndDirs.files[0];
+        const lastAppended = randomString() + "\n";
+        await fs.appendFile(someFile, lastAppended);
+        return {
+            chunk: lastAppended,
+            file: someFile,
+        };
+    },
+};
 
 suite("StatusBarItems", function () {
     const waitIntervalMs = getWaitIntervalMsAndSetuptTimeout(this);

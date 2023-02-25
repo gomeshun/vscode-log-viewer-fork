@@ -21,35 +21,34 @@ async function runTestCase(
     waitIntervalMs: number,
 ) {
     const document = findDocumentByTitle(testCase.title);
+    teardown(`${testCase.title}: unwatch`, () => vscode.commands.executeCommand(unwatchCmd, document));
     assert.strictEqual(document.getText(), "no matching file found");
 
     const logger = await createTestLogger(logsBaseDir, testCase);
-    try {
-        for (let i = 0; i < 10; i++) {
-            const { chunk: expectedText, file: expectedFile } = await logger.logStep();
-            await delay(waitIntervalMs);
-            const documentText = document.getText();
-            assert(
-                documentText.endsWith(expectedText),
-                `"${documentText}" didn't end with "${expectedText}" for "${testCase.title}"`,
-            );
+    teardown(`${testCase.title}: remove logger files`, () => logger.removeFilesAndDirs());
+
+    for (let i = 0; i < 10; i++) {
+        const { chunk: expectedText, file: expectedFile } = await logger.logStep();
+        await delay(waitIntervalMs);
+        const documentText = document.getText();
+        assert(
+            documentText.endsWith(expectedText),
+            `"${documentText}" didn't end with "${expectedText}" for "${testCase.title}"`,
+        );
+        if (document === vscode.window.activeTextEditor?.document) {
             const expectedFileName = path.basename(expectedFile);
-            if (document === vscode.window.activeTextEditor?.document) {
-                assert(
-                    eths.watchingInfo.text.includes(expectedFileName),
-                    `expected "${eths.watchingInfo.text}" to include "${expectedFileName}"`,
-                );
-            }
+            assert(
+                eths.watchingInfo.text.includes(expectedFileName),
+                `expected "${eths.watchingInfo.text}" to include "${expectedFileName}"`,
+            );
         }
-    } finally {
-        await logger.removeFilesAndDirs();
     }
+    await logger.removeFilesAndDirs();
 
     await delay(waitIntervalMs);
 
     assert.strictEqual(document.getText(), "no matching file found");
 
-    // FIXME: is there any way to invoke context menu actions from here?
     await vscode.commands.executeCommand(unwatchCmd, document);
 
     const item = await findItemByTitle(eths, testCase.title);
