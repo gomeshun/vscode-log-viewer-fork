@@ -12,7 +12,14 @@ import {
     setupLogsBaseDir,
     startWatchByTitle,
 } from "./integrationUtils";
-import { createTestLogger, randomString, type TestCase, type TestLogger } from "./testCases";
+import {
+    createTestLogger,
+    multipatternTestCase,
+    randomString,
+    simpleTestCase,
+    type TestCase,
+    type TestLogger,
+} from "./testCases";
 
 const singleFileTestCase: TestCase = {
     title: "simple",
@@ -53,6 +60,9 @@ suite("StatusBarItems", function () {
         await startWatchByTitle(extensionTestHandles, singleFileTestCase.title);
 
         document = findDocumentByTitle(singleFileTestCase.title);
+        teardown(`${singleFileTestCase.title}: unwatch`, () =>
+            vscode.commands.executeCommand(unwatchCmd, document),
+        );
         await vscode.window.showTextDocument(document, { preview: false });
 
         logger = await createTestLogger(logsBaseDir, singleFileTestCase);
@@ -84,5 +94,50 @@ suite("StatusBarItems", function () {
         await executeCommand(extensionTestHandles.reset.command);
         await delay(waitIntervalMs);
         assert.strictEqual(document.getText(), initialText + newText, "restore");
+    });
+
+    test("Last Changes", async () => {
+        const logsBaseDir = await setupLogsBaseDir();
+
+        const extensionTestHandles = await setupExtension();
+
+        const testCase1 = simpleTestCase;
+        const testCase2 = multipatternTestCase;
+
+        // loggers
+        const logger1 = await createTestLogger(logsBaseDir, testCase1);
+        teardown(`${logger1.title}: remove logger files`, () => logger1.removeFilesAndDirs());
+
+        const logger2 = await createTestLogger(logsBaseDir, testCase2);
+        teardown(`${logger2.title}: remove logger files`, () => logger2.removeFilesAndDirs());
+
+        // start watches
+        await startWatchByTitle(extensionTestHandles, testCase1.title);
+        const document1 = findDocumentByTitle(testCase1.title);
+        teardown(`${testCase1.title}: unwatch`, () => vscode.commands.executeCommand(unwatchCmd, document1));
+
+        await startWatchByTitle(extensionTestHandles, testCase2.title);
+        const document2 = findDocumentByTitle(testCase2.title);
+        teardown(`${testCase2.title}: unwatch`, () => vscode.commands.executeCommand(unwatchCmd, document2));
+
+        // show 1 with changes in both, lastChange should be for 2
+        await vscode.window.showTextDocument(document1, { preview: false });
+        await logger2.logStep();
+        await logger1.logStep();
+        await delay(waitIntervalMs);
+        assert(
+            extensionTestHandles.lastChange.text.includes(testCase2.title),
+            `expected lastChange.text to include "${testCase2.title}" but it's "${extensionTestHandles.lastChange.text}"`,
+        );
+
+        // show 2 with changes in both, lastChange should be for 1
+        await vscode.window.showTextDocument(document2, { preview: false });
+        await logger1.logStep();
+        await logger2.logStep();
+        await delay(waitIntervalMs);
+        assert(
+            extensionTestHandles.lastChange.text.includes(testCase1.title),
+            `expected lastChange.text to include "${testCase1.title}" but it's "${extensionTestHandles.lastChange.text}"`,
+        );
     });
 });

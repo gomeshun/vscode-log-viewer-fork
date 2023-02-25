@@ -25,7 +25,7 @@ async function runTestCase(
     assert.strictEqual(document.getText(), "no matching file found");
 
     const logger = await createTestLogger(logsBaseDir, testCase);
-    teardown(`${testCase.title}: remove logger files`, () => logger.removeFilesAndDirs());
+    teardown(`${logger.title}: remove logger files`, () => logger.removeFilesAndDirs());
 
     for (let i = 0; i < 10; i++) {
         const { chunk: expectedText, file: expectedFile } = await logger.logStep();
