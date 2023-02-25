@@ -56,7 +56,7 @@ const buildOptions = {
         DEVELOPMENT: JSON.stringify(mode === "development"),
     },
     plugins,
-    sourcemap: mode === "development" ? "inline" : undefined,
+    sourcemap: mode === "development" ? "linked" : false,
     metafile: true,
     minify: mode === "production",
     logLevel: "info",
