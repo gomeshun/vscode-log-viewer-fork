@@ -1,3 +1,4 @@
+import { basename } from "path";
 import type { Event } from "./vscodeTypes";
 
 export enum LogLevel {
@@ -59,3 +60,42 @@ export const DefaulOptions: Readonly<WatchOptions> = Object.freeze({
     ignorePattern: "(node_modules|.git)",
     encoding: undefined,
 });
+
+export interface VariableResolveContext {
+    home: string;
+    env: { [key: string]: string | undefined };
+    workspaceFolder: string | undefined;
+}
+
+export function resolveVariables(
+    pattern: string,
+    { env, home, workspaceFolder }: VariableResolveContext,
+): string {
+    pattern = pattern.replace(/^(~|\$HOME)(?=\W|$)/, home);
+    return pattern.replace(/\$\{([^}]+)\}/g, (m, g1: string) => {
+        switch (g1) {
+            case "userHome":
+                return home;
+            case "workspaceFolder":
+                if (workspaceFolder) {
+                    return workspaceFolder;
+                } else {
+                    return m;
+                }
+            case "workspaceFolderBasename":
+                if (workspaceFolder) {
+                    return basename(workspaceFolder);
+                } else {
+                    return m;
+                }
+        }
+        if (g1.startsWith("env:")) {
+            const name = g1.slice("env:".length);
+            const value = env[name];
+            if (value) {
+                return value;
+            }
+        }
+        return m;
+    });
+}

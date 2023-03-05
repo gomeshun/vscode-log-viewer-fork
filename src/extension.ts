@@ -13,7 +13,6 @@ export function activate(context: vscode.ExtensionContext): ExtensionTestHandles
     setDevEnv(context.extensionMode === vscode.ExtensionMode.Development);
 
     const subs = context.subscriptions;
-
     const configSvc = new ConfigService();
     subs.push(configSvc);
     registerInstance("config", configSvc);

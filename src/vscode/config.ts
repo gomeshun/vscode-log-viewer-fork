@@ -1,6 +1,10 @@
+import * as os from "os";
+import * as process from "process";
 import * as vscode from "vscode";
 import {
     DefaulOptions,
+    resolveVariables,
+    VariableResolveContext,
     type ConfigTypeMap,
     type IConfigService,
     type Watch,
@@ -21,21 +25,6 @@ interface ConfigWatch {
 }
 
 type ConfigEntry = string | ConfigWatch | ConfigGroup;
-
-/*
-to add to package.json when ready
-
-"logViewer.useRipgrep": {
-    "type": "boolean",
-    "default": false,
-    "description": "Use ripgrep if available"
-},
-"logViewer.ripgrepPath": {
-    "type": "string",
-    "default": null,
-    "description": "Path to ripgrep binary (if null the one bundled with vscode will be used)"
-}
-*/
 
 interface InternalConfigTypeMap extends ConfigTypeMap {
     watch: ConfigEntry[] | undefined;
@@ -64,13 +53,13 @@ export class ConfigService implements vscode.Disposable, IConfigService {
         return this.seqId++;
     }
 
-    private readonly toWatchEntry = (configEntry: ConfigEntry): WatchEntry => {
+    private readonly toWatchEntry = (configEntry: ConfigEntry, ctx: VariableResolveContext): WatchEntry => {
         if (typeof configEntry === "string") {
             const watch: Watch = {
                 kind: "watch",
                 id: this.nextId(),
                 options: undefined,
-                pattern: configEntry,
+                pattern: resolveVariables(configEntry, ctx),
                 title: configEntry,
                 workspaceName: undefined,
             };
@@ -80,13 +69,16 @@ export class ConfigService implements vscode.Disposable, IConfigService {
             return {
                 kind: "group",
                 groupName: configEntry.groupName,
-                watches: configEntry.watches.map(this.toWatchEntry),
+                watches: configEntry.watches.map(x => this.toWatchEntry(x, ctx)),
             };
         } else {
             const watch: Watch = {
                 kind: "watch",
                 id: this.nextId(),
                 ...configEntry,
+                pattern: Array.isArray(configEntry.pattern)
+                    ? configEntry.pattern.map(x => resolveVariables(x, ctx))
+                    : resolveVariables(configEntry.pattern, ctx),
             };
             this.watchesById.set(watch.id, watch);
             return watch;
@@ -104,8 +96,13 @@ export class ConfigService implements vscode.Disposable, IConfigService {
         this.config = vscode.workspace.getConfiguration(configurationSection) as ConfigService["config"];
         const configWatches = this.config.watch;
         if (configWatches) {
+            const ctx: VariableResolveContext = {
+                env: process.env,
+                home: os.homedir(),
+                workspaceFolder: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath,
+            };
             for (const w of configWatches) {
-                this.watches.push(this.toWatchEntry(w));
+                this.watches.push(this.toWatchEntry(w, ctx));
             }
         }
     }

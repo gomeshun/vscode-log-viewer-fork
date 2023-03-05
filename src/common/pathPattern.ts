@@ -1,4 +1,3 @@
-import { homedir } from "os";
 import * as path from "path";
 import * as picomatch from "picomatch";
 import type * as picomatchTypes from "picomatch_types";
@@ -180,10 +179,6 @@ export function fixPathSeparators(somePath: string): string {
 }
 
 export function toFullPathPattern(pattern: string, cwd: string | undefined): FullPathPattern {
-    const home = homedir();
-    if (home) {
-        pattern = pattern.replace(/^(~|\$HOME)(?=\W|$)/, home);
-    }
     const parsed = parsePattern(pattern);
 
     let basePath = parsed.basePath;

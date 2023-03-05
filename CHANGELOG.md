@@ -8,6 +8,11 @@
 -   Improve file search performance by using `readdir` overload that returns file type, thus avoiding a lot of `stat` calls
 -   Allow multiple patterns watch entry
 -   Save and restore groups expansion state
+-   Resolve some vscode variables that make sense in patterns:
+    -   `${userHome}` - the path of the user's home folder
+    -   `${workspaceFolder}` - the path of the folder opened in VS Code
+    -   `${workspaceFolderBasename}` - the name of the folder opened in VS Code without any slashes (/)
+    -   `${env:*}` - environment variables
 
 ## [0.12.2]
 

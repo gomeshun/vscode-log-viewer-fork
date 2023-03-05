@@ -26,6 +26,11 @@ Log file viewer.
     -   An object defining a group:
         -   `groupName`: Name of the group.
         -   `watches`: Watches in this group.
+    -   Patterns support some vscode variables:
+        -   `${userHome}` - the path of the user's home folder
+        -   `${workspaceFolder}` - the path of the folder opened in VS Code
+        -   `${workspaceFolderBasename}` - the name of the folder opened in VS Code without any slashes (/)
+        -   `${env:*}` - environment variables
 
 -   `logViewer.options`
 
