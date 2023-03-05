@@ -34,8 +34,6 @@ export interface WatchOptions {
 
 export interface ConfigTypeMap {
     options: Partial<WatchOptions>;
-    useRipgrep: boolean;
-    ripgrepPath: string;
     windows: WindowsConfig;
     showStatusBarItemOnChange: boolean;
     chunkSizeKb: number;

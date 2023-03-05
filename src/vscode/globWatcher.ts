@@ -1,5 +1,4 @@
 import * as fs from "fs";
-import * as path from "path";
 import * as vscode from "vscode";
 import type { WatchOptions } from "../common/config";
 import { getInstace } from "../common/container";
@@ -7,10 +6,8 @@ import { MultiPathMatcherWalker, SinglePathMatcherWalker, type FileInfo } from "
 import type { FsWalker } from "../common/fsWalker";
 import type { Logger } from "../common/logger";
 import { toPathMatcher } from "../common/mmUtil";
-import { parsePattern } from "../common/pathPattern";
 import { getWorkspaceDir, patternDescription } from "../common/util";
 import type { WatchForUri } from "./logUri";
-import { rgPathFound, RgWalker } from "./rgUtil";
 
 export interface GlobChange {
     readonly filename: string | undefined;
@@ -26,37 +23,21 @@ export interface IGlobWatcher extends vscode.Disposable {
 
 function getWalker(watch: WatchForUri, ignorePattern: string | undefined): FsWalker {
     const cwd = getWorkspaceDir(vscode.workspace.workspaceFolders, watch.workspaceName);
-    const useRg = getInstace("config").get("useRipgrep");
-    if (useRg && rgPathFound()) {
-        if (Array.isArray(watch.pattern)) {
-            throw new Error("not implemented");
-        }
-        const pat = parsePattern(watch.pattern);
-        let basePath = pat.basePath;
-        if (cwd && !path.isAbsolute(basePath)) {
-            basePath = path.join(cwd, basePath);
-        }
-        return new RgWalker({
-            basePath: basePath,
-            pattern: pat.pattern,
-            ignorePattern: ignorePattern,
-        });
-    } else {
-        if (Array.isArray(watch.pattern)) {
-            const pathMatchers = watch.pattern.map(pattern =>
-                toPathMatcher(pattern, {
-                    cwd: cwd,
-                    nameIgnorePattern: ignorePattern,
-                }),
-            );
-            return new MultiPathMatcherWalker(pathMatchers);
-        } else {
-            const pathMatcher = toPathMatcher(watch.pattern, {
+
+    if (Array.isArray(watch.pattern)) {
+        const pathMatchers = watch.pattern.map(pattern =>
+            toPathMatcher(pattern, {
                 cwd: cwd,
                 nameIgnorePattern: ignorePattern,
-            });
-            return new SinglePathMatcherWalker(pathMatcher);
-        }
+            }),
+        );
+        return new MultiPathMatcherWalker(pathMatchers);
+    } else {
+        const pathMatcher = toPathMatcher(watch.pattern, {
+            cwd: cwd,
+            nameIgnorePattern: ignorePattern,
+        });
+        return new SinglePathMatcherWalker(pathMatcher);
     }
 }
 

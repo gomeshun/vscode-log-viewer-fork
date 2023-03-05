@@ -1,10 +1,6 @@
 import assert = require("assert");
-import * as path from "path";
 import { patternDescription } from "../src/common/util";
 import * as logUri from "../src/vscode/logUri";
-import { checkRgPath } from "../src/vscode/rgUtil";
-import { rgWalkerFun } from "./testUtil";
-import { getNodeModulesDir, myWalkerFun, type FsWalkerFun } from "./vscodefree/testUtil";
 
 suite("logUri", () => {
     test(`should not fail`, () => {
@@ -66,36 +62,5 @@ suite("logUri", () => {
                 tc.expected,
             );
         }
-    });
-});
-
-suite("FsWalker", () => {
-    async function compareWalkers(actualFun: FsWalkerFun, expectedFun: FsWalkerFun) {
-        const patterns = ["**/*.d.ts", "**/*.json", "**/*.xlsx"];
-
-        async function collect(pattern: string, f: FsWalkerFun): Promise<string[]> {
-            const walker = f(pattern);
-            const acc: string[] = [];
-            await walker.walk({
-                onError: err => assert.fail(err.toString()),
-                onFile: fi => acc.push(fi.fullPath),
-            });
-            return acc.sort();
-        }
-
-        const nodeModulesDir = getNodeModulesDir();
-
-        for (const relPattern of patterns) {
-            const fullPattern = path.join(nodeModulesDir, relPattern);
-            const actual = await collect(fullPattern, actualFun);
-            const expected = await collect(fullPattern, expectedFun);
-            assert.deepStrictEqual(expected, actual);
-        }
-    }
-
-    test("compare MyWalter and RgWalker", async function () {
-        this.timeout(5000);
-        await checkRgPath();
-        await compareWalkers(myWalkerFun, rgWalkerFun);
     });
 });

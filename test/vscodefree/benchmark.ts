@@ -5,7 +5,6 @@ import * as os from "os";
 import { performance } from "perf_hooks";
 import { lsPattern } from "../../src/common/fsUtil";
 import { toPathMatcher } from "../../src/common/mmUtil";
-import { rgInfos } from "../../src/common/rgUtil";
 
 async function bench(fn: () => Promise<void>) {
     const nWarm = 3;
@@ -50,25 +49,6 @@ async function main() {
     const pattern = args.pattern ?? "**/*.css";
 
     const res: string[] = [];
-
-    if (!args.impl || "rg".includes(args.impl)) {
-        console.log("rg");
-        await bench(async () => {
-            res.splice(0);
-            await rgInfos(
-                "rg",
-                {
-                    basePath: baseFolder,
-                    pattern: pattern,
-                },
-                {
-                    onFile: f => res.push(f.fullPath),
-                    onError: e => console.error(e),
-                },
-            );
-        });
-        console.log(res.length);
-    }
 
     if (!args.impl || "fs-glob".includes(args.impl)) {
         console.log("fs-glob");
