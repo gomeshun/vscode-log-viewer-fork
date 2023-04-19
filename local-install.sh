@@ -3,7 +3,7 @@
 set -euxo pipefail
 
 rm -f ./*.vsix
-yarn
-vsce package
+pnpm install --frozen-lockfile
+pnpm run package
 
 code --install-extension vscode-log-viewer-*.vsix --force
