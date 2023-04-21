@@ -19,5 +19,6 @@
         "fileCheckInterval": 50
     },
     "logViewer.logLevel": "debug",
-    "logViewer.showStatusBarItemOnChange": true
+    "logViewer.showStatusBarItemOnChange": true,
+    "git.openRepositoryInParentFolders": "never"
 }
