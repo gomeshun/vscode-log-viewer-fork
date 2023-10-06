@@ -5,7 +5,7 @@ import type { ConfigService } from "./config";
 
 const showExtensionLogsCmd = "logviewer.showExtensionLogs";
 
-function toStr(x: unknown | (() => unknown)): string {
+function toStr(x: unknown): string {
     function inner(x: unknown): string {
         if (typeof x === "string") {
             return x;

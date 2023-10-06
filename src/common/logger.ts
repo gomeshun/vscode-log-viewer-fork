@@ -18,7 +18,7 @@ function getLogLevel(config: IConfigService): LogLevel {
     }
 }
 
-type LogParam = unknown | (() => unknown);
+type LogParam = unknown;
 
 export abstract class Logger implements Disposable {
     private readonly disposable: Disposable;
