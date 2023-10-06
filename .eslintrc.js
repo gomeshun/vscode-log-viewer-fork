@@ -39,6 +39,17 @@ module.exports = {
         "@typescript-eslint/no-unsafe-assignment": "warn",
         "@typescript-eslint/no-unsafe-call": "warn",
         "@typescript-eslint/no-unsafe-argument": "warn",
+        "no-restricted-imports": [
+            "error",
+            {
+                patterns: [
+                    {
+                        group: ["node:*"],
+                        message: "not supported on node 14",
+                    },
+                ],
+            },
+        ],
     },
     overrides: [
         {
@@ -55,6 +66,12 @@ module.exports = {
                             {
                                 name: "node:path",
                                 message: "Use getPathImpl",
+                            },
+                        ],
+                        patterns: [
+                            {
+                                group: ["node:*"],
+                                message: "not supported on node 14",
                             },
                         ],
                     },
