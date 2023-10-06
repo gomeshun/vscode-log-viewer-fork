@@ -1,8 +1,8 @@
 import * as fs from "fs";
-import { join } from "path";
 import type { FsWalker, FsWalkerSubscription } from "./fsWalker";
 import { myIsMatch, type PathMatcher } from "./mmUtil";
 import type { BeforeGlobstarParts } from "./pathPattern";
+import { getPathImpl } from "./util";
 
 export interface FileInfo {
     readonly fullPath: string;
@@ -15,6 +15,7 @@ export function lsPattern(
     onError?: (err: NodeJS.ErrnoException) => void,
 ): Promise<void> {
     const onErr = onError ?? (() => {});
+    const path = getPathImpl();
 
     return new Promise<void>(resolve => {
         let pending = 0;
@@ -67,7 +68,7 @@ export function lsPattern(
                 return;
             }
             const remainingPatternParts = patternParts?.tail;
-            const fullPath = join(dirPath, entry.name);
+            const fullPath = path.join(dirPath, entry.name);
             if (entry.isDirectory()) {
                 handleDir(fullPath, remainingPatternParts);
             } else if (entry.isSymbolicLink()) {

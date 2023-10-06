@@ -1,19 +1,21 @@
-import { clearMocks } from "../requireMock";
-
 import { parsePattern, toFullPathPattern } from "../../src/common/pathPattern";
-import { testSetConfiguration, testSetPathSep, testsInit } from "./testUtil";
+import { setPathImpl } from "../../src/common/util";
+import { testSetConfiguration, testsInit } from "./testUtil";
 import assert = require("assert");
+import * as path from "node:path";
 
 testsInit();
 
 suite("parsePattern windows", () => {
-    suiteSetup(() => {
+    setup(() => {
         testSetConfiguration({ windows: { allowBackslashAsPathSeparator: false } });
-        testSetPathSep("\\");
+    });
+    suiteSetup(() => {
+        setPathImpl(path.win32);
     });
 
     suiteTeardown(() => {
-        clearMocks();
+        setPathImpl(undefined);
     });
 
     test("escape characters", () => {
@@ -35,7 +37,6 @@ suite("parsePattern windows", () => {
 
     test("backslash path sep", () => {
         testSetConfiguration({ windows: { allowBackslashAsPathSeparator: true } });
-        testSetPathSep("\\");
 
         const parsed = parsePattern("\\\\server\\logs\\**\\*.log");
         const expected = {
@@ -48,12 +49,9 @@ suite("parsePattern windows", () => {
     });
 
     test("relative path forward slash", () => {
-        testSetPathSep("\\");
-
         const parsed = toFullPathPattern("application/logs/**/.log", "E:\\repro");
         const expected = {
-            // HACK because of incomplete windows mock
-            basePath: "E:\\repro/application\\logs\\",
+            basePath: "E:\\repro\\application\\logs\\",
             beforGlobstarParts: undefined,
             fullPattern: "E:/repro/application/logs/**/.log",
             hasGlobstar: true,

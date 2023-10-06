@@ -1,4 +1,4 @@
-import { basename } from "path";
+import { getPathImpl } from "./util";
 import type { Event } from "./vscodeTypes";
 
 export enum LogLevel {
@@ -72,6 +72,7 @@ export function resolveVariables(
     { env, home, workspaceFolder }: VariableResolveContext,
 ): string {
     pattern = pattern.replace(/^(~|\$HOME)(?=\W|$)/, home);
+    const path = getPathImpl();
     return pattern.replace(/\$\{([^}]+)\}/g, (m, g1: string) => {
         switch (g1) {
             case "userHome":
@@ -84,7 +85,7 @@ export function resolveVariables(
                 }
             case "workspaceFolderBasename":
                 if (workspaceFolder) {
-                    return basename(workspaceFolder);
+                    return path.basename(workspaceFolder);
                 } else {
                     return m;
                 }

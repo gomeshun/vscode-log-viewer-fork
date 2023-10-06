@@ -1,5 +1,3 @@
-import { setMock } from "../requireMock";
-
 import * as path from "path";
 import type { ConfigTypeMap } from "../../src/common/config";
 import { registerInstance } from "../../src/common/container";
@@ -42,12 +40,4 @@ export function testsInit(): void {
 
 export function testSetConfiguration(config: Partial<ConfigTypeMap>): void {
     _config = config;
-}
-
-export function testSetPathSep(sep: typeof path.sep): void {
-    setMock("path", {
-        get sep() {
-            return sep;
-        },
-    });
 }

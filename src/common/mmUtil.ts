@@ -1,4 +1,3 @@
-import * as path from "path";
 import type * as picomatchTypes from "picomatch_types";
 import {
     fixPathSeparators,
@@ -8,6 +7,7 @@ import {
     type FixedPattern,
 } from "./pathPattern";
 import picomatch = require("picomatch");
+import { getPathImpl } from "./util";
 
 export interface PathMatcher {
     readonly basePath: string;
@@ -34,7 +34,7 @@ export function myIsMatch(somePath: string, pattern: FixedPattern): boolean {
 
 export function myMatcher(pattern: FixedPattern): (str: string) => boolean {
     const matcher = picomatch(pattern, myMmOptions);
-    if (path.sep === "\\") {
+    if (getPathImpl().sep === "\\") {
         //micromatch doesn't work properly with "\" as directory separator
         //replace with "/" for matching
         return str => matcher(str.replace(/\\/g, "/"));

@@ -1,7 +1,7 @@
-import * as path from "path";
 import * as picomatch from "picomatch";
 import type * as picomatchTypes from "picomatch_types";
 import { getInstace } from "./container";
+import { getPathImpl } from "./util";
 
 export type FixedPattern = string & { _fixed_pattern_tag_: unknown };
 
@@ -45,7 +45,7 @@ function append(
 }
 
 function backslashPathSepAllowed(): boolean {
-    if (path.sep === "/") {
+    if (getPathImpl().sep === "/") {
         return false;
     }
     const windowsCfg = getInstace("config").get("windows");
@@ -157,7 +157,7 @@ export function parsePattern(pattern: string): PathPattern {
         basePathParts.push("");
     }
 
-    const basePath = basePathParts.join(path.sep);
+    const basePath = basePathParts.join(getPathImpl().sep);
     const patternPart = patternParts.length ? patternJoin(patternParts) : null;
     return {
         basePath: basePath,
@@ -172,7 +172,7 @@ export function parsePattern(pattern: string): PathPattern {
  * replace with "/" for matching
  */
 export function fixPathSeparators(somePath: string): string {
-    if (path.sep === "\\") {
+    if (getPathImpl().sep === "\\") {
         return somePath.replace(/\\/g, "/");
     }
     return somePath;
@@ -183,9 +183,12 @@ export function toFullPathPattern(pattern: string, cwd: string | undefined): Ful
 
     let basePath = parsed.basePath;
     let fullPattern = fixPatternPathSeparators(pattern);
-    if (cwd && !path.isAbsolute(basePath)) {
-        basePath = path.join(cwd, basePath);
-        fullPattern = patternResolve(basePath, parsed.pattern);
+    if (cwd != null) {
+        const path = getPathImpl();
+        if (!path.isAbsolute(basePath)) {
+            basePath = path.join(cwd, basePath);
+            fullPattern = patternResolve(basePath, parsed.pattern);
+        }
     }
 
     return {

@@ -40,4 +40,26 @@ module.exports = {
         "@typescript-eslint/no-unsafe-call": "warn",
         "@typescript-eslint/no-unsafe-argument": "warn",
     },
+    overrides: [
+        {
+            files: ["src/**/*"],
+            rules: {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        paths: [
+                            {
+                                name: "path",
+                                message: "Use getPathImpl",
+                            },
+                            {
+                                name: "node:path",
+                                message: "Use getPathImpl",
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
+    ],
 };

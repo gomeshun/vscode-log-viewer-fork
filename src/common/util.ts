@@ -1,4 +1,6 @@
 import type { Event, WorkspaceFolder } from "./vscodeTypes";
+// eslint-disable-next-line no-restricted-imports
+import * as path from "node:path";
 
 export function assertNever(x: never): never {
     // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
@@ -86,4 +88,13 @@ export function patternDescription(pattern: string | string[]): string {
     } else {
         return pattern;
     }
+}
+
+let _pathImpl: path.PlatformPath | undefined;
+export function getPathImpl(): path.PlatformPath {
+    return _pathImpl ?? path;
+}
+
+export function setPathImpl(pathImpl: path.PlatformPath | undefined): void {
+    _pathImpl = pathImpl;
 }

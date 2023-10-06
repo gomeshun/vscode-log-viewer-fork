@@ -1,10 +1,6 @@
-import { withVscode } from "./requireMock";
-
 import * as path from "path";
 import Mocha = require("mocha");
 import fg = require("fast-glob");
-
-withVscode();
 
 export async function run(): Promise<void> {
     // Create the mocha test

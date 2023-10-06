@@ -1,6 +1,5 @@
-import * as path from "path";
 import * as vscode from "vscode";
-import { patternDescription } from "../common/util";
+import { getPathImpl, patternDescription } from "../common/util";
 import type { ConfigService } from "./config";
 import { openLogResourceCmd } from "./logExplorer";
 import type { LogWatchProvider, WatchState } from "./logProvider";
@@ -337,7 +336,7 @@ export function registerStatusBarItems(
 
         if (state.lastFileName != null) {
             watchingInfoItem.show();
-            watchingInfoItem.text = "$(file-text) " + path.basename(state.lastFileName);
+            watchingInfoItem.text = "$(file-text) " + getPathImpl().basename(state.lastFileName);
             watchingInfoItem.tooltip = state.lastFileName;
         } else {
             watchingInfoItem.hide();

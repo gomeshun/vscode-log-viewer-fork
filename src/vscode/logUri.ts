@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import * as path from "path";
+import { getPathImpl } from "../common/util";
 
 export interface WatchForUri {
     readonly id: number;
@@ -19,6 +19,7 @@ export function toLogUri(w: WatchForUri): vscode.Uri {
     const firstPattern = Array.isArray(w.pattern) ? w.pattern[0] : w.pattern;
     let uriPath = w.title || firstPattern;
 
+    const path = getPathImpl();
     //add extension so that is asociated with appropiate syntax highlighting
     const ext = path.extname(firstPattern);
     if (ext && ext !== "." && !ext.includes("*")) {
