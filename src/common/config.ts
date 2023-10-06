@@ -65,14 +65,23 @@ export interface VariableResolveContext {
     home: string;
     env: { [key: string]: string | undefined };
     workspaceFolder: string | undefined;
+    // only meaningful on windows
+    allowBackslashAsPathSeparator: boolean;
 }
 
 export function resolveVariables(
     pattern: string,
-    { env, home, workspaceFolder }: VariableResolveContext,
+    { env, home, workspaceFolder, allowBackslashAsPathSeparator }: VariableResolveContext,
 ): string {
-    pattern = pattern.replace(/^(~|\$HOME)(?=\W|$)/, home);
     const path = getPathImpl();
+    if (!allowBackslashAsPathSeparator && path.sep === "\\") {
+        // normalize path separators
+        home = home.split(path.sep).join(path.posix.sep);
+        if (workspaceFolder != null) {
+            workspaceFolder = workspaceFolder.split(path.sep).join(path.posix.sep);
+        }
+    }
+    pattern = pattern.replace(/^(~|\$HOME)(?=\W|$)/, home);
     return pattern.replace(/\$\{([^}]+)\}/g, (m, g1: string) => {
         switch (g1) {
             case "userHome":
@@ -94,6 +103,7 @@ export function resolveVariables(
             const name = g1.slice("env:".length);
             const value = env[name];
             if (value) {
+                // FIXME: normalize path separators on windows if allowBackslashAsPathSeparator is `false`?
                 return value;
             }
         }

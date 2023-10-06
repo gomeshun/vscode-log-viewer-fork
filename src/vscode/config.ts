@@ -100,6 +100,7 @@ export class ConfigService implements vscode.Disposable, IConfigService {
                 env: process.env,
                 home: os.homedir(),
                 workspaceFolder: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath,
+                allowBackslashAsPathSeparator: this.config.windows.allowBackslashAsPathSeparator,
             };
             for (const w of configWatches) {
                 this.watches.push(this.toWatchEntry(w, ctx));
