@@ -1,5 +1,9 @@
 # Change Log
 
+## [0.14.1]
+
+-   Fix variable replacement on windows when `allowBackslashAsPathSeparator` is `false`
+
 ## [0.14.0]
 
 -   Switch from `vscode.TextDocumentContentProvider` to `vscode.FileSystemProvider`
