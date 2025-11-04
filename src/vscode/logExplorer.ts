@@ -178,7 +178,7 @@ export function registerLogExplorer(
             if (json != null) {
                 try {
                     return JSON.parse(json) as string[];
-                } catch (error) {
+                } catch {
                     logger.error(`${expandedIdsStateKey}: failed to deserialize "${json}"`);
                 }
             }

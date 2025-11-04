@@ -8,7 +8,7 @@ const characters =
 
 export function randomString() {
     const len = 20 + Math.round(Math.random() * 100);
-    const charCodes = new Array<number>(len);
+    const charCodes = Array.from<number>({ length: len });
     for (let i = 0; i < charCodes.length; i++) {
         charCodes[i] = characters.charCodeAt(Math.floor(Math.random() * characters.length));
     }

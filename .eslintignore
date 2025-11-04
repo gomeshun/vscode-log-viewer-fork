@@ -1,6 +1,0 @@
-node_modules
-dist
-out
-docker
-.eslintrc.js
-build.mjs

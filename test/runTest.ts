@@ -41,8 +41,7 @@ async function main() {
                 TEST_FILTER: process.env["TEST_FILTER"],
             },
         });
-    } catch (err) {
-        // tslint:disable-next-line: no-console
+    } catch {
         console.error("Failed to run tests");
         process.exit(1);
     }
