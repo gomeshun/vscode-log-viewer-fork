@@ -25,7 +25,7 @@ interface WatchItem {
     readonly uri: vscode.Uri;
 }
 
-type Item = GroupItem | WatchItem;
+export type Item = GroupItem | WatchItem;
 
 function toItem(entry: WatchEntry, parent: GroupItem | undefined, accIds: Set<string>): Item {
     if (entry.kind === "group") {

@@ -1,6 +1,5 @@
-import * as path from "path";
 import Mocha = require("mocha");
-import fg = require("fast-glob");
+import { fdir } from "fdir";
 
 export async function run(): Promise<void> {
     // Create the mocha test
@@ -10,11 +9,14 @@ export async function run(): Promise<void> {
         grep: process.env["TEST_FILTER"],
     });
 
-    const testsRoot = path.resolve(__dirname);
-
-    const files = await fg("**/**.test.js", { cwd: testsRoot });
+    const files = await new fdir()
+        .glob("**/*.test.js")
+        .withBasePath()
+        .withSymlinks({ resolvePaths: false })
+        .crawl(__dirname)
+        .withPromise();
     for (const file of files) {
-        mocha.addFile(path.resolve(testsRoot, file));
+        mocha.addFile(file);
     }
 
     return new Promise((res, rej) => {

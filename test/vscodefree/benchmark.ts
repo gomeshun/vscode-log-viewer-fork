@@ -1,6 +1,6 @@
 import "../requireMock";
 
-import * as fg from "fast-glob";
+import { fdir } from "fdir";
 import * as os from "os";
 import { performance } from "perf_hooks";
 import { lsPattern } from "../../src/common/fsUtil";
@@ -50,13 +50,21 @@ async function main() {
 
     const res: string[] = [];
 
-    if (!args.impl || "fs-glob".includes(args.impl)) {
-        console.log("fs-glob");
+    if (!args.impl || "fdir".includes(args.impl)) {
+        // NOTE: fdir doesn't include stats
+        console.log("fdir");
         await bench(async () => {
             res.splice(0);
-            const xs = await fg.default(`${baseFolder}/${pattern}`, { dot: true, stats: true });
+            const xs = await new fdir()
+                .globWithOptions([`${baseFolder}/${pattern}`], {
+                    dot: true,
+                })
+                .withBasePath()
+                .withSymlinks({ resolvePaths: false })
+                .crawl(baseFolder)
+                .withPromise();
             for (const x of xs) {
-                res.push(x.path);
+                res.push(x);
             }
         });
         console.log(res.length);

@@ -1,5 +1,5 @@
 import assert = require("assert");
-import fastGlob from "fast-glob";
+import { fdir } from "fdir";
 import * as path from "path";
 import type { FsWalkerSubscription } from "../../src/common/fsWalker";
 import { getNodeModulesDir, myWalkerFun, testsInit } from "./testUtil";
@@ -39,9 +39,15 @@ suite("lsPattern", () => {
 
         // find expected files with fsGlob
         const expectedFiles: string[] = [];
-        const fastGlobPromise = fastGlob(pattern, { dot: true }).then(xs => {
-            expectedFiles.push(...xs);
-        });
+        const fdirPromise = new fdir()
+            .globWithOptions([pattern], { dot: true })
+            .withBasePath()
+            .withSymlinks({ resolvePaths: false })
+            .crawl()
+            .withPromise()
+            .then(xs => {
+                expectedFiles.push(...xs);
+            });
 
         // find files with lsPattern
         const foundFiles: string[] = [];
@@ -54,7 +60,7 @@ suite("lsPattern", () => {
             },
         });
 
-        await assertTerminates(fastGlobPromise, 10_000, "fastGlobPromise < 10_000ms");
+        await assertTerminates(fdirPromise, 10_000, "fdirPromise < 10_000ms");
         await assertTerminates(lsPatternPromise, 10_000, "lsPatternPromise < 10_000ms");
 
         assert(foundFiles.length);

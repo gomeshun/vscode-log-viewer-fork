@@ -48,7 +48,7 @@ if (watch) {
 const buildOptions = {
     absWorkingDir: __dirname,
     bundle: true,
-    target: ["node14"],
+    target: ["node16"],
     platform: "node",
     outdir,
     define: {

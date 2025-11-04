@@ -1,8 +1,8 @@
 {
     "compilerOptions": {
         "target": "es2018",
-        "module": "commonjs",
-        "types": [],
+        "module": "node16",
+        "types": ["node"],
         "isolatedModules": true,
         "esModuleInterop": true,
         "outDir": "out",
@@ -12,7 +12,9 @@
         "noImplicitOverride": true,
         "noFallthroughCasesInSwitch": true,
         "noImplicitReturns": true,
-        "noPropertyAccessFromIndexSignature": true
+        "noPropertyAccessFromIndexSignature": true,
+        "skipLibCheck": true,
+        "composite": true
     },
     "include": ["src/", "test/", "build/"]
 }
