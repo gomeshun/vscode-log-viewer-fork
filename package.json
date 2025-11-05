@@ -375,7 +375,7 @@
         "@vscode/test-electron": "^2.3.5",
         "esbuild": "^0.25.12",
         "fdir": "^6.5.0",
-        "mocha": "11.7.4",
+        "mocha": "11.7.5",
         "oxlint": "^1.25.0",
         "oxlint-tsgolint": "^0.5.0",
         "typescript": "^5.2.2"
