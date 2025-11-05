@@ -358,7 +358,7 @@
         "watch:tsc": "tsc --build . --watch",
         "watch:esbuild": "NODE_ENV=development WATCH=true node ./build.mjs",
         "build": "tsc --build . && NODE_ENV=development node ./build.mjs",
-        "lint": "oxlint --type-aware",
+        "lint": "oxlint --type-aware --ignore-path .gitignore",
         "test": "node ./out/test/runTest.js",
         "test:vscodefree": "mocha --ui tdd ./out/test/requireMock.js ./out/test/vscodefree/**/*.test.js",
         "updateConfig": "tsc --build . && node ./out/build/configuration.js",
