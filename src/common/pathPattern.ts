@@ -95,6 +95,7 @@ export function fixPatternPathSeparators(pattern: string): FixedPattern {
 function getUnescapedPathSegment(ast: picomatchTypes.Ast): string | null {
     let sb = "";
     for (const node of ast.tokens) {
+        // oxlint-disable-next-line switch-exhaustiveness-check
         switch (node.type) {
             // basePathOkNodes
             case "bos":
@@ -134,6 +135,7 @@ export function parsePattern(pattern: string): PathPattern {
                 const pathPart = getUnescapedPathSegment(ast);
                 if (pathPart !== null) {
                     basePathParts.push(pathPart);
+                    continue;
                 } else {
                     kind = "inPattern";
                 }
