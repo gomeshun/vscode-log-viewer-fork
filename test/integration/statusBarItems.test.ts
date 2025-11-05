@@ -1,7 +1,7 @@
-import assert = require("assert");
+import assert = require("node:assert");
 import * as vscode from "vscode";
-import * as fs from "fs/promises";
-import * as path from "path";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import { delay } from "../../src/common/util";
 import { unwatchCmd } from "../../src/vscode/logExplorer";
 import {
@@ -54,8 +54,8 @@ suite("StatusBarItems", function () {
         const logsBaseDir = await setupLogsBaseDir();
 
         const extensionTestHandles = await setupExtension();
-        assert(extensionTestHandles.clear.command);
-        assert(extensionTestHandles.reset.command);
+        assert(extensionTestHandles.clear.command != null);
+        assert(extensionTestHandles.reset.command != null);
 
         await startWatchByTitle(extensionTestHandles, singleFileTestCase.title);
 

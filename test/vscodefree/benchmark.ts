@@ -1,8 +1,8 @@
 import "../requireMock";
 
 import { fdir } from "fdir";
-import * as os from "os";
-import { performance } from "perf_hooks";
+import * as os from "node:os";
+import { performance } from "node:perf_hooks";
 import { lsPattern } from "../../src/common/fsUtil";
 import { toPathMatcher } from "../../src/common/mmUtil";
 
@@ -50,7 +50,7 @@ async function main() {
 
     const res: string[] = [];
 
-    if (!args.impl || "fdir".includes(args.impl)) {
+    if (args.impl == null || "fdir".includes(args.impl)) {
         // NOTE: fdir doesn't include stats
         console.log("fdir");
         await bench(async () => {
@@ -70,7 +70,7 @@ async function main() {
         console.log(res.length);
     }
 
-    if (!args.impl || "lsPattern".includes(args.impl)) {
+    if (args.impl == null || "lsPattern".includes(args.impl)) {
         console.log("lsPattern");
         await bench(async () => {
             res.splice(0);

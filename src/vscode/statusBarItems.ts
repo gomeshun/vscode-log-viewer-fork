@@ -36,7 +36,7 @@ function simpleStatusBarComponent(
     const item = vscode.window.createStatusBarItem(undefined, _statusBarItemPriority++);
     subs.push(item);
     item.text = props.text;
-    if (props.tooltip) {
+    if (props.tooltip != null) {
         item.tooltip = props.tooltip;
     }
     if (props.command) {
@@ -57,7 +57,10 @@ class FollowTailStatusBarComponent implements StatusBarComponent {
     private followTailState = new WeakMap<vscode.TextEditor, boolean>();
     // public for tests
     public readonly item: vscode.StatusBarItem;
-    constructor(subs: vscode.Disposable[], private readonly configSvc: ConfigService) {
+    constructor(
+        subs: vscode.Disposable[],
+        private readonly configSvc: ConfigService,
+    ) {
         this.item = simpleStatusBarComponent(subs, {
             text: "",
             command: {
@@ -159,7 +162,10 @@ class LastChangedStatusBarItem {
     private lastState: WatchState | undefined;
     private intervalHandle: NodeJS.Timer | undefined;
 
-    constructor(subs: vscode.Disposable[], private readonly configSvc: ConfigService) {
+    constructor(
+        subs: vscode.Disposable[],
+        private readonly configSvc: ConfigService,
+    ) {
         this.item = simpleStatusBarComponent(subs, {
             text: "",
             command: {
@@ -216,7 +222,7 @@ class LastChangedStatusBarItem {
     }
 
     public setLastChanged(state: WatchState): void {
-        if (this.configSvc.get("showStatusBarItemOnChange")) {
+        if (this.configSvc.get("showStatusBarItemOnChange") ?? false) {
             this.lastState = state;
             if (!this.intervalHandle) {
                 this.intervalHandle = setInterval(this.onInterval, 1000);
@@ -266,7 +272,7 @@ export function registerStatusBarItems(
                     return;
                 }
                 const state = logProvider.get(logUri);
-                if (state?.lastFileName) {
+                if (state?.lastFileName != null) {
                     const doc = await vscode.workspace.openTextDocument(state.lastFileName);
                     await vscode.window.showTextDocument(doc);
                 }

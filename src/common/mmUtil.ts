@@ -48,7 +48,7 @@ export function toPathMatcher(pattern: string, options?: PathMatcherOptions): Pa
 
     const fullPathMatcher = myMatcher(p.fullPattern);
     let nameIgnoreMatcher: (name: string) => boolean;
-    if (options?.nameIgnorePattern) {
+    if (options?.nameIgnorePattern != null) {
         const nameIgnorePattern = fixPatternPathSeparators(options.nameIgnorePattern);
         nameIgnoreMatcher = myMatcher(nameIgnorePattern);
     } else {

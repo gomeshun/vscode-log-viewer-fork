@@ -1,8 +1,8 @@
 import { parsePattern, toFullPathPattern } from "../../src/common/pathPattern";
 import { setPathImpl } from "../../src/common/util";
 import { testSetConfiguration, testsInit } from "./testUtil";
-import assert = require("assert");
-import * as path from "path";
+import assert = require("node:assert");
+import * as path from "node:path";
 
 testsInit();
 

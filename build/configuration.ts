@@ -1,6 +1,6 @@
-import * as path from "path";
-import * as fs from "fs";
-import assert = require("assert");
+import * as path from "node:path";
+import * as fs from "node:fs";
+import assert = require("node:assert");
 
 type Obj = Record<string, unknown>;
 

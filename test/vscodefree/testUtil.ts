@@ -1,4 +1,4 @@
-import * as path from "path";
+import * as path from "node:path";
 import type { ConfigTypeMap } from "../../src/common/config";
 import { registerInstance } from "../../src/common/container";
 import { SinglePathMatcherWalker } from "../../src/common/fsUtil";

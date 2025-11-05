@@ -1,5 +1,5 @@
-import assert = require("assert");
-import * as path from "path";
+import assert = require("node:assert");
+import * as path from "node:path";
 import * as vscode from "vscode";
 import { delay } from "../../src/common/util";
 import type { ExtensionTestHandles } from "../../src/extension";

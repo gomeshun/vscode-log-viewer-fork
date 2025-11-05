@@ -1,4 +1,4 @@
-import { performance } from "perf_hooks";
+import { performance } from "node:perf_hooks";
 import { LogLevel, type IConfigService } from "./config";
 import { isDevEnv } from "./util";
 import type { Disposable } from "./vscodeTypes";

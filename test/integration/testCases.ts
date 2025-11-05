@@ -1,6 +1,6 @@
-import * as fs from "fs/promises";
+import * as fs from "node:fs/promises";
 import { encode } from "iconv-lite";
-import * as path from "path";
+import * as path from "node:path";
 
 const characters =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \t" +

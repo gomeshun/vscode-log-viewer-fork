@@ -1,4 +1,4 @@
-import * as assert from "assert";
+import * as assert from "node:assert";
 import type { Uri } from "vscode";
 import { getWorkspaceDir } from "../../src/common/util";
 import type { WorkspaceFolder } from "../../src/common/vscodeTypes";

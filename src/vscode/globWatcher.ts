@@ -1,4 +1,4 @@
-import * as fs from "fs";
+import * as fs from "node:fs";
 import * as vscode from "vscode";
 import type { WatchOptions } from "../common/config";
 import { getInstace } from "../common/container";
@@ -61,7 +61,10 @@ class SimpleGlobWatcher implements IGlobWatcher {
         return this.lastFile?.fullPath;
     }
 
-    constructor(private readonly options: WatchOptions, readonly watch: WatchForUri) {
+    constructor(
+        private readonly options: WatchOptions,
+        readonly watch: WatchForUri,
+    ) {
         this.logger = getInstace("logger");
         this.walker = getWalker(watch, this.options.ignorePattern);
         this.patternDescription = patternDescription(watch.pattern);
@@ -94,11 +97,8 @@ class SimpleGlobWatcher implements IGlobWatcher {
             }
         }
 
-        this.fileTimer = setTimeout(
-            // eslint-disable-next-line @typescript-eslint/no-misused-promises
-            this.fileTick,
-            this.options.fileCheckInterval,
-        );
+        // oxlint-disable-next-line no-misused-promises
+        this.fileTimer = setTimeout(this.fileTick, this.options.fileCheckInterval);
     };
 
     private onError = (err: Error) => {
@@ -151,11 +151,8 @@ class SimpleGlobWatcher implements IGlobWatcher {
             }
         }
 
-        this.globTimer = setTimeout(
-            // eslint-disable-next-line @typescript-eslint/no-misused-promises
-            this.globTick,
-            this.options.fileListInterval,
-        );
+        // oxlint-disable-next-line no-misused-promises
+        this.globTimer = setTimeout(this.globTick, this.options.fileListInterval);
     };
 
     public dispose(): void {

@@ -17,7 +17,7 @@ export function toLogUri(w: WatchForUri): vscode.Uri {
     //the only way I found to control the title of the tab is with the path of the uri
     //so if we have a title use it as the path of the uri
     const firstPattern = Array.isArray(w.pattern) ? w.pattern[0] : w.pattern;
-    let uriPath = w.title || firstPattern;
+    let uriPath = w.title ?? firstPattern;
 
     const path = getPathImpl();
     //add extension so that is asociated with appropiate syntax highlighting

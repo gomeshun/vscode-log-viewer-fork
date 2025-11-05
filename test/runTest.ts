@@ -1,6 +1,6 @@
 import { runTests } from "@vscode/test-electron";
-import { promises as fs } from "fs";
-import * as path from "path";
+import { promises as fs } from "node:fs";
+import * as path from "node:path";
 
 // The folder containing the Extension Manifest package.json
 // Passed to `--extensionDevelopmentPath`

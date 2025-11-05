@@ -1,9 +1,8 @@
 import type { Event, WorkspaceFolder } from "./vscodeTypes";
-// eslint-disable-next-line no-restricted-imports
-import * as path from "path";
+import * as path from "node:path";
 
 export function assertNever(x: never): never {
-    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
+    // oxlint-disable-next-line restrict-template-expressions
     throw new Error(`${x} is not never`);
 }
 
@@ -51,15 +50,15 @@ export function getWorkspaceDir(
     workspaceFolders: readonly WorkspaceFolder[] | undefined,
     workspaceName: string | undefined,
 ): string | undefined {
-    if (workspaceFolders?.length) {
+    if (workspaceFolders != null && workspaceFolders.length > 0) {
         let workspaceFolder = workspaceFolders[0];
-        if (workspaceName) {
+        if (workspaceName != null) {
             const wf = workspaceFolders.find(x => x.name === workspaceName);
             if (wf) {
                 workspaceFolder = wf;
             }
         }
-        if (workspaceFolder) {
+        if (workspaceFolder != null) {
             return workspaceFolder.uri.fsPath;
         }
     }
@@ -68,7 +67,7 @@ export function getWorkspaceDir(
 
 export function mapEvent<T, R>(event: Event<T>, func: (x: T) => R): Event<R> {
     return (listener, thisArgs, disposables) => {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        // oxlint-disable-next-line no-unsafe-return
         return event(x => listener(func(x)), thisArgs, disposables);
     };
 }

@@ -1,5 +1,5 @@
-import * as os from "os";
-import * as process from "process";
+import * as os from "node:os";
+import * as process from "node:process";
 import * as vscode from "vscode";
 import {
     DefaulOptions,
@@ -122,7 +122,7 @@ export class ConfigService implements vscode.Disposable, IConfigService {
 
         const globalOpts = this.config.options;
 
-        if (globalOpts) {
+        if (globalOpts != null) {
             Object.assign(resultOpts, globalOpts);
         }
 

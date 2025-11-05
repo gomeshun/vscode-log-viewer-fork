@@ -1,4 +1,4 @@
-import assert = require("assert");
+import assert = require("node:assert");
 import { patternDescription } from "../src/common/util";
 import * as logUri from "../src/vscode/logUri";
 

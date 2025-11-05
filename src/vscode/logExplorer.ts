@@ -116,7 +116,7 @@ class LogExplorer implements vscode.TreeDataProvider<Item>, vscode.Disposable {
         } else {
             const watching = this.logProvider.isWatching(element.uri);
             let name: string;
-            if (element.title) {
+            if (element.title != null) {
                 name = element.title;
             } else if (Array.isArray(element.pattern)) {
                 name = element.pattern.join(",");

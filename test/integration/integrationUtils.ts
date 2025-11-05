@@ -1,9 +1,9 @@
-import assert = require("assert");
-import * as fs from "fs/promises";
-import * as path from "path";
+import assert = require("node:assert");
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import * as vscode from "vscode";
 import type { ExtensionTestHandles } from "../../src/extension";
-import * as inspector from "inspector";
+import * as inspector from "node:inspector";
 import { fromLogUri } from "../../src/vscode/logUri";
 
 export async function setupLogsBaseDir(): Promise<string> {
@@ -27,12 +27,12 @@ export async function setupExtension(): Promise<ExtensionTestHandles> {
 
 export function getWaitIntervalMsAndSetuptTimeout(mochaCtx: Mocha.Context | Mocha.Suite): number {
     let waitIntervalMs: number;
-    if (process.env["CI"]) {
+    if (process.env["CI"] != null) {
         waitIntervalMs = 1000;
         mochaCtx.timeout(waitIntervalMs * 20);
     } else {
         waitIntervalMs = 200;
-        if (inspector.url()) {
+        if (inspector.url() != null) {
             mochaCtx.timeout(0);
         } else {
             mochaCtx.timeout(waitIntervalMs * 25);

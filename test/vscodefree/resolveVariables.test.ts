@@ -1,7 +1,7 @@
-import { strict as assert } from "assert";
+import { strict as assert } from "node:assert";
 import { resolveVariables, VariableResolveContext } from "../../src/common/config";
 import { setPathImpl } from "../../src/common/util";
-import path from "path";
+import path from "node:path";
 
 suite("resolveVaraibles", () => {
     test("$HOME", () => {

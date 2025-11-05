@@ -1,4 +1,4 @@
-import * as fs from "fs";
+import * as fs from "node:fs";
 import type { FsWalker, FsWalkerSubscription } from "./fsWalker";
 import { myIsMatch, type PathMatcher } from "./mmUtil";
 import type { BeforeGlobstarParts } from "./pathPattern";

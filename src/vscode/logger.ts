@@ -15,6 +15,7 @@ function toStr(x: unknown): string {
     }
 
     if (typeof x === "function" && x.length === 0) {
+        // oxlint-disable-next-line no-unsafe-call
         return toStr(x());
     } else {
         return inner(x);

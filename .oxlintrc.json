@@ -1,3 +1,23 @@
 {
-    "$schema": "./node_modules/oxlint/configuration_schema.json"
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "rules": {
+        "unicorn/prefer-node-protocol": "warn",
+        "typescript/no-misused-promises": "warn",
+        "typescript/no-mixed-enums": "warn",
+        "typescript/no-unsafe-argument": "warn",
+        "typescript/no-unsafe-assignment": "warn",
+        "typescript/no-unsafe-call": "warn",
+        "typescript/no-unsafe-function-type": "warn",
+        "typescript/no-unsafe-member-access": "warn",
+        "typescript/no-unsafe-return": "warn",
+        "typescript/only-throw-error": "warn",
+        "typescript/prefer-enum-initializers": "warn",
+        "typescript/prefer-ts-expect-error": "warn",
+        "typescript/related-getter-setter-pairs": "warn",
+        "typescript/require-await": "warn",
+        "typescript/restrict-plus-operands": "warn",
+        "typescript/return-await": "warn",
+        "typescript/strict-boolean-expressions": "warn",
+        "typescript/switch-exhaustiveness-check": "warn"
+    }
 }

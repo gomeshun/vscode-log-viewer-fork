@@ -1,6 +1,6 @@
-import assert = require("assert");
+import assert = require("node:assert");
 import { fdir } from "fdir";
-import * as path from "path";
+import * as path from "node:path";
 import type { FsWalkerSubscription } from "../../src/common/fsWalker";
 import { getNodeModulesDir, myWalkerFun, testsInit } from "./testUtil";
 

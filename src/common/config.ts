@@ -87,13 +87,13 @@ export function resolveVariables(
             case "userHome":
                 return home;
             case "workspaceFolder":
-                if (workspaceFolder) {
+                if (workspaceFolder != null) {
                     return workspaceFolder;
                 } else {
                     return m;
                 }
             case "workspaceFolderBasename":
-                if (workspaceFolder) {
+                if (workspaceFolder != null) {
                     return path.basename(workspaceFolder);
                 } else {
                     return m;
@@ -102,7 +102,7 @@ export function resolveVariables(
         if (g1.startsWith("env:")) {
             const name = g1.slice("env:".length);
             const value = env[name];
-            if (value) {
+            if (value != null) {
                 // FIXME: normalize path separators on windows if allowBackslashAsPathSeparator is `false`?
                 return value;
             }

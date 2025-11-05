@@ -1,4 +1,4 @@
-import * as fs from "fs";
+import * as fs from "node:fs";
 import type { DecoderStream } from "iconv-lite";
 import * as vscode from "vscode";
 import type { WatchEntry } from "../common/config";
@@ -11,7 +11,7 @@ import { fromLogUri, LogViewerSchema, toLogUri, type WatchForUri } from "./logUr
 
 function getChunkSize(configSvc: ConfigService) {
     let chunkSize = configSvc.get("chunkSizeKb");
-    if (!chunkSize || chunkSize <= 0) {
+    if (chunkSize == null || chunkSize <= 0) {
         chunkSize = 64;
     }
     return chunkSize * 1024;
@@ -29,7 +29,7 @@ async function lastChunk(
 
     const buffer = Buffer.alloc(2 * chunkSize);
 
-    if (!offset || offset < 0) {
+    if (offset == null || offset < 0) {
         offset = 0;
     }
     const fd = await fs.promises.open(file, "r");
@@ -51,7 +51,7 @@ async function lastChunk(
         if (decoder != null) {
             const decodeRes = decoder.write(buff);
             const decodeTrail = decoder.end();
-            return utf8Encoder.encode(decodeTrail ? decodeRes + decodeTrail : decodeRes);
+            return utf8Encoder.encode(decodeTrail != null ? decodeRes + decodeTrail : decodeRes);
         } else {
             return new Uint8Array(buff);
         }
@@ -62,7 +62,7 @@ async function lastChunk(
 
 const _decoders: { [encoding: string]: DecoderStream | undefined } = {};
 function getDecoder(encoding: string | undefined | null): DecoderStream | undefined {
-    if (!encoding) {
+    if (encoding == null) {
         return;
     }
     let decoder = _decoders[encoding];
@@ -129,10 +129,10 @@ function createWatchState(uri: vscode.Uri, w: WatchStateInternal): WatchState {
 }
 
 export const enum EventType {
-    Start,
-    ContentChange,
-    FileChange,
-    Stop,
+    Start = 0,
+    ContentChange = 1,
+    FileChange = 2,
+    Stop = 3,
 }
 
 export type WatchEvent = {
@@ -145,7 +145,10 @@ export class LogWatchProvider implements vscode.Disposable {
     private readonly _subs: vscode.Disposable[] = [this._onChange];
     private readonly _watchedUris: Map<string, WatchStateInternal> = new Map<string, WatchStateInternal>();
 
-    constructor(private readonly configSvc: ConfigService, private readonly logger: Logger) {
+    constructor(
+        private readonly configSvc: ConfigService,
+        private readonly logger: Logger,
+    ) {
         this._subs.push(
             configSvc.onChange(() => {
                 this.checkForOrphanWatches();
@@ -244,7 +247,7 @@ export class LogWatchProvider implements vscode.Disposable {
             this.logger.debug(() => {
                 const w = fromLogUri(uri);
                 let msg = `Change for "${watchDescription(w)}"`;
-                if (filename) {
+                if (filename != null) {
                     msg += ` on ${filename}`;
                 }
                 return msg;
@@ -347,7 +350,10 @@ class LogViewerFileSystemProvider implements vscode.FileSystemProvider, vscode.D
 
     private readonly _subs: vscode.Disposable[] = [this._onDidChangeFile];
 
-    constructor(private readonly logger: Logger, private readonly logProvider: LogWatchProvider) {
+    constructor(
+        private readonly logger: Logger,
+        private readonly logProvider: LogWatchProvider,
+    ) {
         this._subs.push(
             logProvider.onChange(e => {
                 if (e.type !== EventType.Stop) {
