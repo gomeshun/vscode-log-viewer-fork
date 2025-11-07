@@ -16,7 +16,7 @@ async function assertTerminates<T>(promise: Promise<T>, timeout?: number, messag
                 clearTimeout(timeoutHandle);
                 res(x);
             })
-            .catch(e => {
+            .catch((e: unknown) => {
                 clearTimeout(timeoutHandle);
                 rej(e);
             });
