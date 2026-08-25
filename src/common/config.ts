@@ -40,6 +40,7 @@ export interface ConfigTypeMap {
     chunkSizeKb: number;
     logLevel: keyof typeof LogLevel;
     followTailMode: "auto" | "manual";
+    addFileExtensions: string[];
 }
 
 interface WindowsConfig {

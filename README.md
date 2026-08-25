@@ -1,4 +1,7 @@
-# vscode-log-viewer README
+# Log Viewer Fork
+
+A personal fork of [vscode-log-viewer](https://gitlab.com/berublan/vscode-log-viewer),
+maintained by [Shunichi Horigome](https://github.com/gomeshun).
 
 Log file viewer.
 
@@ -12,6 +15,8 @@ Log file viewer.
 -   Support for large log files (only loads last 64KB)
 -   Log highlighting (log4net)
 -   A large number of supported encodings ([iconv-lite](https://github.com/ashtuchkin/iconv-lite))
+-   Add files to watches from the Explorer context menu
+-   Drag files from the Explorer into the Watches tree to add them
 
 ## Configuration
 
@@ -48,6 +53,8 @@ Log file viewer.
 -   `logViewer.logLevel` (default="error"): Logging level.
 
 -   `logViewer.followTailMode` ("auto" or "manual, default="auto"): Follow tail behaviour.
+
+-   `logViewer.addFileExtensions` (default=`[".log"]`): File extensions accepted by the Explorer command that adds files to Log Viewer watches.
 
     `auto` to start following tail when the end of the log is scrolled into the viewport, and stop following tail when it's scrolled out of the viewport.
 

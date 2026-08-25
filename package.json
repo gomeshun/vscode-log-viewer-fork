@@ -1,13 +1,13 @@
 {
-    "name": "vscode-log-viewer",
-    "displayName": "Log Viewer",
-    "description": "Monitors text log files",
-    "version": "0.14.1",
-    "publisher": "berublan",
+    "name": "vscode-log-viewer-fork",
+    "displayName": "Log Viewer Fork",
+    "description": "Monitors text log files with explorer watch registration",
+    "version": "0.14.3",
+    "publisher": "ShunichiHorigome",
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "https://gitlab.com/berublan/vscode-log-viewer"
+        "url": "https://github.com/gomeshun/vscode-log-viewer-fork"
     },
     "engines": {
         "vscode": "^1.66.0"
@@ -23,7 +23,8 @@
     ],
     "icon": "images/logo.png",
     "activationEvents": [
-        "onFileSystem:log-viewer"
+        "onFileSystem:log-viewer",
+        "onCommand:logviewer.addFileToWatch"
     ],
     "main": "./dist/extension",
     "contributes": {
@@ -31,11 +32,19 @@
             "log-viewer": [
                 {
                     "id": "logExplorer",
-                    "name": "Watches"
+                    "name": "Watches",
+                    "icon": "images/baseline-broken_image-24px.svg"
                 }
             ]
         },
         "menus": {
+            "explorer/context": [
+                {
+                    "command": "logviewer.addFileToWatch",
+                    "when": "explorerResourceIsFolder == false && resourceScheme == file",
+                    "group": "z_logviewer"
+                }
+            ],
             "view/title": [
                 {
                     "command": "logviewer.unwatchAll",
@@ -45,8 +54,29 @@
             ],
             "view/item/context": [
                 {
+                    "command": "logviewer.renameGroup",
+                    "when": "view == logExplorer && viewItem == group",
+                    "group": "2_edit"
+                },
+                {
+                    "command": "logviewer.renameWatchTitle",
+                    "when": "view == logExplorer && (viewItem == watch || viewItem == watching)",
+                    "group": "2_edit"
+                },
+                {
+                    "command": "logviewer.removeGroup",
+                    "when": "view == logExplorer && viewItem == group",
+                    "group": "3_remove"
+                },
+                {
+                    "command": "logviewer.removeWatch",
+                    "when": "view == logExplorer && (viewItem == watch || viewItem == watching)",
+                    "group": "3_remove"
+                },
+                {
                     "command": "logviewer.unwatchLogResource",
-                    "when": "viewItem == watching"
+                    "when": "view == logExplorer && viewItem == watching",
+                    "group": "z_commands"
                 }
             ]
         },
@@ -60,6 +90,14 @@
             ]
         },
         "commands": [
+            {
+                "command": "logviewer.addFileToWatch",
+                "title": "Log Viewer: Add to Log Viewer",
+                "icon": {
+                    "light": "images/baseline-broken_image-24px.svg",
+                    "dark": "images/baseline-broken_image-24px.svg"
+                }
+            },
             {
                 "command": "logviewer.toggleFollowTail",
                 "title": "Log Viewer: Toggle follow tail"
@@ -79,6 +117,22 @@
             {
                 "command": "logviewer.unwatchLogResource",
                 "title": "Log Viewer: Stop watching"
+            },
+            {
+                "command": "logviewer.renameWatchTitle",
+                "title": "Log Viewer: Rename Watch Title"
+            },
+            {
+                "command": "logviewer.renameGroup",
+                "title": "Log Viewer: Rename Group"
+            },
+            {
+                "command": "logviewer.removeWatch",
+                "title": "Log Viewer: Remove Watch"
+            },
+            {
+                "command": "logviewer.removeGroup",
+                "title": "Log Viewer: Remove Group"
             },
             {
                 "command": "logviewer.openCurrentFile",
@@ -347,6 +401,16 @@
                         "manual"
                     ],
                     "default": "auto"
+                },
+                "logViewer.addFileExtensions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [
+                        ".log"
+                    ],
+                    "description": "File extensions that should be considered valid targets for the explorer command that adds files to Log Viewer watches."
                 }
             }
         }
