@@ -1,5 +1,20 @@
 # Log Viewer Fork
 
+## このブランチ: npm lock の履歴保存（2026-09-15）
+
+`codex/npm-lock-snapshot-20260915` は、`master` の `7651fcf` 上で未追跡だった
+`package-lock.json` を変更せずに保存するブランチです。拡張機能のコード変更はありません。
+
+プロジェクトの通常のパッケージ管理は `package.json` 指定の pnpm です。
+この npm lock はルートの名前・版が `vscode-log-viewer` / `0.14.1` のままで、
+現在の `vscode-log-viewer-fork` / `0.14.3` と一致していません。
+したがって、採用済みの依存関係や動作検証済みの npm 構成としては扱いません。
+JSON の読み取りと元ファイルとの SHA-256 一致を確認し、インストール・ビルドは実行していません。
+
+保存元: `dsph_fuzzy/vscode-log-viewer-fork/package-lock.json`。
+親の dsph_fuzzy には取り込まず、この独立リポジトリに保存しています。
+
+
 A personal fork of [vscode-log-viewer](https://gitlab.com/berublan/vscode-log-viewer),
 maintained by [Shunichi Horigome](https://github.com/gomeshun).
 
